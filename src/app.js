@@ -1427,7 +1427,7 @@ function renderProjSide(curId) {
     .filter(([id]) => id !== projShow).map(([id, l]) => el("button", { class: "linkbtn", onclick: () => { projShow = id; render() } }, l)));
   box.replaceChildren(el("div", { class: "ps-head" }, el("span", { class: "kick" }), el("b", {}, projShow === "hold" ? "On hold" : projShow === "done" ? "Done" : "Projects"),
       el("button", { class: "btn small", title: "New client project", onclick: () => { location.hash = "new-project" } }, nIc("plus"), "Client")),
-    sorted.map(({ p, h }) => {
+    ...sorted.map(({ p, h }) => {
       const st = stageMap(p), ts = tasksOf(p), dn = ts.filter(t => t.done).length, pct = ts.length ? Math.round(dn / ts.length * 100) : 0;
       const mine = ts.filter(t => !t.done && isAssignee(t, me)).length, n = st.list.length;
       const line = [isPaused(p) ? "On hold" : p.status === "completed" ? "Completed" : !n ? "No plan yet" : st.cur ? `Stage ${st.cur.i + 1} of ${n} · ${st.cur.ph.name}` : "All stages done", mine && p.status === "approved" ? `${mine} ${mine === 1 ? "task needs" : "tasks need"} you` : ""].filter(Boolean).join(" · ");
@@ -4482,7 +4482,10 @@ function renderMe() {
   }
   if (top.some(y => !y.check)) colA.append(el("p", { class: "mx-hint" }, "Tap the circle when it's done. If it needs a check, your planner gets it."));
 
-  // (All my tasks and My notes live in More)
+  // all my tasks: one button, opens the full list
+  const openCount = all.filter(x => x.check || !x.t.done).length;
+  if (openCount > top.length) colA.append(el("button", { class: "mx-more", onclick: () => openMyTasks() },
+    el("span", {}, `All my tasks (${openCount})`), meIc(ME_IC.chev)));
 
   // your projects
   const mine = ideas.filter(p => p.status === "approved" && projTeam(p).includes(me)).sort((a, b) => (isPaused(a) ? 1 : 0) - (isPaused(b) ? 1 : 0) || (isActive(b) ? 1 : 0) - (isActive(a) ? 1 : 0) || prioRank(a) - prioRank(b));
@@ -4497,6 +4500,15 @@ function renderMe() {
         el("span", { class: "mx-pl" }, isPaused(p) ? "On hold" : !n ? "No plan yet" : st.cur ? `Stage ${st.cur.i + 1} of ${n} · ${st.cur.ph.name}` : "All stages done"));
     })));
   }
+
+  // notepad: your latest note, ready to type in
+  colB.append(kicker("Notepad", el("span", { class: "mx-only" }, meIc(ME_IC.lock), "Only you")));
+  const np = el("div", { class: "mx-card mx-notes" }), n0 = myNotes[0];
+  if (n0) np.append(el("textarea", { class: "pnote me2-pad", id: "pn-" + n0.id, rows: "3", placeholder: "Jot something down…", "aria-label": "Your latest note", value: n0.text || "", oninput: e => savePrivateNote(n0.id, e.target.value) }), el("span", { class: "label", id: "pns-" + n0.id }));
+  else np.append(el("button", { class: "me2-pad me2-padbtn", onclick: newPrivateNote }, "Jot something down…"));
+  np.append(el("div", { class: "row", style: "gap:10px" }, myNotes.length > 1 ? el("button", { class: "linkbtn", onclick: () => openMyNotes() }, `All notes (${myNotes.length})`) : null,
+    el("span", { class: "spacer" }), n0 ? el("button", { class: "linkbtn", onclick: newPrivateNote }, "New note") : null));
+  colB.append(np);
 
   box.append(el("div", { class: "mx" }, colA, colB));
 }
@@ -4895,7 +4907,66 @@ function upgradeRequestsCard() {
 let setQuery = "";
 const SET_PAGES = { feedback: "Bugs and ideas", guide: "How Pitch Room works", build: "Build Pitch Room", profile: "Profile", appearance: "Appearance", language: "Assistant language", claude: "Claude", alerts: "Alerts", news: "What's new", access: "People and access", nicknames: "Nicknames", rules: "Database rules", backup: "Backup", install: "Install the app", help: "Help and fixes" };
 function setIcon(sym, color) { return el("span", { class: "seticon", style: `background:${color}` }, sym) }
+// Settings, made simple: you on top, the few things people change (look and alerts right in the row), team, help.
+// Rarely used things sit under "More settings", closed until you open it.
+let setMoreOpen = false;
 function renderSettings() {
+  const box = $("#settings"); box.replaceChildren();
+  const sub = route().sub || "", prof = people[me] || {};
+  if (sub && SET_PAGES[sub]) return settingsPage(box, sub, prof);
+  const ver = rulesNow().version || 1, agreed = ((prof.moneyAgreed || {}).version === ver), perm = "Notification" in window ? Notification.permission : "unsupported";
+  const goto = k => () => { location.hash = "settings-" + k };
+  const ic = n => el("span", { class: "seticon2", "aria-hidden": "true" }, nIc(n));
+  const row = (icon, title, value, go, attn) => el("button", { class: "setrow2", onclick: go }, ic(icon),
+    el("span", { class: "setrow2-name" }, title), value ? el("span", { class: "setrow2-val" + (attn ? " attn" : "") }, value) : null, el("span", { class: "chev2", "aria-hidden": "true" }, "›"));
+  const group = (title, ...rows) => { rows = rows.filter(Boolean); return rows.length ? el("section", { class: "setgroup" }, title ? el("div", { class: "setgroup-h" }, title) : null, el("div", { class: "setlist2" }, ...rows)) : null };
+  // the look changes right here: no extra page
+  const theme = getTheme(), lookNow = theme === "system" ? "system" : theme === "light" ? "light" : "dark";
+  const setLook = t => { applyLook(t, getMeteors()); render(); write(() => setDoc(doc(db, "users", me), { theme: t }, { merge: true })) };
+  const lookRow = el("div", { class: "setrow2 static" }, ic("eye"), el("span", { class: "setrow2-name" }, "Look"),
+    el("div", { class: "seg seg-sm setseg", role: "group", "aria-label": "Look" },
+      [["light", "Light"], ["dark", "Dark"], ["system", "Auto"]].map(([v, l]) => el("button", { "aria-pressed": String(lookNow === v), onclick: () => setLook(v) }, l))));
+  const alertsOn = pushOn && perm === "granted";
+  const rulesAttn = isAdmin && prof.rulesPublished !== RULES_VERSION;
+
+  box.append(el("h1", { class: "set-title" }, "Settings"),
+    el("button", { class: "setprofile", onclick: goto("profile") },
+      el("img", { class: "av", src: prof.pic || (myProfile && myProfile.photo) || prof.photo || AV, alt: "", referrerpolicy: "no-referrer" }),
+      el("span", { class: "who-n" }, el("b", {}, realName(me) || (myProfile && myProfile.name) || ""), el("span", { class: "label" }, "Your photo and name")), el("span", { class: "chev2", "aria-hidden": "true" }, "›")),
+    group("You",
+      lookRow,
+      row("bell", "Alerts", alertsOn ? "On" : "Off", goto("alerts"), !alertsOn),
+      row("star", "Skills", topSkills(me).map(s => SKILLS[s].name).join(", ") || "Take the quiz", () => { location.hash = "skills" })),
+    group("Team",
+      row("money", "Money rules", agreed ? "Agreed" : "Please read and agree", () => { moneyTab = "rules"; location.hash = "money" }, !agreed),
+      isAdmin ? row("users", "People and access", `${teamEmails().length || teamIds().length} team · ${pMembers.length} partners`, goto("access")) : null,
+      rulesAttn ? row("lock", "Database rules", "Publish new rules", goto("rules"), true) : null),
+    group("Help",
+      row("help", "How Pitch Room works", "", goto("guide")),
+      row("info", "Something not working?", "", goto("help")),
+      row("bulb", "Ideas and bugs", (() => { const n = upgradeList().filter(x => x.status !== "done").length; return n ? `${n} open` : "" })(), goto("feedback")),
+      isHomeScreenApp() ? null : row("phone", "Install the app", "", goto("install"))));
+
+  // rarely used: closed until opened
+  const more = el("section", { class: "setgroup" },
+    el("button", { class: "set-more", "aria-expanded": String(setMoreOpen), onclick: () => { setMoreOpen = !setMoreOpen; render() } },
+      el("span", {}, "More settings"), el("span", { class: "chev2", "aria-hidden": "true" }, setMoreOpen ? "⌃" : "⌄")));
+  if (setMoreOpen) more.append(el("div", { class: "setlist2" }, ...[
+    row("globe", "Assistant language", (ASST_LANGS.find(l => l[0] === asstLang()) || [])[1], goto("language")),
+    row("sparkle", "Claude", claudeOn() ? "Connected" : "Connect", goto("claude")),
+    row("sparkle", "What's new", prof.newsOff ? "Off" : "On", goto("news")),
+    row("eye", "Background animation", getMeteors() ? "On" : "Off", goto("appearance")),
+    row("note", "Nicknames", String(Object.keys(nicks).length || "None"), goto("nicknames")),
+    row("edit", "Build Pitch Room", (() => { const n = upgradeList().filter(x => x.status !== "done").length; return n ? `${n} request${n > 1 ? "s" : ""}` : "" })(), goto("build")),
+    row("copy", "Share the site link", "Copy", () => copyText(SITE_LINK, "Link copied")),
+    isAdmin && !rulesAttn ? row("lock", "Database rules", "Up to date", goto("rules")) : null,
+    isAdmin ? row("file", "Backup", prof.lastBackup ? "Last: " + fmtDay(prof.lastBackup) : "Never", goto("backup")) : null,
+    isAdmin ? row("bell", "Alert server", pushServerState === "ok" ? "Working" : pushBase() ? "Check" : "Not set up", goto("alerts")) : null].filter(Boolean)));
+  box.append(more,
+    el("button", { class: "set-out", onclick: doSignOut }, "Sign out"),
+    el("p", { class: "label setfoot" }, "Pitch Room · Ardent Creative Studios" + (typeof BUILD_ID !== "undefined" ? " · " + BUILD_ID.replace(/^(\d{4})(\d{2})(\d{2})(\d{2})(\d{2}).*/, "$3/$2/$1 $4:$5") : "")));
+}
+function renderSettingsClassic() {
   const box = $("#settings"); box.replaceChildren();
   const sub = route().sub || "", prof = people[me] || {};
   if (sub && SET_PAGES[sub]) return settingsPage(box, sub, prof);
@@ -5028,8 +5099,6 @@ function renderMore() {
   box.append(
     el("button", { class: "morehead", onclick: go("skills") }, el("img", { class: "av", src: prof.pic || (myProfile && myProfile.photo) || prof.photo || AV, alt: "", referrerpolicy: "no-referrer" }),
       el("span", { class: "who-n" }, el("b", {}, realName(me) || (myProfile && myProfile.name) || ""), el("span", { class: "label" }, "Your profile and skills"))),
-    item(nIc("list"), "All my tasks", act(openMyTasks)),
-    item(nIc("note"), "My notes", act(openMyNotes)),
     item(nIc("sparkle"), "Agent", go("agent")),
     item(nIc("globe"), "Partners", go("partners")),
     item(nIc("gear"), "Settings", go("settings")),
