@@ -66,7 +66,7 @@ function toast(m, ms) {
         t.hidden = true;
         triggerUniversalProblemAI("this message", `I just got this message on the ${route().view} page: "${m}". Explain why it happened in Pitch Room and how to fix it right away.`);
       }
-    }, "⚡ Send to AI"));
+    }, "Ask the assistant"));
     ms = Math.max(ms || 2200, 5000);
   }
   t.hidden = false;
@@ -4894,7 +4894,7 @@ function guidePage() {
     card("⚡", "Shortcuts", [
       ["Ctrl K or ⌘ K", "searches everything: tasks, projects, chat, notes."],
       ["✦ Assistant:", "tell it what you did (“I finished the logo, here's the link”) and it offers to tick the task and leave the note for you. Write in English, Arabic or Franco. Nothing happens until you tap Do it, and you can undo."],
-      ["⚡ Send to AI:", "stuck on a task? Open it and tap Send to AI to solve, and the assistant gives you steps to get it done. A small pop-up also offers help when a task is late, urgent or blocked."],
+      ["Stuck on a task?", "open it, tap More options, then Ask the assistant. It gives you steps to get it done."],
       ["Weekly check-in", "(Week tab) takes a minute: what you did, what's next, what's blocking you. Blockers alert the team."],
       ["Alerts on your phone:", "Settings › Alerts. Install the site as an app from Settings › Install the app."],
       ["Something looks old?", "Settings › Help and fixes › Reload."],
@@ -5633,7 +5633,10 @@ function triggerUniversalProblemAI(problemTitle, fullContext) {
 }
 
 // The small pop-up in the corner: "Send to AI to solve immediately". Hidden while the assistant is open.
+// Turned off at the admin's request (Nov 2026): no pop-up in the corner. Help stays one tap away inside each task.
+const PROBLEM_POP_ON = false;
 function renderUniversalProblemPop() {
+  if (!PROBLEM_POP_ON) { const old = document.getElementById("universal-ai-pop"); if (old) old.remove(); return }
   let bar = document.getElementById("universal-ai-pop");
   if (!bar) { bar = el("div", { id: "universal-ai-pop", class: "aipop" }); document.body.appendChild(bar) }
   // one floating thing at a time: not while the "Get the app" banner, a sheet or the More list is showing
@@ -5851,8 +5854,8 @@ let moneyRules = null, fundDoc = null;       // meta/money and meta/fund
 const WHATS_NEW = [
   { id: "f-asst-lang-1", date: "2026-11-16", icon: "\u{1F310}", title: "Pick the assistant's language",
     text: "Choose whether the assistant talks to you in English, عربي or Franco, or let it match how you write. Franco and Arabic now sound like real Egyptian chat, not a translation. Tap 🌐 at the top of the assistant, or Settings › Assistant language. It's saved to your account.", go: "settings-language" },
-  { id: "f-asst-solve-1", date: "2026-11-16", icon: "⚡", title: "Faster assistant that speaks Franco, and Send to AI",
-    text: "The assistant now writes its answer as it thinks, and understands Franco and Egyptian Arabic (it answers the way you write). It can add tasks, rename tasks and pitch ideas for you, only in projects you're part of. Stuck? Open a task and tap ⚡ Send to AI to solve, or tap the pop-up when a task is late, urgent or blocked.", go: "me" },
+  { id: "f-asst-solve-1", date: "2026-11-16", icon: "⚡", title: "Faster assistant that speaks Franco",
+    text: "The assistant now writes its answer as it thinks, and understands Franco and Egyptian Arabic (it answers the way you write). It can add tasks, rename tasks and pitch ideas for you, only in projects you're part of. Stuck? Open a task, tap More options, then Ask the assistant.", go: "me" },
   { id: "f-phase-pause-1", date: "2026-11-16", icon: "⏸", title: "Pause a phase, continue when you're ready",
     text: "Planners can now pause one phase of a project instead of the whole project: Tasks › Edit phases › ⏸ Pause. Its tasks go on hold (no reminders, and they leave My tasks) until a planner taps Resume.", go: "projects" },
   { id: "f-rules-v3", date: "2026-11-16", icon: "\u{1F4DC}", title: "New money rules: please read and agree",
