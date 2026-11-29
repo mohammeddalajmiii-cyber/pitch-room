@@ -452,6 +452,9 @@ function renderProjectSimple(box, p, back, ctx) {
   const others = team.filter(u => !planners.includes(u));
   const phaseIds = new Set(getPhases(p).map(ph => ph.id));
   const loose = tasksOf(p).filter(t => !t.phase || !phaseIds.has(t.phase));
+  // a task opened from a link or an alert: show the stage it's in, so its sheet can open
+  const ot = openTask && openTask.startsWith("p:") ? tasksOf(p).find(t => "p:" + t.id === openTask) : null;
+  if (ot) projStage[p.id] = phaseIds.has(ot.phase) ? ot.phase : "__other";
   const onLoose = projStage[p.id] === "__other" && loose.length > 0;
   const sel = onLoose ? null : st.list.find(s => s.ph.id === projStage[p.id]) || st.cur || st.list[st.list.length - 1] || null;
   const canAdd = planner && live && inTeam(p);
@@ -462,8 +465,11 @@ function renderProjectSimple(box, p, back, ctx) {
     canAdd ? el("button", { class: "btn small primary", onclick: () => openAdd({ phase: sel && sel.ph.id }) }, nIc("plus"), "Add task") : null));
   box.append(el("header", { class: "sp-head" }, el("h1", {}, p.title),
     el("p", {}, [planners.length ? "Planner: " + planners.map(who).join(", ") : "", others.length ? "Team: " + others.map(u => cap(who(u))).join(", ") : ""].filter(Boolean).join(" · "))));
-  if (isPaused(p)) box.append(el("p", { class: "sp-note" }, "On hold. Its tasks wait until it's resumed."));
+  if (p.status === "completed") box.append(el("div", { class: "sp-line" }, el("span", {}, `Completed ${fmtDay(p.completedAt)}.`), planner ? el("button", { class: "btn small", onclick: () => reopenProject(p) }, "Reopen") : null));
+  else if (isPaused(p)) box.append(el("div", { class: "sp-line" }, el("span", {}, "On hold. Its tasks wait until it's resumed."), planner ? el("button", { class: "btn small primary", onclick: () => resumeProject(p) }, "Resume") : null));
   box.append(...teamNotices(p, ctx));
+  if (!ctx.done && !ctx.joined && !ctx.invited) box.append(el("div", { class: "sp-line" }, el("span", {}, ctx.asked ? "You asked to join. A planner will answer." : "You're not on this project's team. You can look and leave notes."),
+    ctx.asked ? el("button", { class: "btn small", onclick: () => cancelAsk(p) }, "Take it back") : el("button", { class: "btn small primary", onclick: () => askToJoin(p) }, planner ? "Join the team" : "Ask to join")));
 
   const card = el("section", { class: "sp-card", "aria-label": "Stages and tasks" });
   if (!st.list.length && !loose.length) {
@@ -482,8 +488,37 @@ function renderProjectSimple(box, p, back, ctx) {
     card.append(list);
   }
   box.append(card);
-  box.append(el("button", { class: "mx-more sp-details", onclick: () => { projFull[p.id] = true; render(); scrollTo(0, 0) } },
-    el("span", {}, "Project details"), nIc("arrow")));
+  // everything else about the project: one short list, each opens on its own page
+  const go = k => () => { projPage[p.id] = k; openTask = null; render(); scrollTo(0, 0) };
+  const meetings = Object.values(p.meetings || {}).filter(Boolean).length, links = linksOf(p).length + filesOf(p).length;
+  const reqs = joinReqsOf(p).length;
+  const row = (icon, title, value, k, attn) => el("button", { class: "setrow2", onclick: go(k) }, el("span", { class: "seticon2", "aria-hidden": "true" }, nIc(icon)),
+    el("span", { class: "setrow2-name" }, title), value ? el("span", { class: "setrow2-val" + (attn ? " attn" : "") }, value) : null, el("span", { class: "chev2", "aria-hidden": "true" }, "›"));
+  box.append(el("section", { class: "setgroup sp-parts" }, el("div", { class: "setgroup-h" }, "About this project"), el("div", { class: "setlist2" },
+    row("list", "Plan", st.list.length ? `${st.list.length} ${st.list.length === 1 ? "stage" : "stages"}` : "Not made yet", "plan", !st.list.length && planner),
+    row("money", "Money", "", "money"),
+    inTeam(p) ? row("users", "Client view", countNew(p.id) ? "New" : "", "client", !!countNew(p.id)) : null,
+    row("note", "Notes and meetings", meetings ? String(meetings) : "", "notes"),
+    row("file", "Files and links", links ? String(links) : "", "files"),
+    row("users", "Team", reqs && planner ? `${reqs} asked to join` : `${team.length} ${team.length === 1 ? "person" : "people"}`, "team", !!(reqs && planner)),
+    planner || ctx.joined ? row("gear", "Settings", p.status === "completed" ? "Completed" : isPaused(p) ? "On hold" : "", "settings") : null)));
+}
+
+// One part of a project on its own page, with a way back. Nothing else on screen.
+let projPage = {}, projLastId = null;
+const PROJ_PARTS = { plan: "Plan", money: "Money", client: "Client view", notes: "Notes and meetings", files: "Files and links", team: "Team", settings: "Settings", week: "This week" };
+function renderProjectPart(box, p, part, ctx) {
+  const back = el("button", { class: "pp-back sp-backto", onclick: () => { projPage[p.id] = null; planEdit = null; render(); scrollTo(0, 0) } }, nIc("back"), p.title);
+  box.append(el("div", { class: "sp-top" }, back), el("header", { class: "sp-head" }, el("h1", {}, PROJ_PARTS[part] || "")));
+  const body = el("div", { class: "sp-part" }); box.append(body);
+  if (part === "plan") { if (canPlan(p) && planEdit !== p.id) planEdit = p.id; body.append(planBody(p, { st: stageMap(p), planPage: true })); return }
+  if (part === "money") { renderMoney(body, p); return }
+  if (part === "client") { if (!inTeam(p)) body.append(el("div", { class: "empty" }, "The client view is run by this project's team.")); else renderShare(body, p); return }
+  if (part === "notes") { renderMeetings(body, p); return }
+  if (part === "week") { renderWeek(body, p, teamOf(p)); return }
+  if (part === "files") { body.append(el("div", { class: "pp-links" }, linksBlock(p))); return }
+  if (part === "team") { body.append(projectSettings(p, ctx, "people")); return }
+  if (part === "settings") { body.append(projectSettings(p, ctx, "rest")); return }
 }
 function spRow(p, t) {
   const key = "p:" + t.id;
@@ -523,7 +558,14 @@ function renderProjectPage(p) {
   const done = p.status === "completed", st = stageMap(p), h = projHealth(p, st);
   const settingsOpen = showSettings === p.id;
   const asked = !!(p.joinReqs || {})[me], invited = (p.invites || {})[me];
-  if (!projFull[p.id] && !done && !settingsOpen) { renderProjectSimple(box, p, back, { joined, planner, done, asked, invited }); return }
+  // older links (alerts, Money in, the settings link) still land on the right part
+  if (projLastId !== p.id) { projLastId = p.id; projPage = {} }
+  if (settingsOpen) { showSettings = null; projPage[p.id] = "team" }
+  if (projTab && projTab !== "tasks") { const m = { money: "money", share: "client", meet: "notes", week: "week" }[projTab]; if (m) projPage[p.id] = m; projTab = "tasks" }
+  if (projFull[p.id]) { projFull[p.id] = false; projPage[p.id] = "plan" }
+  const ctx = { joined, planner, done, asked, invited };
+  if (projPage[p.id]) { renderProjectPart(box, p, projPage[p.id], ctx); return }
+  renderProjectSimple(box, p, back, ctx); return;
 
   box.append(el("div", { class: "pp-top" }, back, el("span", { class: "spacer" }),
     !done ? el("button", { class: "btn small", onclick: () => { projFull[p.id] = false; showSettings = null; render(); scrollTo(0, 0) } }, "Simple view") : null,
@@ -676,10 +718,21 @@ function teamNotices(p, { joined, planner, done, asked, invited }) {
 }
 
 // Project settings, in the order people need them: details, people, status, and deleting last.
-function projectSettings(p, { planner, joined, done }) {
-  const set = el("section", { class: "idea settings projset" }, el("div", { class: "row" }, el("h3", {}, "Project settings")));
+// only: "people" (the Team page) or "rest" (the Settings page); nothing = both, as before
+function projectSettings(p, { planner, joined, done }, only) {
+  const set = el("section", { class: "idea settings projset" + (only ? " sp-set" : "") }, only ? null : el("div", { class: "row" }, el("h3", {}, "Project settings")));
   const group = (title, sub, ...kids) => el("div", { class: "psgroup" }, el("div", { class: "set-h" }, el("h4", {}, title), sub ? el("p", {}, sub) : null), ...kids);
-  if (planner) set.append(group("Details", null, renameBlock(p), catSelect(p), prioControl(p)));
+  if (planner && only !== "people") set.append(group("Name, kind and priority", null, renameBlock(p), catSelect(p), prioControl(p)));
+  if (only === "rest") {
+    if (planner) set.append(group("Status", done ? "This project is completed." : isPaused(p) ? "On hold: its tasks wait until it's resumed." : "Put it on hold, or mark it completed when it's finished.",
+      el("div", { class: "row", style: "gap:8px" }, el("span", { class: "spacer" }),
+        done ? null : isPaused(p) ? el("button", { class: "btn", onclick: () => resumeProject(p) }, "Resume") : el("button", { class: "btn", onclick: () => pauseProject(p) }, "Put on hold"),
+        done ? el("button", { class: "btn", onclick: () => reopenProject(p) }, "Reopen") : completeButton(p)),
+      !done && confirmDone === p.id ? completeWarning(p) : null));
+    if (isAdmin || p.author === me) set.append(group("Delete", null, deleteBlock(p)));
+    if (!planner && !(isAdmin || p.author === me)) set.append(el("p", { class: "label", style: "text-transform:none;letter-spacing:0;margin:0" }, "Only the project's planners can change its settings."));
+    return set;
+  }
 
   // people: planners shape the plan; the team is who works on it
   const members = teamOf(p), pls = plannerIds(p);
@@ -687,7 +740,7 @@ function projectSettings(p, { planner, joined, done }) {
   const inv = invitesOf(p), reqs = joinReqsOf(p);
   const sending = teamIds().filter(u => invSending.has(p.id + ":" + u) && !inv.some(x => x.u === u) && !members.includes(u));
   const others = teamIds().filter(u => !members.includes(u) && !inv.some(x => x.u === u) && !sending.includes(u));
-  set.append(group("People", "Planners change the plan, tasks and money, and accept who joins. The team is everyone working on it: only they take tasks and get paid from it.",
+  set.append(group(only ? "Who's on it" : "People", "Planners change the plan and money and say yes to who joins. The team does the tasks and shares the money.",
     plannersRow(p),
     el("div", { class: "row", style: "gap:8px;font-size:13px;color:var(--muted)" }, "Team:",
       members.map(u => el("span", { class: "planner" }, av(u), name(u), pls.includes(u) ? el("span", { class: "label" }, "planner") : null,
@@ -707,6 +760,7 @@ function projectSettings(p, { planner, joined, done }) {
       : (p.joinReqs || {})[me] ? el("button", { class: "btn quiet small", onclick: () => cancelAsk(p) }, "Take back my request")
       : el("button", { class: "btn small", onclick: () => askToJoin(p) }, "Ask to join the team"))));
 
+  if (only === "people") return set;
   if (planner) set.append(group("Status", done ? "This project is completed." : isPaused(p) ? "Paused: its tasks are on hold and it doesn't count as being built." : "Pause it to put everything on hold, or mark it completed when it's finished.",
     el("div", { class: "row", style: "gap:8px" }, el("span", { class: "spacer" }),
       done ? null : isPaused(p) ? el("button", { class: "btn", onclick: () => resumeProject(p) }, "Resume project") : el("button", { class: "btn", onclick: () => pauseProject(p) }, "Pause project"),
@@ -1427,7 +1481,7 @@ function renderProjSide(curId) {
     .filter(([id]) => id !== projShow).map(([id, l]) => el("button", { class: "linkbtn", onclick: () => { projShow = id; render() } }, l)));
   box.replaceChildren(el("div", { class: "ps-head" }, el("span", { class: "kick" }), el("b", {}, projShow === "hold" ? "On hold" : projShow === "done" ? "Done" : "Projects"),
       el("button", { class: "btn small", title: "New client project", onclick: () => { location.hash = "new-project" } }, nIc("plus"), "Client")),
-    sorted.map(({ p, h }) => {
+    ...sorted.map(({ p, h }) => {
       const st = stageMap(p), ts = tasksOf(p), dn = ts.filter(t => t.done).length, pct = ts.length ? Math.round(dn / ts.length * 100) : 0;
       const mine = ts.filter(t => !t.done && isAssignee(t, me)).length, n = st.list.length;
       const line = [isPaused(p) ? "On hold" : p.status === "completed" ? "Completed" : !n ? "No plan yet" : st.cur ? `Stage ${st.cur.i + 1} of ${n} · ${st.cur.ph.name}` : "All stages done", mine && p.status === "approved" ? `${mine} ${mine === 1 ? "task needs" : "tasks need"} you` : ""].filter(Boolean).join(" · ");
@@ -1581,10 +1635,11 @@ function planBody(p, opts = {}) {
   }
 
   const editing = planner && planEdit === p.id;
-  wrap.append(el("div", { class: "st-bar" }, el("h2", {}, "Stages"), el("span", { class: "spacer" }),
-    opts.canFilter && !editing ? el("button", { class: "btn small" + (opts.filter ? " primary" : ""), "aria-pressed": String(!!opts.filter), onclick: () => { onlyMine = !onlyMine; render() } }, "Only mine") : null,
-    planner && !opts.filter && !editing ? el("button", { class: "btn small", onclick: () => openImport(p) }, "Import") : null,
-    planner && !opts.filter ? el("button", { class: "btn small" + (editing ? " primary" : ""), onclick: () => { planEdit = editing ? null : p.id; render() } }, editing ? "Done editing" : "Edit stages") : null));
+  // on the Plan page planners are always editing, so the bar only offers Import
+  wrap.append(el("div", { class: "st-bar" }, opts.planPage ? el("p", { class: "label", style: "margin:0;text-transform:none;letter-spacing:0" }, planner ? "Rename, move or add stages. Tasks are added from the project page." : "The stages this project goes through.") : el("h2", {}, "Stages"), el("span", { class: "spacer" }),
+    opts.canFilter && !editing && !opts.planPage ? el("button", { class: "btn small" + (opts.filter ? " primary" : ""), "aria-pressed": String(!!opts.filter), onclick: () => { onlyMine = !onlyMine; render() } }, "Only mine") : null,
+    planner && !opts.filter && (!editing || opts.planPage) ? el("button", { class: "btn small", onclick: () => openImport(p) }, "Import a plan") : null,
+    planner && !opts.filter && !opts.planPage ? el("button", { class: "btn small" + (editing ? " primary" : ""), onclick: () => { planEdit = editing ? null : p.id; render() } }, editing ? "Done editing" : "Edit stages") : null));
   if (planner && (importState[p.id] || {}).open) wrap.append(importPanel(p));
   if (suggestions[p.id]) wrap.append(suggestPanel(p));
   if (planner && !opts.filter) { const rf = reviewFoldBox(p); if (rf) wrap.append(rf) }
@@ -2036,13 +2091,16 @@ function sheetCleanup() {
   document.body.classList.remove("sheet-open");
 }
 
+let taskMoreOpen = null;   // which open task shows its "More options"
 function taskDetail(p, t, key) {
   const planner = canPlan(p) && inTeam(p), can = canWork(p, t), phases = getPhases(p);
   const set = (data, ok) => write(() => upd(p.id, typeof data === "function" ? data() : data), ok);
   const box = el("div", { class: "tdetail" });
   const field = (label, ...kids) => el("div", { class: "tfield" }, el("span", { class: "tlabel" }, label), el("div", { class: "tval" }, ...kids));
-
-  box.append(checkField(p, t, key, field, set));
+  // the basics stay in view; the rest waits under "More options"
+  const more = el("div", { class: "tmore-body" });
+  const checkNow = inCheck(t) || (!t.done && t.changes && t.changes.text);
+  (checkNow ? box : more).append(checkField(p, t, key, field, set));
 
   const solve = hardTaskPopBanner(p, t); if (solve) box.append(solve);
 
@@ -2068,15 +2126,17 @@ function taskDetail(p, t, key) {
     const quick = [["Today", 0], ["Tomorrow", 1], ["In a week", 7]].map(([l, n]) => { const d = plusDays(n);
       return el("button", { class: "qd", "aria-pressed": String(t.due === d), onclick: () => set({ [t.path + ".due"]: d }, `Due ${l.toLowerCase()}`) }, l) });
     box.append(field("Due", ...quick, due, t.due ? el("button", { class: "linkbtn", onclick: () => set({ [t.path + ".due"]: null }, "No due date") }, "Clear") : null));
-    const pr = el("select", { class: "mini", "aria-label": "Task priority", onchange: e => set({ [t.path + ".priority"]: e.target.value }) }, PRIORITIES.map(x => el("option", { value: x.id }, x.name + " priority")));
-    pr.value = t.priority || "medium";
+    // priority is one switch: high or not
+    const hiOn = t.priority === "high" || t.priority === "urgent";
+    box.append(field("High priority", el("div", { class: "seg seg-sm", role: "group", "aria-label": "High priority" },
+      el("button", { "aria-pressed": String(hiOn), onclick: () => { if (!hiOn) set({ [t.path + ".priority"]: "high" }, "Marked high priority") } }, "Yes"),
+      el("button", { "aria-pressed": String(!hiOn), onclick: () => { if (hiOn) set({ [t.path + ".priority"]: "medium" }) } }, "No"))));
     let ph = null;
     if (phases.length > 1) {
       ph = el("select", { class: "mini", "aria-label": "Stage", onchange: e => write(() => phaseWrite(p, { [t.path + ".phase"]: e.target.value })) }, phases.map(x => el("option", { value: x.id }, x.name)));
       ph.value = t.phase;
     }
-    box.append(field("Priority", pr));
-    if (ph) box.append(field("Stage", ph));
+    if (ph) more.append(field("Stage", ph));
   } else {
     box.append(field("Details", el("span", { class: "row", style: "gap:6px" },
       el("span", { class: "prio prio-" + (t.priority || "medium") }, PRIORITIES.find(x => x.id === (t.priority || "medium")).name), dueChip(t) || el("span", { class: "label" }, "No due date"))));
@@ -2100,9 +2160,10 @@ function taskDetail(p, t, key) {
           el("option", { value: "" }, "Pick the task this one needs first…"),
           options.map(x => el("option", { value: x.id }, `${phs.length > 1 ? phName(x.phase) + " · " : ""}${x.text} (${ownerName(x)})`)))
       : el("button", { class: "linkbtn", onclick: () => { waitPick = key; render() } }, w.deps.length ? "+ Another one" : "+ This needs another task done first");
-    if (w.deps.length || add) box.append(field("Waiting for", ...chips, add));
+    if (w.deps.length) box.append(field("Waiting for", ...chips, add));
+    else if (add) more.append(field("Waiting for", add));
     const needs = waitingOn(p, t);
-    if (needs.length) box.append(field("Needed by", ...needs.map(x => el("span", { class: "planner" + (x.done ? " waitdone" : "") }, (x.done ? "✓ " : "") + x.text, el("span", { class: "label", style: "text-transform:none;letter-spacing:0" }, ownerName(x))))));
+    if (needs.length) more.append(field("Needed by", ...needs.map(x => el("span", { class: "planner" + (x.done ? " waitdone" : "") }, (x.done ? "✓ " : "") + x.text, el("span", { class: "label", style: "text-transform:none;letter-spacing:0" }, ownerName(x))))));
   }
 
   /* checklist: ticking a step starts the task; ticking the last one offers to finish it */
@@ -2129,7 +2190,7 @@ function taskDetail(p, t, key) {
   } else if (!cl.length) ck.append(el("span", { class: "label" }, "No steps"));
   box.append(field("Steps", ck));
 
-  { const mf = taskMoneyField(p, t); if (mf) box.append(field("Money", mf)) }
+  { const mf = taskMoneyField(p, t); if (mf) more.append(field("Money", mf)) }
   box.append(field("Files", taskFilesBlock(p, t, key)));
   // drop files anywhere on the open task to attach them
   box.addEventListener("dragover", e => { if ([...e.dataTransfer.types].includes("Files")) { e.preventDefault(); box.classList.add("dropping") } });
@@ -2139,10 +2200,16 @@ function taskDetail(p, t, key) {
   box.append(field("Notes", notesBlock(p, t, key)));
   if (!inTeam(p)) box.append(el("p", { class: "label", style: "margin:0;text-transform:none;letter-spacing:0" }, "You can leave notes. To work on tasks, ask to join the team at the top of the project."));
 
-  if (planner) box.append(el("div", { class: "row", style: "justify-content:flex-end" },
+  if (planner) more.append(el("div", { class: "row", style: "justify-content:flex-end" },
     delTask === key
       ? el("button", { class: "linkbtn danger", onclick: () => { delTask = null; openTask = null; deleteTask(p, t) } }, "Tap again to delete this task")
       : el("button", { class: "linkbtn danger", onclick: () => { delTask = key; render() } }, "Delete task")));
+  if (more.childNodes.length) {
+    const open = taskMoreOpen === key || delTask === key || waitPick === key;
+    box.append(el("button", { class: "tmore", "aria-expanded": String(open), onclick: () => { taskMoreOpen = open ? null : key; render() } },
+      el("span", {}, open ? "Fewer options" : "More options"), el("span", { class: "chev2", "aria-hidden": "true" }, open ? "⌃" : "⌄")));
+    if (open) box.append(more);
+  }
   const foot = taskFoot(p, t, key, can);
   if (foot) box.append(foot);
   return box;
@@ -4482,7 +4549,10 @@ function renderMe() {
   }
   if (top.some(y => !y.check)) colA.append(el("p", { class: "mx-hint" }, "Tap the circle when it's done. If it needs a check, your planner gets it."));
 
-  // (All my tasks and My notes live in More)
+  // all my tasks: one button, opens the full list
+  const openCount = all.filter(x => x.check || !x.t.done).length;
+  if (openCount > top.length) colA.append(el("button", { class: "mx-more", onclick: () => openMyTasks() },
+    el("span", {}, `All my tasks (${openCount})`), meIc(ME_IC.chev)));
 
   // your projects
   const mine = ideas.filter(p => p.status === "approved" && projTeam(p).includes(me)).sort((a, b) => (isPaused(a) ? 1 : 0) - (isPaused(b) ? 1 : 0) || (isActive(b) ? 1 : 0) - (isActive(a) ? 1 : 0) || prioRank(a) - prioRank(b));
@@ -4497,6 +4567,15 @@ function renderMe() {
         el("span", { class: "mx-pl" }, isPaused(p) ? "On hold" : !n ? "No plan yet" : st.cur ? `Stage ${st.cur.i + 1} of ${n} · ${st.cur.ph.name}` : "All stages done"));
     })));
   }
+
+  // notepad: your latest note, ready to type in
+  colB.append(kicker("Notepad", el("span", { class: "mx-only" }, meIc(ME_IC.lock), "Only you")));
+  const np = el("div", { class: "mx-card mx-notes" }), n0 = myNotes[0];
+  if (n0) np.append(el("textarea", { class: "pnote me2-pad", id: "pn-" + n0.id, rows: "3", placeholder: "Jot something down…", "aria-label": "Your latest note", value: n0.text || "", oninput: e => savePrivateNote(n0.id, e.target.value) }), el("span", { class: "label", id: "pns-" + n0.id }));
+  else np.append(el("button", { class: "me2-pad me2-padbtn", onclick: newPrivateNote }, "Jot something down…"));
+  np.append(el("div", { class: "row", style: "gap:10px" }, myNotes.length > 1 ? el("button", { class: "linkbtn", onclick: () => openMyNotes() }, `All notes (${myNotes.length})`) : null,
+    el("span", { class: "spacer" }), n0 ? el("button", { class: "linkbtn", onclick: newPrivateNote }, "New note") : null));
+  colB.append(np);
 
   box.append(el("div", { class: "mx" }, colA, colB));
 }
@@ -4895,7 +4974,66 @@ function upgradeRequestsCard() {
 let setQuery = "";
 const SET_PAGES = { feedback: "Bugs and ideas", guide: "How Pitch Room works", build: "Build Pitch Room", profile: "Profile", appearance: "Appearance", language: "Assistant language", claude: "Claude", alerts: "Alerts", news: "What's new", access: "People and access", nicknames: "Nicknames", rules: "Database rules", backup: "Backup", install: "Install the app", help: "Help and fixes" };
 function setIcon(sym, color) { return el("span", { class: "seticon", style: `background:${color}` }, sym) }
+// Settings, made simple: you on top, the few things people change (look and alerts right in the row), team, help.
+// Rarely used things sit under "More settings", closed until you open it.
+let setMoreOpen = false;
 function renderSettings() {
+  const box = $("#settings"); box.replaceChildren();
+  const sub = route().sub || "", prof = people[me] || {};
+  if (sub && SET_PAGES[sub]) return settingsPage(box, sub, prof);
+  const ver = rulesNow().version || 1, agreed = ((prof.moneyAgreed || {}).version === ver), perm = "Notification" in window ? Notification.permission : "unsupported";
+  const goto = k => () => { location.hash = "settings-" + k };
+  const ic = n => el("span", { class: "seticon2", "aria-hidden": "true" }, nIc(n));
+  const row = (icon, title, value, go, attn) => el("button", { class: "setrow2", onclick: go }, ic(icon),
+    el("span", { class: "setrow2-name" }, title), value ? el("span", { class: "setrow2-val" + (attn ? " attn" : "") }, value) : null, el("span", { class: "chev2", "aria-hidden": "true" }, "›"));
+  const group = (title, ...rows) => { rows = rows.filter(Boolean); return rows.length ? el("section", { class: "setgroup" }, title ? el("div", { class: "setgroup-h" }, title) : null, el("div", { class: "setlist2" }, ...rows)) : null };
+  // the look changes right here: no extra page
+  const theme = getTheme(), lookNow = theme === "system" ? "system" : theme === "light" ? "light" : "dark";
+  const setLook = t => { applyLook(t, getMeteors()); render(); write(() => setDoc(doc(db, "users", me), { theme: t }, { merge: true })) };
+  const lookRow = el("div", { class: "setrow2 static" }, ic("eye"), el("span", { class: "setrow2-name" }, "Look"),
+    el("div", { class: "seg seg-sm setseg", role: "group", "aria-label": "Look" },
+      [["light", "Light"], ["dark", "Dark"], ["system", "Auto"]].map(([v, l]) => el("button", { "aria-pressed": String(lookNow === v), onclick: () => setLook(v) }, l))));
+  const alertsOn = pushOn && perm === "granted";
+  const rulesAttn = isAdmin && prof.rulesPublished !== RULES_VERSION;
+
+  box.append(el("h1", { class: "set-title" }, "Settings"),
+    el("button", { class: "setprofile", onclick: goto("profile") },
+      el("img", { class: "av", src: prof.pic || (myProfile && myProfile.photo) || prof.photo || AV, alt: "", referrerpolicy: "no-referrer" }),
+      el("span", { class: "who-n" }, el("b", {}, realName(me) || (myProfile && myProfile.name) || ""), el("span", { class: "label" }, "Your photo and name")), el("span", { class: "chev2", "aria-hidden": "true" }, "›")),
+    group("You",
+      lookRow,
+      row("bell", "Alerts", alertsOn ? "On" : "Off", goto("alerts"), !alertsOn),
+      row("star", "Skills", topSkills(me).map(s => SKILLS[s].name).join(", ") || "Take the quiz", () => { location.hash = "skills" })),
+    group("Team",
+      row("money", "Money rules", agreed ? "Agreed" : "Please read and agree", () => { moneyTab = "rules"; location.hash = "money" }, !agreed),
+      isAdmin ? row("users", "People and access", `${teamEmails().length || teamIds().length} team · ${pMembers.length} partners`, goto("access")) : null,
+      rulesAttn ? row("lock", "Database rules", "Publish new rules", goto("rules"), true) : null),
+    group("Help",
+      row("help", "How Pitch Room works", "", goto("guide")),
+      row("info", "Something not working?", "", goto("help")),
+      row("bulb", "Ideas and bugs", (() => { const n = upgradeList().filter(x => x.status !== "done").length; return n ? `${n} open` : "" })(), goto("feedback")),
+      isHomeScreenApp() ? null : row("phone", "Install the app", "", goto("install"))));
+
+  // rarely used: closed until opened
+  const more = el("section", { class: "setgroup" },
+    el("button", { class: "set-more", "aria-expanded": String(setMoreOpen), onclick: () => { setMoreOpen = !setMoreOpen; render() } },
+      el("span", {}, "More settings"), el("span", { class: "chev2", "aria-hidden": "true" }, setMoreOpen ? "⌃" : "⌄")));
+  if (setMoreOpen) more.append(el("div", { class: "setlist2" }, ...[
+    row("globe", "Assistant language", (ASST_LANGS.find(l => l[0] === asstLang()) || [])[1], goto("language")),
+    row("sparkle", "Claude", claudeOn() ? "Connected" : "Connect", goto("claude")),
+    row("sparkle", "What's new", prof.newsOff ? "Off" : "On", goto("news")),
+    row("eye", "Background animation", getMeteors() ? "On" : "Off", goto("appearance")),
+    row("note", "Nicknames", String(Object.keys(nicks).length || "None"), goto("nicknames")),
+    row("edit", "Build Pitch Room", (() => { const n = upgradeList().filter(x => x.status !== "done").length; return n ? `${n} request${n > 1 ? "s" : ""}` : "" })(), goto("build")),
+    row("copy", "Share the site link", "Copy", () => copyText(SITE_LINK, "Link copied")),
+    isAdmin && !rulesAttn ? row("lock", "Database rules", "Up to date", goto("rules")) : null,
+    isAdmin ? row("file", "Backup", prof.lastBackup ? "Last: " + fmtDay(prof.lastBackup) : "Never", goto("backup")) : null,
+    isAdmin ? row("bell", "Alert server", pushServerState === "ok" ? "Working" : pushBase() ? "Check" : "Not set up", goto("alerts")) : null].filter(Boolean)));
+  box.append(more,
+    el("button", { class: "set-out", onclick: doSignOut }, "Sign out"),
+    el("p", { class: "label setfoot" }, "Pitch Room · Ardent Creative Studios" + (typeof BUILD_ID !== "undefined" ? " · " + BUILD_ID.replace(/^(\d{4})(\d{2})(\d{2})(\d{2})(\d{2}).*/, "$3/$2/$1 $4:$5") : "")));
+}
+function renderSettingsClassic() {
   const box = $("#settings"); box.replaceChildren();
   const sub = route().sub || "", prof = people[me] || {};
   if (sub && SET_PAGES[sub]) return settingsPage(box, sub, prof);
@@ -5028,8 +5166,6 @@ function renderMore() {
   box.append(
     el("button", { class: "morehead", onclick: go("skills") }, el("img", { class: "av", src: prof.pic || (myProfile && myProfile.photo) || prof.photo || AV, alt: "", referrerpolicy: "no-referrer" }),
       el("span", { class: "who-n" }, el("b", {}, realName(me) || (myProfile && myProfile.name) || ""), el("span", { class: "label" }, "Your profile and skills"))),
-    item(nIc("list"), "All my tasks", act(openMyTasks)),
-    item(nIc("note"), "My notes", act(openMyNotes)),
     item(nIc("sparkle"), "Agent", go("agent")),
     item(nIc("globe"), "Partners", go("partners")),
     item(nIc("gear"), "Settings", go("settings")),
@@ -5892,6 +6028,16 @@ function renderMoney(box, p) {
   box.append(sum);
   if (shareMonth && shareMonth.startsWith(p.id + ":")) box.append(monthShareForm(p, shareMonth.split(":")[1]));
 
+  /* the main thing to do: money in (right under the numbers) */
+  if (can) {
+    const formOpen = moneyForm && moneyForm.pid === p.id;
+    if (!formOpen) box.append(el("div", { class: "moneyacts" },
+      el("button", { class: "btn primary moneyin", onclick: () => { moneyForm = { pid: p.id, kind: "pay" }; render() } }, "+ Money in"),
+      el("button", { class: "btn small", onclick: () => { moneyForm = { pid: p.id, kind: "cost" }; render() } }, "+ We spent money"),
+      m.adBudget ? el("button", { class: "btn small", onclick: () => { moneyForm = { pid: p.id, kind: "ads" }; render() } }, "+ Ad money") : null));
+    else box.append(moneyForm.kind === "pay" ? moneyInForm(p, r) : moneyEntryForm(p, r));
+  }
+
   /* warnings */
   const warn = [];
   if (r.monthsUnpaid >= rulesNow().pauseAfterLate) warn.push(`The client hasn't paid for ${r.monthsUnpaid} months. Our rule: pause the work until they pay.`);
@@ -5909,27 +6055,26 @@ function renderMoney(box, p) {
     if (P.unsized) warn.push(`${P.unsized} task${P.unsized > 1 ? "s have" : " has"} no size yet, so ${P.unsized > 1 ? "they don't" : "it doesn't"} earn points. A planner gives each task a size.`);
     if (!r.finderCase && (r.finders.length || r.finderTeam || r.partner)) warn.push("Someone brought the client, but how they came isn't set, so there's no finder's fee yet. Pick it in Edit deal.");
   }
-  if (warn.length) box.append(el("div", { class: "notice", style: "margin:0 0 12px" }, warn.map(w => el("div", {}, w))));
-
-  /* actions: one big button for money that came in; the rest are smaller */
-  if (can) {
-    const formOpen = moneyForm && moneyForm.pid === p.id;
-    if (!formOpen) box.append(el("div", { class: "moneyacts" },
-      el("button", { class: "btn primary moneyin", onclick: () => { moneyForm = { pid: p.id, kind: "pay" }; render() } }, "+ Money in"),
-      el("button", { class: "btn small", onclick: () => { moneyForm = { pid: p.id, kind: "cost" }; render() } }, "+ We spent money"),
-      m.adBudget ? el("button", { class: "btn small", onclick: () => { moneyForm = { pid: p.id, kind: "ads" }; render() } }, "+ Ad money") : null));
-    else box.append(moneyForm.kind === "pay" ? moneyInForm(p, r) : moneyEntryForm(p, r));
-  }
+  // the most important note shows; the rest wait under More money details
+  if (warn.length) box.append(el("div", { class: "notice", style: "margin:12px 0" }, el("div", {}, warn[0])));
 
   if (r.holding) box.append(holdBlock(p, r));
 
+  // everything else about this deal, closed until opened
+  const rest = el("div", { class: "mo-rest" });
+  const moreOpen2 = moneyMoreOpen === p.id || priceEdit === p.id;
+  box.append(el("button", { class: "tmore mo-more", "aria-expanded": String(moreOpen2), onclick: () => { moneyMoreOpen = moreOpen2 ? null : p.id; render() } },
+    el("span", {}, moreOpen2 ? "Fewer money details" : "More money details: plan, who gets what, history"), el("span", { class: "chev2", "aria-hidden": "true" }, moreOpen2 ? "⌃" : "⌄")));
+  if (moreOpen2) box.append(rest);
+  if (warn.length > 1) rest.append(el("div", { class: "notice", style: "margin:0 0 12px" }, warn.slice(1).map(w => el("div", {}, w))));
+
   /* payment plan: the deposit, what's left, and which tasks each payment pays for */
-  if (m.type === "one") box.append(isPhased(m) ? phasesBlock(p, r) : planBlock(p, r));
+  if (m.type === "one") rest.append(isPhased(m) ? phasesBlock(p, r) : planBlock(p, r));
   if (r.byTasks || (r.holding && m.split === "tasks" && m.type !== "monthly")) {
     const tr = r.holding ? taskMoneyOf(p) : r;
-    box.append(fold("tp-" + p.id, "Task prices", tr.priced ? `${fmtCur(tr.priced, cur)} of ${fmtCur(r.expected, cur)} is on tasks` : "no prices yet", taskPricesBlock(p, tr, r.holding), priceEdit === p.id));
+    rest.append(fold("tp-" + p.id, "Task prices", tr.priced ? `${fmtCur(tr.priced, cur)} of ${fmtCur(r.expected, cur)} is on tasks` : "no prices yet", taskPricesBlock(p, tr, r.holding), priceEdit === p.id));
   }
-  if (r.byPoints) box.append(pointsBlock(p, r));
+  if (r.byPoints) rest.append(pointsBlock(p, r));
 
   /* where the money goes, then who gets what */
   const split = el("section", { class: "idea" }, el("div", { class: "row" }, el("h3", {}, "Where the money goes"), el("span", { class: "spacer" }), el("span", { class: "label" }, "In EGP")));
@@ -5955,10 +6100,10 @@ function renderMoney(box, p) {
     split.append(el("div", { class: "mrow partnerrow" }, el("span", { class: "rolebadge partner" }, "Partner"), el("span", { class: "mname" }, r.partner.name), el("span", { class: "mval" }, `earned ${fmtN(r.partner.earned)} · paid ${fmtN(r.partner.paid)} · owed ${fmtEGP(po)}`,
       can && po > 0 ? el("button", { class: "linkbtn", onclick: () => { moneyForm = { pid: p.id, kind: "payout", toPartner: r.partner.email, amount: po / 100 }; render() } }, "Mark paid") : null))) }
   { const owed = Object.values(r.people).reduce((a, v) => a + Math.max(0, v.balance), 0), mine = r.people[me];
-    box.append(fold("split-" + p.id, "Who gets what", [mine && mine.balance > 0 ? "you're owed " + fmtEGP(mine.balance) : null, owed ? fmtEGP(owed) + " still to hand over" : null, r.fund ? "fund " + fmtEGP(r.fund) : null].filter(Boolean).join(" · ") || "where every pound goes", split, false)) }
+    rest.append(fold("split-" + p.id, "Who gets what", [mine && mine.balance > 0 ? "you're owed " + fmtEGP(mine.balance) : null, owed ? fmtEGP(owed) + " still to hand over" : null, r.fund ? "fund " + fmtEGP(r.fund) : null].filter(Boolean).join(" · ") || "where every pound goes", split, false)) }
 
   /* ad money */
-  if (m.adBudget || r.ads.in || r.ads.spent) box.append(el("section", { class: "idea", style: "margin-top:12px" },
+  if (m.adBudget || r.ads.in || r.ads.spent) rest.append(el("section", { class: "idea", style: "margin-top:12px" },
     el("div", { class: "row" }, el("h3", {}, "Client's ad money"), el("span", { class: "spacer" }), el("span", { class: "label" }, "Not our money, never split")),
     el("div", { class: "adgrid" },
       el("div", {}, el("b", {}, fmtEGP(r.ads.in)), el("span", {}, "received")),
@@ -5972,15 +6117,16 @@ function renderMoney(box, p) {
   for (const [id, x] of Object.entries(p.payouts || {})) if (x) hist.push({ id, coll: "payouts", date: x.date, at: x.at, sign: "→", amount: x.amount, text: x.toPartner ? `Paid to ${(r.partner && r.partner.name) || x.toPartner} (partner)${x.from ? " by " + firstName(x.from) : ""}` : `Paid to ${firstName(x.to)}${x.from ? " by " + firstName(x.from) : ""}`, note: x.note });
   for (const [id, x] of Object.entries(p.ads || {})) if (x) hist.push({ id, coll: "ads", date: x.date, at: x.at, sign: x.kind === "spent" ? "−" : "+", amount: x.amount, text: x.kind === "spent" ? "Ad money spent on ads" : "Ad money from client", note: x.note, ad: true });
   hist.sort((a, b) => (b.date || "").localeCompare(a.date || "") || (b.at || 0) - (a.at || 0));
-  if (hist.length) box.append(el("details", { class: "removed", open: hist.length <= 6 }, el("summary", {}, `History (${hist.length})`),
+  if (hist.length) rest.append(el("details", { class: "removed", open: hist.length <= 6 }, el("summary", {}, `History (${hist.length})`),
     el("div", { class: "idea", style: "gap:0;margin-top:10px" }, hist.map(h => el("div", { class: "hrow" + (h.ad ? " ad" : "") },
       el("span", { class: "hsign" }, h.sign), el("div", { class: "hmain" }, el("div", {}, h.text), el("div", { class: "label" }, fmtDate(h.date) + (h.note ? " · " + h.note : "")),
         h.coll === "payments" ? payPapersRow(p, h.id, h.files, can) : null),
       el("span", { class: "hamt" }, fmtCur(toP(h.amount), h.cur), h.cur && h.cur !== "EGP" && h.rate ? el("small", { class: "label", style: "display:block" }, "@ " + h.rate) : null),
       can ? (delMoney === h.id ? el("button", { class: "linkdel sure", onclick: () => { delMoney = null; moneyUpd(p, { [h.coll + "." + h.id]: DEL() }, `Removed: ${h.text} ${fmtCur(toP(h.amount), h.cur)}`, "remove", "Removed") } }, "Remove?")
         : el("button", { class: "linkdel", "aria-label": "Remove", onclick: () => { delMoney = h.id; render() } }, "✕")) : null)))));
-  { const lg = moneyLogBlock(p); if (lg) box.append(lg) }
+  { const lg = moneyLogBlock(p); if (lg) rest.append(lg) }
 }
+var moneyMoreOpen = null;   // which project shows its "More money details"
 
 // A section that opens and closes, and stays the way you left it.
 const folds = {};
@@ -7031,10 +7177,105 @@ function rulesChanges(R) {
 }
 const moneyGo = (p) => { pendingTab = "money"; projTab = "money"; location.hash = "project-" + p.id };
 
+/* ----- Money, made simple: what you're owed, what needs attention, your deals. The rest is one tap away. ----- */
+const MONEY_PARTS = { flow: "Where the money went", month: "This month", phases: "By project and phase", everyone: "Everyone's balance", fund: "Team fund and goals", rules: "Money rules" };
 function renderMoneyPage() {
   const box = $("#money"); box.replaceChildren();
   const all = allMoney(), F = fundState(all), R = rulesNow(), ver = R.version || 1;
   const agreed = ((people[me] || {}).moneyAgreed || {}).version === ver;
+  // one part on its own page, with a way back
+  if (MONEY_PARTS[moneyTab]) {
+    box.append(el("div", { class: "sp-top" }, el("button", { class: "pp-back", onclick: () => { moneyTab = "overview"; render(); scrollTo(0, 0) } }, nIc("back"), "Money")),
+      el("header", { class: "sp-head" }, el("h1", {}, MONEY_PARTS[moneyTab])));
+    const body = el("div", { class: "sp-part" }); box.append(body);
+    if (moneyTab === "fund") return renderFundTab(body, all, F);
+    if (moneyTab === "rules") return renderRulesTab(body, all, F, R, ver, agreed);
+    return renderMoneyClassic(body, moneyTab);
+  }
+  box.append(el("h1", { class: "set-title" }, "Money"));
+  if (!agreed) box.append(el("div", { class: "sp-line" }, el("span", {}, rulesChanges(R).length ? "The money rules changed. Please read them and agree." : "Please read the money rules and agree."),
+    el("button", { class: "btn small primary", onclick: () => { moneyTab = "rules"; render(); scrollTo(0, 0) } }, "Read")));
+  // what you're owed
+  box.append(el("section", { class: "mx-card mo-hero" }, el("span", { class: "mo-k" }, all.me.balance > 0 ? "You're owed" : "Your balance"), el("b", { class: "mo-big" }, fmtEGP(all.me.balance)),
+    el("span", { class: "mo-sub" }, `Earned ${fmtEGP(all.me.earned)} · costs paid back ${fmtEGP(all.me.back)} · handed to you ${fmtEGP(all.me.paid)}`)));
+  // late payments first
+  if (all.late.length) {
+    box.append(el("div", { class: "mx-k" }, el("span", {}, "Late payments")));
+    box.append(el("div", { class: "setlist2" }, all.late.map(({ p, s }) => el("button", { class: "setrow2", onclick: () => moneyGo(p) },
+      el("span", { class: "setrow2-name" }, p.title + (p.money.client ? " · " + p.money.client : "")),
+      el("span", { class: "setrow2-val attn" }, fmtCur(s.expected - s.received, p.money.currency)), el("span", { class: "chev2", "aria-hidden": "true" }, "›")))));
+  }
+  // your deals
+  box.append(el("div", { class: "mx-k" }, el("span", {}, "Deals")));
+  if (!all.projects.length) box.append(el("div", { class: "mx-card mx-empty" }, el("b", {}, "No deals yet"), el("span", {}, "Open a project, then Money, to set one up.")));
+  else box.append(el("div", { class: "setlist2" }, all.projects.slice().sort((a, b) => (b.r.late.length - a.r.late.length) || (a.r.proposal - b.r.proposal)).map(({ p, r }) => {
+    const [stx] = moneyStatus(p, r), mine = r.people[me];
+    return el("button", { class: "setrow2", onclick: () => moneyGo(p) }, el("span", { class: "setrow2-name" }, el("b", { class: "mo-name" }, p.title), el("span", { class: "mo-st" }, stx)),
+      mine && mine.balance > 0 ? el("span", { class: "setrow2-val" }, "you're owed " + fmtEGP(mine.balance)) : null, el("span", { class: "chev2", "aria-hidden": "true" }, "›"));
+  })));
+  // everything else
+  const row = (icon, k, val, attn) => el("button", { class: "setrow2", onclick: () => { moneyTab = k; render(); scrollTo(0, 0) } }, el("span", { class: "seticon2", "aria-hidden": "true" }, nIc(icon)),
+    el("span", { class: "setrow2-name" }, MONEY_PARTS[k]), val ? el("span", { class: "setrow2-val" + (attn ? " attn" : "") }, val) : null, el("span", { class: "chev2", "aria-hidden": "true" }, "›"));
+  box.append(el("section", { class: "setgroup" }, el("div", { class: "setgroup-h" }, "More about money"), el("div", { class: "setlist2" },
+    row("cal", "month", `${fmtEGP(all.month.received)} of ${fmtEGP(all.month.expected)}`),
+    all.flow.received > 0 ? row("money", "flow", fmtEGP(all.flow.received)) : null,
+    all.projects.length ? row("list", "phases", "") : null,
+    row("users", "everyone", ""),
+    row("star", "fund", ""),
+    row("lock", "rules", agreed ? "Agreed" : "Please agree", !agreed))));
+}
+// One part of the Money page on its own (the same numbers as before, without the rest around them)
+function moneySection(box, all, only) {
+  if (only === "flow") {
+    const fl = all.flow;
+    if (!(fl.received > 0)) { box.append(el("div", { class: "empty" }, "No money from clients yet.")); return }
+    const handed = Object.values(all.people).reduce((s, v) => s + v.paid, 0), stillOwed = Object.values(all.people).reduce((s, v) => s + Math.max(0, v.balance), 0);
+    const segs = [["back", "Costs paid back", fl.back], ["partner", "Partners' commission", fl.partner || 0], ["fund", "Team fund", Math.max(0, fl.fund)], ["people", "The team's shares", fl.earned], ["wait", "Waiting to be split", fl.waiting], ["kept", "Kept in the fund for projects", fl.kept || 0]].filter(x => x[2] > 0);
+    const tot = segs.reduce((s, x) => s + x[2], 0) || 1;
+    box.append(el("section", { class: "idea flowcard" },
+      el("div", { class: "row" }, el("b", {}, fmtEGP(fl.received) + " from clients")),
+      el("div", { class: "flowbar", role: "img", "aria-label": segs.map(x => `${x[1]} ${fmtEGP(x[2])}`).join(", ") }, segs.map(([k, , v]) => el("span", { class: "fs-" + k, style: `flex:${v / tot}` }))),
+      el("div", { class: "flowlegend" }, segs.map(([k, l, v]) => el("div", {}, el("i", { class: "fs-" + k }), el("span", {}, l), el("b", {}, fmtEGP(v))))),
+      el("p", { class: "label", style: "margin:0;text-transform:none;letter-spacing:0" }, `${fmtEGP(handed)} handed over, ${fmtEGP(stillOwed)} still owed.` + (fl.cover ? ` The fund covered ${fmtEGP(fl.cover)} of losses.` : "") + " Client ad money isn't included: it's never ours.")));
+    return;
+  }
+  if (only === "month") {
+    box.append(el("section", { class: "idea" },
+      el("div", { class: "adgrid" },
+        el("div", {}, el("b", {}, fmtEGP(all.month.expected)), el("span", {}, "expected from clients")),
+        el("div", {}, el("b", {}, fmtEGP(all.month.received)), el("span", {}, "received")),
+        el("div", { class: all.late.length ? "late" : "" }, el("b", {}, String(all.late.length)), el("span", {}, all.late.length === 1 ? "late payment" : "late payments"))),
+      all.late.length ? el("div", { style: "display:grid;gap:4px" }, all.late.map(({ p, s }) => el("button", { class: "mlink late", onclick: () => moneyGo(p) },
+        el("span", { class: "mname" }, p.title + (p.money.client ? " · " + p.money.client : "")), el("span", {}, (s.label.match(/^\d{4}-\d{2}$/) ? monthLabel(s.label) : s.label) + " · " + fmtCur(s.expected - s.received, p.money.currency))))) : null));
+    return;
+  }
+  if (only === "phases") {
+    const sec = el("section", { class: "idea", style: "gap:0" });
+    sec.append(el("div", { class: "mhead bypart" }, el("span", {}, "Project · phase"), el("span", {}, "Came in"), el("span", {}, "To the fund"), el("span", {}, "Yours")));
+    for (const { p, r } of all.projects.slice().sort((a, b) => b.r.receivedEGP - a.r.receivedEGP)) {
+      const parts = Object.values(r.parts || {}), cur = r.currency, mine = (r.people[me] || {}).earned || 0;
+      sec.append(el("button", { class: "mlink bypart top", onclick: () => moneyGo(p) }, el("span", { class: "mname" }, p.title + (p.money.client ? " · " + p.money.client : "")),
+        el("span", {}, fmtEGP(r.receivedEGP)), el("span", {}, r.holding ? "kept: " + fmtEGP(r.holdAmt) : fmtEGP(r.fund)), el("span", {}, fmtEGP(mine))));
+      for (const pt of parts) sec.append(el("button", { class: "mlink bypart sub" + (pt.agreed ? "" : " later"), onclick: () => moneyGo(p) },
+        el("span", { class: "mname" }, "↳ " + pt.name + (pt.agreed ? (pt.received >= pt.price && pt.price ? " · paid" : ` · ${fmtN(pt.received)} of ${fmtCur(pt.price, cur)}`) : " · not agreed yet")),
+        el("span", {}, fmtEGP(pt.receivedEGP)), el("span", {}, r.holding ? "–" : fmtEGP(pt.fund)), el("span", {}, fmtEGP(pt.people[me] || 0))));
+    }
+    box.append(all.projects.length ? sec : el("div", { class: "empty" }, "No deals yet."));
+    return;
+  }
+  if (only === "everyone") {
+    const owed = Object.entries(all.people).filter(([, v]) => v.earned || v.back || v.paid).sort((a, b) => b[1].balance - a[1].balance);
+    if (!owed.length) { box.append(el("div", { class: "empty" }, "Nobody has earned anything yet.")); return }
+    box.append(el("p", { class: "label", style: "text-transform:none;letter-spacing:0;margin:0 0 10px" }, "Everyone can see this, so the team can trust the numbers. In EGP."),
+      el("section", { class: "idea", style: "gap:0" },
+        el("div", { class: "mhead" }, el("span", {}, "Person"), el("span", {}, "Earned"), el("span", {}, "Handed over"), el("span", {}, "Owed")),
+        owed.map(([u, v]) => el("div", { class: "mrow4" }, el("span", { class: "by" }, av(u), el("span", { class: "mname" }, name(u))), el("span", { class: "mval" }, fmtN(v.earned + v.back)), el("span", { class: "mval" }, fmtN(v.paid)), el("span", { class: "mval owed" }, fmtN(v.balance))))));
+  }
+}
+function renderMoneyClassic(box, only) {
+  const all = allMoney(), F = fundState(all), R = rulesNow(), ver = R.version || 1;
+  const agreed = ((people[me] || {}).moneyAgreed || {}).version === ver;
+  if (only) return moneySection(box, all, only);
   box.append(el("h2", { class: "sec-h", style: "margin-top:0" }, "Money"));
 
   if (!agreed) {
