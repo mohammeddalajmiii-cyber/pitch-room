@@ -511,7 +511,7 @@ function renderProjectPart(box, p, part, ctx) {
   const back = el("button", { class: "pp-back sp-backto", onclick: () => { projPage[p.id] = null; planEdit = null; render(); scrollTo(0, 0) } }, nIc("back"), p.title);
   box.append(el("div", { class: "sp-top" }, back), el("header", { class: "sp-head" }, el("h1", {}, PROJ_PARTS[part] || "")));
   const body = el("div", { class: "sp-part" }); box.append(body);
-  if (part === "plan") { body.append(planBody(p, { st: stageMap(p) })); return }
+  if (part === "plan") { if (canPlan(p) && planEdit !== p.id) planEdit = p.id; body.append(planBody(p, { st: stageMap(p), planPage: true })); return }
   if (part === "money") { renderMoney(body, p); return }
   if (part === "client") { if (!inTeam(p)) body.append(el("div", { class: "empty" }, "The client view is run by this project's team.")); else renderShare(body, p); return }
   if (part === "notes") { renderMeetings(body, p); return }
@@ -1635,10 +1635,11 @@ function planBody(p, opts = {}) {
   }
 
   const editing = planner && planEdit === p.id;
-  wrap.append(el("div", { class: "st-bar" }, el("h2", {}, "Stages"), el("span", { class: "spacer" }),
-    opts.canFilter && !editing ? el("button", { class: "btn small" + (opts.filter ? " primary" : ""), "aria-pressed": String(!!opts.filter), onclick: () => { onlyMine = !onlyMine; render() } }, "Only mine") : null,
-    planner && !opts.filter && !editing ? el("button", { class: "btn small", onclick: () => openImport(p) }, "Import") : null,
-    planner && !opts.filter ? el("button", { class: "btn small" + (editing ? " primary" : ""), onclick: () => { planEdit = editing ? null : p.id; render() } }, editing ? "Done editing" : "Edit stages") : null));
+  // on the Plan page planners are always editing, so the bar only offers Import
+  wrap.append(el("div", { class: "st-bar" }, opts.planPage ? el("p", { class: "label", style: "margin:0;text-transform:none;letter-spacing:0" }, planner ? "Rename, move or add stages. Tasks are added from the project page." : "The stages this project goes through.") : el("h2", {}, "Stages"), el("span", { class: "spacer" }),
+    opts.canFilter && !editing && !opts.planPage ? el("button", { class: "btn small" + (opts.filter ? " primary" : ""), "aria-pressed": String(!!opts.filter), onclick: () => { onlyMine = !onlyMine; render() } }, "Only mine") : null,
+    planner && !opts.filter && (!editing || opts.planPage) ? el("button", { class: "btn small", onclick: () => openImport(p) }, "Import a plan") : null,
+    planner && !opts.filter && !opts.planPage ? el("button", { class: "btn small" + (editing ? " primary" : ""), onclick: () => { planEdit = editing ? null : p.id; render() } }, editing ? "Done editing" : "Edit stages") : null));
   if (planner && (importState[p.id] || {}).open) wrap.append(importPanel(p));
   if (suggestions[p.id]) wrap.append(suggestPanel(p));
   if (planner && !opts.filter) { const rf = reviewFoldBox(p); if (rf) wrap.append(rf) }
@@ -6027,6 +6028,16 @@ function renderMoney(box, p) {
   box.append(sum);
   if (shareMonth && shareMonth.startsWith(p.id + ":")) box.append(monthShareForm(p, shareMonth.split(":")[1]));
 
+  /* the main thing to do: money in (right under the numbers) */
+  if (can) {
+    const formOpen = moneyForm && moneyForm.pid === p.id;
+    if (!formOpen) box.append(el("div", { class: "moneyacts" },
+      el("button", { class: "btn primary moneyin", onclick: () => { moneyForm = { pid: p.id, kind: "pay" }; render() } }, "+ Money in"),
+      el("button", { class: "btn small", onclick: () => { moneyForm = { pid: p.id, kind: "cost" }; render() } }, "+ We spent money"),
+      m.adBudget ? el("button", { class: "btn small", onclick: () => { moneyForm = { pid: p.id, kind: "ads" }; render() } }, "+ Ad money") : null));
+    else box.append(moneyForm.kind === "pay" ? moneyInForm(p, r) : moneyEntryForm(p, r));
+  }
+
   /* warnings */
   const warn = [];
   if (r.monthsUnpaid >= rulesNow().pauseAfterLate) warn.push(`The client hasn't paid for ${r.monthsUnpaid} months. Our rule: pause the work until they pay.`);
@@ -6044,27 +6055,26 @@ function renderMoney(box, p) {
     if (P.unsized) warn.push(`${P.unsized} task${P.unsized > 1 ? "s have" : " has"} no size yet, so ${P.unsized > 1 ? "they don't" : "it doesn't"} earn points. A planner gives each task a size.`);
     if (!r.finderCase && (r.finders.length || r.finderTeam || r.partner)) warn.push("Someone brought the client, but how they came isn't set, so there's no finder's fee yet. Pick it in Edit deal.");
   }
-  if (warn.length) box.append(el("div", { class: "notice", style: "margin:0 0 12px" }, warn.map(w => el("div", {}, w))));
-
-  /* actions: one big button for money that came in; the rest are smaller */
-  if (can) {
-    const formOpen = moneyForm && moneyForm.pid === p.id;
-    if (!formOpen) box.append(el("div", { class: "moneyacts" },
-      el("button", { class: "btn primary moneyin", onclick: () => { moneyForm = { pid: p.id, kind: "pay" }; render() } }, "+ Money in"),
-      el("button", { class: "btn small", onclick: () => { moneyForm = { pid: p.id, kind: "cost" }; render() } }, "+ We spent money"),
-      m.adBudget ? el("button", { class: "btn small", onclick: () => { moneyForm = { pid: p.id, kind: "ads" }; render() } }, "+ Ad money") : null));
-    else box.append(moneyForm.kind === "pay" ? moneyInForm(p, r) : moneyEntryForm(p, r));
-  }
+  // the most important note shows; the rest wait under More money details
+  if (warn.length) box.append(el("div", { class: "notice", style: "margin:12px 0" }, el("div", {}, warn[0])));
 
   if (r.holding) box.append(holdBlock(p, r));
 
+  // everything else about this deal, closed until opened
+  const rest = el("div", { class: "mo-rest" });
+  const moreOpen2 = moneyMoreOpen === p.id || priceEdit === p.id;
+  box.append(el("button", { class: "tmore mo-more", "aria-expanded": String(moreOpen2), onclick: () => { moneyMoreOpen = moreOpen2 ? null : p.id; render() } },
+    el("span", {}, moreOpen2 ? "Fewer money details" : "More money details: plan, who gets what, history"), el("span", { class: "chev2", "aria-hidden": "true" }, moreOpen2 ? "⌃" : "⌄")));
+  if (moreOpen2) box.append(rest);
+  if (warn.length > 1) rest.append(el("div", { class: "notice", style: "margin:0 0 12px" }, warn.slice(1).map(w => el("div", {}, w))));
+
   /* payment plan: the deposit, what's left, and which tasks each payment pays for */
-  if (m.type === "one") box.append(isPhased(m) ? phasesBlock(p, r) : planBlock(p, r));
+  if (m.type === "one") rest.append(isPhased(m) ? phasesBlock(p, r) : planBlock(p, r));
   if (r.byTasks || (r.holding && m.split === "tasks" && m.type !== "monthly")) {
     const tr = r.holding ? taskMoneyOf(p) : r;
-    box.append(fold("tp-" + p.id, "Task prices", tr.priced ? `${fmtCur(tr.priced, cur)} of ${fmtCur(r.expected, cur)} is on tasks` : "no prices yet", taskPricesBlock(p, tr, r.holding), priceEdit === p.id));
+    rest.append(fold("tp-" + p.id, "Task prices", tr.priced ? `${fmtCur(tr.priced, cur)} of ${fmtCur(r.expected, cur)} is on tasks` : "no prices yet", taskPricesBlock(p, tr, r.holding), priceEdit === p.id));
   }
-  if (r.byPoints) box.append(pointsBlock(p, r));
+  if (r.byPoints) rest.append(pointsBlock(p, r));
 
   /* where the money goes, then who gets what */
   const split = el("section", { class: "idea" }, el("div", { class: "row" }, el("h3", {}, "Where the money goes"), el("span", { class: "spacer" }), el("span", { class: "label" }, "In EGP")));
@@ -6090,10 +6100,10 @@ function renderMoney(box, p) {
     split.append(el("div", { class: "mrow partnerrow" }, el("span", { class: "rolebadge partner" }, "Partner"), el("span", { class: "mname" }, r.partner.name), el("span", { class: "mval" }, `earned ${fmtN(r.partner.earned)} · paid ${fmtN(r.partner.paid)} · owed ${fmtEGP(po)}`,
       can && po > 0 ? el("button", { class: "linkbtn", onclick: () => { moneyForm = { pid: p.id, kind: "payout", toPartner: r.partner.email, amount: po / 100 }; render() } }, "Mark paid") : null))) }
   { const owed = Object.values(r.people).reduce((a, v) => a + Math.max(0, v.balance), 0), mine = r.people[me];
-    box.append(fold("split-" + p.id, "Who gets what", [mine && mine.balance > 0 ? "you're owed " + fmtEGP(mine.balance) : null, owed ? fmtEGP(owed) + " still to hand over" : null, r.fund ? "fund " + fmtEGP(r.fund) : null].filter(Boolean).join(" · ") || "where every pound goes", split, false)) }
+    rest.append(fold("split-" + p.id, "Who gets what", [mine && mine.balance > 0 ? "you're owed " + fmtEGP(mine.balance) : null, owed ? fmtEGP(owed) + " still to hand over" : null, r.fund ? "fund " + fmtEGP(r.fund) : null].filter(Boolean).join(" · ") || "where every pound goes", split, false)) }
 
   /* ad money */
-  if (m.adBudget || r.ads.in || r.ads.spent) box.append(el("section", { class: "idea", style: "margin-top:12px" },
+  if (m.adBudget || r.ads.in || r.ads.spent) rest.append(el("section", { class: "idea", style: "margin-top:12px" },
     el("div", { class: "row" }, el("h3", {}, "Client's ad money"), el("span", { class: "spacer" }), el("span", { class: "label" }, "Not our money, never split")),
     el("div", { class: "adgrid" },
       el("div", {}, el("b", {}, fmtEGP(r.ads.in)), el("span", {}, "received")),
@@ -6107,15 +6117,16 @@ function renderMoney(box, p) {
   for (const [id, x] of Object.entries(p.payouts || {})) if (x) hist.push({ id, coll: "payouts", date: x.date, at: x.at, sign: "→", amount: x.amount, text: x.toPartner ? `Paid to ${(r.partner && r.partner.name) || x.toPartner} (partner)${x.from ? " by " + firstName(x.from) : ""}` : `Paid to ${firstName(x.to)}${x.from ? " by " + firstName(x.from) : ""}`, note: x.note });
   for (const [id, x] of Object.entries(p.ads || {})) if (x) hist.push({ id, coll: "ads", date: x.date, at: x.at, sign: x.kind === "spent" ? "−" : "+", amount: x.amount, text: x.kind === "spent" ? "Ad money spent on ads" : "Ad money from client", note: x.note, ad: true });
   hist.sort((a, b) => (b.date || "").localeCompare(a.date || "") || (b.at || 0) - (a.at || 0));
-  if (hist.length) box.append(el("details", { class: "removed", open: hist.length <= 6 }, el("summary", {}, `History (${hist.length})`),
+  if (hist.length) rest.append(el("details", { class: "removed", open: hist.length <= 6 }, el("summary", {}, `History (${hist.length})`),
     el("div", { class: "idea", style: "gap:0;margin-top:10px" }, hist.map(h => el("div", { class: "hrow" + (h.ad ? " ad" : "") },
       el("span", { class: "hsign" }, h.sign), el("div", { class: "hmain" }, el("div", {}, h.text), el("div", { class: "label" }, fmtDate(h.date) + (h.note ? " · " + h.note : "")),
         h.coll === "payments" ? payPapersRow(p, h.id, h.files, can) : null),
       el("span", { class: "hamt" }, fmtCur(toP(h.amount), h.cur), h.cur && h.cur !== "EGP" && h.rate ? el("small", { class: "label", style: "display:block" }, "@ " + h.rate) : null),
       can ? (delMoney === h.id ? el("button", { class: "linkdel sure", onclick: () => { delMoney = null; moneyUpd(p, { [h.coll + "." + h.id]: DEL() }, `Removed: ${h.text} ${fmtCur(toP(h.amount), h.cur)}`, "remove", "Removed") } }, "Remove?")
         : el("button", { class: "linkdel", "aria-label": "Remove", onclick: () => { delMoney = h.id; render() } }, "✕")) : null)))));
-  { const lg = moneyLogBlock(p); if (lg) box.append(lg) }
+  { const lg = moneyLogBlock(p); if (lg) rest.append(lg) }
 }
+var moneyMoreOpen = null;   // which project shows its "More money details"
 
 // A section that opens and closes, and stays the way you left it.
 const folds = {};
@@ -7166,10 +7177,105 @@ function rulesChanges(R) {
 }
 const moneyGo = (p) => { pendingTab = "money"; projTab = "money"; location.hash = "project-" + p.id };
 
+/* ----- Money, made simple: what you're owed, what needs attention, your deals. The rest is one tap away. ----- */
+const MONEY_PARTS = { flow: "Where the money went", month: "This month", phases: "By project and phase", everyone: "Everyone's balance", fund: "Team fund and goals", rules: "Money rules" };
 function renderMoneyPage() {
   const box = $("#money"); box.replaceChildren();
   const all = allMoney(), F = fundState(all), R = rulesNow(), ver = R.version || 1;
   const agreed = ((people[me] || {}).moneyAgreed || {}).version === ver;
+  // one part on its own page, with a way back
+  if (MONEY_PARTS[moneyTab]) {
+    box.append(el("div", { class: "sp-top" }, el("button", { class: "pp-back", onclick: () => { moneyTab = "overview"; render(); scrollTo(0, 0) } }, nIc("back"), "Money")),
+      el("header", { class: "sp-head" }, el("h1", {}, MONEY_PARTS[moneyTab])));
+    const body = el("div", { class: "sp-part" }); box.append(body);
+    if (moneyTab === "fund") return renderFundTab(body, all, F);
+    if (moneyTab === "rules") return renderRulesTab(body, all, F, R, ver, agreed);
+    return renderMoneyClassic(body, moneyTab);
+  }
+  box.append(el("h1", { class: "set-title" }, "Money"));
+  if (!agreed) box.append(el("div", { class: "sp-line" }, el("span", {}, rulesChanges(R).length ? "The money rules changed. Please read them and agree." : "Please read the money rules and agree."),
+    el("button", { class: "btn small primary", onclick: () => { moneyTab = "rules"; render(); scrollTo(0, 0) } }, "Read")));
+  // what you're owed
+  box.append(el("section", { class: "mx-card mo-hero" }, el("span", { class: "mo-k" }, all.me.balance > 0 ? "You're owed" : "Your balance"), el("b", { class: "mo-big" }, fmtEGP(all.me.balance)),
+    el("span", { class: "mo-sub" }, `Earned ${fmtEGP(all.me.earned)} · costs paid back ${fmtEGP(all.me.back)} · handed to you ${fmtEGP(all.me.paid)}`)));
+  // late payments first
+  if (all.late.length) {
+    box.append(el("div", { class: "mx-k" }, el("span", {}, "Late payments")));
+    box.append(el("div", { class: "setlist2" }, all.late.map(({ p, s }) => el("button", { class: "setrow2", onclick: () => moneyGo(p) },
+      el("span", { class: "setrow2-name" }, p.title + (p.money.client ? " · " + p.money.client : "")),
+      el("span", { class: "setrow2-val attn" }, fmtCur(s.expected - s.received, p.money.currency)), el("span", { class: "chev2", "aria-hidden": "true" }, "›")))));
+  }
+  // your deals
+  box.append(el("div", { class: "mx-k" }, el("span", {}, "Deals")));
+  if (!all.projects.length) box.append(el("div", { class: "mx-card mx-empty" }, el("b", {}, "No deals yet"), el("span", {}, "Open a project, then Money, to set one up.")));
+  else box.append(el("div", { class: "setlist2" }, all.projects.slice().sort((a, b) => (b.r.late.length - a.r.late.length) || (a.r.proposal - b.r.proposal)).map(({ p, r }) => {
+    const [stx] = moneyStatus(p, r), mine = r.people[me];
+    return el("button", { class: "setrow2", onclick: () => moneyGo(p) }, el("span", { class: "setrow2-name" }, el("b", { class: "mo-name" }, p.title), el("span", { class: "mo-st" }, stx)),
+      mine && mine.balance > 0 ? el("span", { class: "setrow2-val" }, "you're owed " + fmtEGP(mine.balance)) : null, el("span", { class: "chev2", "aria-hidden": "true" }, "›"));
+  })));
+  // everything else
+  const row = (icon, k, val, attn) => el("button", { class: "setrow2", onclick: () => { moneyTab = k; render(); scrollTo(0, 0) } }, el("span", { class: "seticon2", "aria-hidden": "true" }, nIc(icon)),
+    el("span", { class: "setrow2-name" }, MONEY_PARTS[k]), val ? el("span", { class: "setrow2-val" + (attn ? " attn" : "") }, val) : null, el("span", { class: "chev2", "aria-hidden": "true" }, "›"));
+  box.append(el("section", { class: "setgroup" }, el("div", { class: "setgroup-h" }, "More about money"), el("div", { class: "setlist2" },
+    row("cal", "month", `${fmtEGP(all.month.received)} of ${fmtEGP(all.month.expected)}`),
+    all.flow.received > 0 ? row("money", "flow", fmtEGP(all.flow.received)) : null,
+    all.projects.length ? row("list", "phases", "") : null,
+    row("users", "everyone", ""),
+    row("star", "fund", ""),
+    row("lock", "rules", agreed ? "Agreed" : "Please agree", !agreed))));
+}
+// One part of the Money page on its own (the same numbers as before, without the rest around them)
+function moneySection(box, all, only) {
+  if (only === "flow") {
+    const fl = all.flow;
+    if (!(fl.received > 0)) { box.append(el("div", { class: "empty" }, "No money from clients yet.")); return }
+    const handed = Object.values(all.people).reduce((s, v) => s + v.paid, 0), stillOwed = Object.values(all.people).reduce((s, v) => s + Math.max(0, v.balance), 0);
+    const segs = [["back", "Costs paid back", fl.back], ["partner", "Partners' commission", fl.partner || 0], ["fund", "Team fund", Math.max(0, fl.fund)], ["people", "The team's shares", fl.earned], ["wait", "Waiting to be split", fl.waiting], ["kept", "Kept in the fund for projects", fl.kept || 0]].filter(x => x[2] > 0);
+    const tot = segs.reduce((s, x) => s + x[2], 0) || 1;
+    box.append(el("section", { class: "idea flowcard" },
+      el("div", { class: "row" }, el("b", {}, fmtEGP(fl.received) + " from clients")),
+      el("div", { class: "flowbar", role: "img", "aria-label": segs.map(x => `${x[1]} ${fmtEGP(x[2])}`).join(", ") }, segs.map(([k, , v]) => el("span", { class: "fs-" + k, style: `flex:${v / tot}` }))),
+      el("div", { class: "flowlegend" }, segs.map(([k, l, v]) => el("div", {}, el("i", { class: "fs-" + k }), el("span", {}, l), el("b", {}, fmtEGP(v))))),
+      el("p", { class: "label", style: "margin:0;text-transform:none;letter-spacing:0" }, `${fmtEGP(handed)} handed over, ${fmtEGP(stillOwed)} still owed.` + (fl.cover ? ` The fund covered ${fmtEGP(fl.cover)} of losses.` : "") + " Client ad money isn't included: it's never ours.")));
+    return;
+  }
+  if (only === "month") {
+    box.append(el("section", { class: "idea" },
+      el("div", { class: "adgrid" },
+        el("div", {}, el("b", {}, fmtEGP(all.month.expected)), el("span", {}, "expected from clients")),
+        el("div", {}, el("b", {}, fmtEGP(all.month.received)), el("span", {}, "received")),
+        el("div", { class: all.late.length ? "late" : "" }, el("b", {}, String(all.late.length)), el("span", {}, all.late.length === 1 ? "late payment" : "late payments"))),
+      all.late.length ? el("div", { style: "display:grid;gap:4px" }, all.late.map(({ p, s }) => el("button", { class: "mlink late", onclick: () => moneyGo(p) },
+        el("span", { class: "mname" }, p.title + (p.money.client ? " · " + p.money.client : "")), el("span", {}, (s.label.match(/^\d{4}-\d{2}$/) ? monthLabel(s.label) : s.label) + " · " + fmtCur(s.expected - s.received, p.money.currency))))) : null));
+    return;
+  }
+  if (only === "phases") {
+    const sec = el("section", { class: "idea", style: "gap:0" });
+    sec.append(el("div", { class: "mhead bypart" }, el("span", {}, "Project · phase"), el("span", {}, "Came in"), el("span", {}, "To the fund"), el("span", {}, "Yours")));
+    for (const { p, r } of all.projects.slice().sort((a, b) => b.r.receivedEGP - a.r.receivedEGP)) {
+      const parts = Object.values(r.parts || {}), cur = r.currency, mine = (r.people[me] || {}).earned || 0;
+      sec.append(el("button", { class: "mlink bypart top", onclick: () => moneyGo(p) }, el("span", { class: "mname" }, p.title + (p.money.client ? " · " + p.money.client : "")),
+        el("span", {}, fmtEGP(r.receivedEGP)), el("span", {}, r.holding ? "kept: " + fmtEGP(r.holdAmt) : fmtEGP(r.fund)), el("span", {}, fmtEGP(mine))));
+      for (const pt of parts) sec.append(el("button", { class: "mlink bypart sub" + (pt.agreed ? "" : " later"), onclick: () => moneyGo(p) },
+        el("span", { class: "mname" }, "↳ " + pt.name + (pt.agreed ? (pt.received >= pt.price && pt.price ? " · paid" : ` · ${fmtN(pt.received)} of ${fmtCur(pt.price, cur)}`) : " · not agreed yet")),
+        el("span", {}, fmtEGP(pt.receivedEGP)), el("span", {}, r.holding ? "–" : fmtEGP(pt.fund)), el("span", {}, fmtEGP(pt.people[me] || 0))));
+    }
+    box.append(all.projects.length ? sec : el("div", { class: "empty" }, "No deals yet."));
+    return;
+  }
+  if (only === "everyone") {
+    const owed = Object.entries(all.people).filter(([, v]) => v.earned || v.back || v.paid).sort((a, b) => b[1].balance - a[1].balance);
+    if (!owed.length) { box.append(el("div", { class: "empty" }, "Nobody has earned anything yet.")); return }
+    box.append(el("p", { class: "label", style: "text-transform:none;letter-spacing:0;margin:0 0 10px" }, "Everyone can see this, so the team can trust the numbers. In EGP."),
+      el("section", { class: "idea", style: "gap:0" },
+        el("div", { class: "mhead" }, el("span", {}, "Person"), el("span", {}, "Earned"), el("span", {}, "Handed over"), el("span", {}, "Owed")),
+        owed.map(([u, v]) => el("div", { class: "mrow4" }, el("span", { class: "by" }, av(u), el("span", { class: "mname" }, name(u))), el("span", { class: "mval" }, fmtN(v.earned + v.back)), el("span", { class: "mval" }, fmtN(v.paid)), el("span", { class: "mval owed" }, fmtN(v.balance))))));
+  }
+}
+function renderMoneyClassic(box, only) {
+  const all = allMoney(), F = fundState(all), R = rulesNow(), ver = R.version || 1;
+  const agreed = ((people[me] || {}).moneyAgreed || {}).version === ver;
+  if (only) return moneySection(box, all, only);
   box.append(el("h2", { class: "sec-h", style: "margin-top:0" }, "Money"));
 
   if (!agreed) {
