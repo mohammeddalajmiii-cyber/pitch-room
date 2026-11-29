@@ -3904,17 +3904,50 @@ async function uploadFile(p, onProgress, extra = {}) {
   if (p.thumb) { file.thumb = p.thumb; file.w = p.w; file.h = p.h }
   return file;
 }
-const fileCache = {}, fileBlobs = {};
-function loadFile(f) {
+const fileCache = {}, fileBlobs = {}, fileProgress = {};
+/* Getting a file's pieces.
+   Safari (iPhone, iPad and Mac) sometimes lets the database's copy on the device stall, above all after the app was in
+   the background: the chat still updates, but reading a file then waits forever without an error. So each piece is
+   asked for the usual way first, and if that hasn't answered in 6 seconds (or fails), straight from the database over
+   the web too, signed in as you, and whichever comes first is used. Nothing waits more than 45 seconds. */
+const FILE_WAIT = 6000, FILE_GIVE_UP = 45000;
+function b64ToBytes(s) { const b = atob(s), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u }
+async function partFromWeb(id) {
+  const user = auth && auth.currentUser; if (!user) throw new Error("signed out");
+  const tok = await user.getIdToken();
+  const r = await fetch(`https://firestore.googleapis.com/v1/projects/${firebaseConfig.projectId}/databases/(default)/documents/fileparts/${encodeURIComponent(id)}`, { headers: { Authorization: "Bearer " + tok }, cache: "no-store" });
+  if (r.status === 404) throw new Error("missing");
+  if (!r.ok) throw new Error("web " + r.status);
+  const b64 = (((await r.json()).fields || {}).data || {}).bytesValue;
+  if (!b64) throw new Error("missing");
+  return b64ToBytes(b64);
+}
+function filePart(id) {
+  let kick, timer; const kicked = new Promise(r => kick = r);
+  const viaApp = getDoc(doc(db, "fileparts", id)).then(s => { clearTimeout(timer); if (!s.exists()) throw new Error("missing"); return s.data().data.toUint8Array() }, e => { kick(); throw e });
+  timer = setTimeout(kick, FILE_WAIT);
+  const viaWeb = kicked.then(() => partFromWeb(id));
+  const giveUp = new Promise((_, no) => setTimeout(() => no(new Error("timeout")), FILE_GIVE_UP));
+  // the database itself saying the piece isn't there settles it at once, even while the usual way is still stuck
+  const gone = viaWeb.then(() => new Promise(() => {}), e => { if (e && e.message === "missing") throw e; return new Promise(() => {}) });
+  // otherwise the first one that works wins; it only fails when both ways failed (or nothing came back in time)
+  return Promise.race([Promise.any([viaApp, viaWeb]).catch(e => { throw (e.errors || []).some(x => x && x.message === "missing") ? new Error("missing") : e }), gone, giveUp]);
+}
+function loadFile(f, onProgress) {
+  if (onProgress) (fileProgress[f.id] = fileProgress[f.id] || new Set()).add(onProgress);
   if (!fileCache[f.id]) fileCache[f.id] = (async () => {
     await fbReady;
-    const snaps = await Promise.all(Array.from({ length: f.parts }, (_, n) => getDoc(doc(db, "fileparts", `${f.id}_${n}`))));
-    if (snaps.some(s => !s.exists())) throw new Error("missing");
-    const blob = fileBlobs[f.id] = new Blob(snaps.map(s => s.data().data.toUint8Array()), { type: f.type || "application/octet-stream" });
+    let done = 0;
+    const tell = () => { for (const fn of fileProgress[f.id] || []) try { fn(Math.round(done / f.parts * 100)) } catch { } };
+    const parts = await Promise.all(Array.from({ length: f.parts }, (_, n) => filePart(`${f.id}_${n}`).then(u => { done++; tell(); return u })));
+    const blob = fileBlobs[f.id] = new Blob(parts, { type: f.type || "application/octet-stream" });
+    delete fileProgress[f.id];
     return URL.createObjectURL(blob);
-  })().catch(e => { delete fileCache[f.id]; throw e });
+  })().catch(e => { delete fileCache[f.id]; delete fileProgress[f.id]; throw e });
   return fileCache[f.id];
 }
+// what to tell people when a file can't be fetched
+const fileErr = e => e && e.message === "missing" ? "This file is no longer here. It may have been deleted." : "The file didn't come through. Check your connection and try again.";
 /* Saving a file to the device.
    iPhones and iPads ignore a download link made by the page (above all in the installed app), so there the file goes
    to the phone's share sheet, which has "Save Image" / "Save Video" / "Save to Files". The share sheet only opens
@@ -3933,9 +3966,9 @@ function toastAction(msg, label, fn, ms = 12000) {
 async function downloadFile(f) {
   let url = null; const waited = !fileBlobs[f.id];
   try {
-    if (waited) toast("Getting the file\u2026", 20000);
-    url = await loadFile(f);
-  } catch { toast("That file couldn't be loaded. It may have been deleted."); return }
+    if (waited) toast("Getting the file\u2026", FILE_GIVE_UP);
+    url = await loadFile(f, pc => { if (waited && pc < 100 && f.parts > 1) toast(`Getting the file\u2026 ${pc}%`, FILE_GIVE_UP) });
+  } catch (e) { if (e && e.message === "missing") toast(fileErr(e)); else toastAction(fileErr(e), "Try again", () => downloadFile(f), 15000); return }
   const blob = fileBlobs[f.id];
   if (isAppleTouch() && navigator.share && navigator.canShare) {
     const file = new File([blob], f.name || "file", { type: blob.type });
@@ -3969,7 +4002,8 @@ async function showPdf(url, body, lb) {
     pdfjsLib = await import(new URL("vendor/pdfjs/pdf.min.mjs", location.href).href);
     pdfjsLib.GlobalWorkerOptions.workerSrc = new URL("vendor/pdfjs/pdf.worker.min.mjs", location.href).href;
   }
-  const pdf = await pdfjsLib.getDocument({ url }).promise;
+  // never wait forever on the viewer either: after 30 seconds it offers the download instead
+  const pdf = await Promise.race([pdfjsLib.getDocument({ url }).promise, new Promise((_, no) => setTimeout(() => no(new Error("pdf slow")), 30000))]);
   const pages = el("div", { class: "lb-pages" }), count = el("div", { class: "lb-count" }, pdf.numPages === 1 ? "1 page" : pdf.numPages + " pages");
   body.classList.add("lb-doc"); body.replaceChildren(pages, count);
   const width = Math.min(body.clientWidth - 8, 900), dpr = Math.min(devicePixelRatio || 1, 2);
@@ -4089,9 +4123,13 @@ async function openViewer(f) {
     el("button", { class: "btn", onclick: () => downloadFile(f) }, "Download")), body);
   lb.onclick = e => { if (e.target === lb) close() };
   if (isPic(f) && !isPdf(f)) enableZoom(body, lb, close);
+  // while it comes in: how far along it is (a photo keeps its small preview)
+  const wait = !fileBlobs[f.id] && !f.thumb ? body.querySelector("p") : null;
+  if (wait) wait.textContent = "Getting the file…";
   try {
-    const url = await loadFile(f);
+    const url = await loadFile(f, pc => { if (wait && pc < 100) wait.textContent = `Getting the file… ${pc}%` });
     if (lb.hidden) return;
+    if (wait) wait.textContent = isPdf(f) ? "Opening…" : "";
     if (isPdf(f)) return await showPdf(url, body, lb);
     if (isText(f) && !isPic(f)) {
       const t = await (await fetch(url)).text();
@@ -4102,7 +4140,15 @@ async function openViewer(f) {
       : f.type.startsWith("audio/") ? el("audio", { src: url, controls: true, autoplay: true })
       : el("img", { src: url, alt: f.name, draggable: false });
     body.replaceChildren(media); body.dispatchEvent(new Event("lb-reset"));
-  } catch { body.replaceChildren(el("p", {}, "This file couldn't be shown here. Tap Download to open it on your device.")) }
+  } catch (e) {
+    if (lb.hidden) return;
+    // the file never arrived: say so, and offer to try again. It arrived but can't be shown here: offer to download it
+    const got = !!fileBlobs[f.id];
+    body.classList.remove("lb-doc");
+    body.replaceChildren(el("div", { class: "lb-fail" },
+      el("p", {}, got ? "This file can't be shown here. Download it to open it on your device." : fileErr(e)),
+      got ? el("button", { class: "btn primary", onclick: () => downloadFile(f) }, "Download") : e && e.message === "missing" ? null : el("button", { class: "btn primary", onclick: () => openViewer(f) }, "Try again")));
+  }
 }
 // While the viewer is open the page behind it must not move, scroll or zoom
 (() => {
