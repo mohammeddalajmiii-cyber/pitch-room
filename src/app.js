@@ -66,7 +66,7 @@ function toast(m, ms) {
         t.hidden = true;
         triggerUniversalProblemAI("this message", `I just got this message on the ${route().view} page: "${m}". Explain why it happened in Pitch Room and how to fix it right away.`);
       }
-    }, "⚡ Send to AI"));
+    }, "Ask the assistant"));
     ms = Math.max(ms || 2200, 5000);
   }
   t.hidden = false;
@@ -80,7 +80,7 @@ const pctOf = (d, t) => t ? Math.round(d / t * 100) : 0;
 
 /* ---------- routing ---------- */
 
-const VIEWS = ["me", "ideas", "projects", "chat", "partners", "skills", "settings", "money", "project", "agent"];
+const VIEWS = ["me", "ideas", "projects", "chat", "partners", "skills", "settings", "money", "project", "agent", "company"];
 function route(hash) {
   const h = (hash == null ? location.hash : hash).replace(/^#/, "");
   // the agent: #agent (all chats), #agent-p-<chat> (a private chat), #agent-s-<project>-<chat> (a project team's chat)
@@ -89,6 +89,8 @@ function route(hash) {
   // Money and its parts each have their own address, so the phone's back button works: #money, #money-month, #money-rules…
   if (h === "money") return { view: "money", tab: "overview" };
   if (h.startsWith("money-")) return { view: "money", tab: h.slice(6) };
+  // Company: #company, #company-prices, #company-new-quote, #company-doc-<id>…
+  if (h.startsWith("company-")) { const [part, ...rest] = h.slice(8).split("-"); return { view: "company", part, id: rest.join("-") } }
   // a part of a project (its plan, money, team…) on its own page: #part-money-<project>
   if (h.startsWith("part-")) { const [part, ...rest] = h.slice(5).split("-"); return { view: "project", id: rest.join("-"), part } }
   if (h.startsWith("settings-")) return { view: "settings", sub: h.slice(9) };
@@ -230,6 +232,8 @@ async function onAuth(u) {
   unsubs.push(onSnapshot(collection(db, "users"), s => { people = {}; s.docs.forEach(d => people[d.id] = d.data()); syncLookFromAccount(); crewSoon(); renderSoon() }, () => {}));
   unsubs.push(onSnapshot(doc(db, "meta", "money"), s => { moneyRules = s.exists() ? s.data() : null; ensureMoneyRules(); renderSoon(QUIET) }, () => {}));
   unsubs.push(onSnapshot(doc(db, "meta", "fund"), s => { fundDoc = s.exists() ? s.data() : null; renderSoon(QUIET) }, () => {}));
+  unsubs.push(onSnapshot(doc(db, "meta", "company"), s => { coDetails = s.exists() ? s.data() : {}; renderSoon(QUIET) }, () => {}));
+  unsubs.push(onSnapshot(doc(db, "meta", "cdocs"), s => { coDocs = s.exists() ? (s.data().items || {}) : {}; coLoaded = true; renderSoon(QUIET) }, () => { coLoaded = true; renderSoon(QUIET) }));
   unsubs.push(onSnapshot(doc(db, "meta", "nicks"), s => { nicks = s.exists() ? Object.fromEntries(Object.entries(s.data()).filter(([, v]) => typeof v === "string" && v)) : {}; crewSoon(); renderSoon() }, () => {}));
   unsubs.push(onSnapshot(doc(db, "meta", "news"), s => { newsDoc = s.exists() ? s.data() : null; renderSoon(QUIET) }, () => {}));
   unsubs.push(onSnapshot(doc(db, "meta", "weekly"), s => { weeklyDoc = s.exists() ? s.data() : {}; maybeWeekly() }, () => {}));
@@ -368,7 +372,8 @@ function suggest(p) {
 /* ---------- render ---------- */
 
 function keepInputs(fn) {
-  const vals = {}; document.querySelectorAll("#app input[id]:not([type=checkbox]), #app textarea[id], #app select[id]").forEach(n => vals[n.id] = n.value);
+  // (fields marked data-nokeep belong to one record, like a quotation: their text must never carry over to another)
+  const vals = {}; document.querySelectorAll("#app input[id]:not([type=checkbox]):not([data-nokeep]), #app textarea[id]:not([data-nokeep]), #app select[id]").forEach(n => vals[n.id] = n.value);
   const act = document.activeElement; const actId = act && act.id; let sel = null;
   try { sel = act && act.selectionStart != null ? [act.selectionStart, act.selectionEnd] : null } catch { }
   fn();
@@ -413,6 +418,7 @@ function renderAll() {
   if (r.view === "skills") renderSkills();
   if (r.view === "settings") renderSettings();
   if (r.view === "money") renderMoneyPage();
+  if (r.view === "company") renderCompany();
   if (r.view === "me") renderMe();
   if (r.view === "agent") { agWire(); renderAgent() } else if (document.documentElement.classList.contains("ag-lock")) { document.documentElement.classList.remove("ag-lock"); $("#view-agent").style.height = "" }
   if (r.view === "partners") renderPartnersTeam(r.gid); else if (leadOpen) renderLeadDrawer();
@@ -4894,7 +4900,7 @@ function guidePage() {
     card("⚡", "Shortcuts", [
       ["Ctrl K or ⌘ K", "searches everything: tasks, projects, chat, notes."],
       ["✦ Assistant:", "tell it what you did (“I finished the logo, here's the link”) and it offers to tick the task and leave the note for you. Write in English, Arabic or Franco. Nothing happens until you tap Do it, and you can undo."],
-      ["⚡ Send to AI:", "stuck on a task? Open it and tap Send to AI to solve, and the assistant gives you steps to get it done. A small pop-up also offers help when a task is late, urgent or blocked."],
+      ["Stuck on a task?", "open it, tap More options, then Ask the assistant. It gives you steps to get it done."],
       ["Weekly check-in", "(Week tab) takes a minute: what you did, what's next, what's blocking you. Blockers alert the team."],
       ["Alerts on your phone:", "Settings › Alerts. Install the site as an app from Settings › Install the app."],
       ["Something looks old?", "Settings › Help and fixes › Reload."],
@@ -5183,6 +5189,7 @@ function renderMore() {
   box.append(
     el("button", { class: "morehead", onclick: go("skills") }, el("img", { class: "av", src: prof.pic || (myProfile && myProfile.photo) || prof.photo || AV, alt: "", referrerpolicy: "no-referrer" }),
       el("span", { class: "who-n" }, el("b", {}, realName(me) || (myProfile && myProfile.name) || ""), el("span", { class: "label" }, "Your profile and skills"))),
+    item(nIc("brief"), "Company", go("company")),
     item(nIc("sparkle"), "Agent", go("agent")),
     item(nIc("globe"), "Partners", go("partners")),
     item(nIc("gear"), "Settings", go("settings")),
@@ -5633,7 +5640,10 @@ function triggerUniversalProblemAI(problemTitle, fullContext) {
 }
 
 // The small pop-up in the corner: "Send to AI to solve immediately". Hidden while the assistant is open.
+// Turned off at the admin's request (Nov 2026): no pop-up in the corner. Help stays one tap away inside each task.
+const PROBLEM_POP_ON = false;
 function renderUniversalProblemPop() {
+  if (!PROBLEM_POP_ON) { const old = document.getElementById("universal-ai-pop"); if (old) old.remove(); return }
   let bar = document.getElementById("universal-ai-pop");
   if (!bar) { bar = el("div", { id: "universal-ai-pop", class: "aipop" }); document.body.appendChild(bar) }
   // one floating thing at a time: not while the "Get the app" banner, a sheet or the More list is showing
@@ -5851,8 +5861,8 @@ let moneyRules = null, fundDoc = null;       // meta/money and meta/fund
 const WHATS_NEW = [
   { id: "f-asst-lang-1", date: "2026-11-16", icon: "\u{1F310}", title: "Pick the assistant's language",
     text: "Choose whether the assistant talks to you in English, عربي or Franco, or let it match how you write. Franco and Arabic now sound like real Egyptian chat, not a translation. Tap 🌐 at the top of the assistant, or Settings › Assistant language. It's saved to your account.", go: "settings-language" },
-  { id: "f-asst-solve-1", date: "2026-11-16", icon: "⚡", title: "Faster assistant that speaks Franco, and Send to AI",
-    text: "The assistant now writes its answer as it thinks, and understands Franco and Egyptian Arabic (it answers the way you write). It can add tasks, rename tasks and pitch ideas for you, only in projects you're part of. Stuck? Open a task and tap ⚡ Send to AI to solve, or tap the pop-up when a task is late, urgent or blocked.", go: "me" },
+  { id: "f-asst-solve-1", date: "2026-11-16", icon: "⚡", title: "Faster assistant that speaks Franco",
+    text: "The assistant now writes its answer as it thinks, and understands Franco and Egyptian Arabic (it answers the way you write). It can add tasks, rename tasks and pitch ideas for you, only in projects you're part of. Stuck? Open a task, tap More options, then Ask the assistant.", go: "me" },
   { id: "f-phase-pause-1", date: "2026-11-16", icon: "⏸", title: "Pause a phase, continue when you're ready",
     text: "Planners can now pause one phase of a project instead of the whole project: Tasks › Edit phases › ⏸ Pause. Its tasks go on hold (no reminders, and they leave My tasks) until a planner taps Resume.", go: "projects" },
   { id: "f-rules-v3", date: "2026-11-16", icon: "\u{1F4DC}", title: "New money rules: please read and agree",
@@ -8075,8 +8085,8 @@ function openSimpleSheet(title, draw) {
       el("div", { class: "add-head" }, el("h2", {}, title), el("button", { type: "button", class: "add-x", onclick: closeSimpleSheet }, "Close")),
       body));
   simpleSheetDraw = () => { if (document.getElementById("simple-sheet")) draw(body) };
-  simpleSheetDraw();
   document.body.append(sheet);
+  simpleSheetDraw();   // drawn right away (it used to wait for the next redraw)
   document.documentElement.classList.add("add-lock");
   sheetPush(() => closeSimpleSheet());
   setTimeout(() => { const b = sheet.querySelector(".add-x"); if (b) b.focus({ preventScroll: true }) }, 60);
