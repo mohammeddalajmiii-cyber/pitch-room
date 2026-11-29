@@ -16,7 +16,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:image" content="https://mohammeddalajmiii-cyber.github.io/the-office-/og.png?v=4">
 <meta name="apple-mobile-web-app-title" content="Pitch Room">
-<meta name="build" content="20261129222607">
+<meta name="build" content="20261129225016">
 <link rel="manifest" href="manifest.json?v=5">
 <link rel="icon" href="favicon.ico" sizes="48x48">
 <link rel="icon" href="torch-32.png" type="image/png" sizes="32x32">
@@ -42,7 +42,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://firestore.googleapis.com">
-<link rel="modulepreload" href="assets/app-20261129222607.js">
+<link rel="modulepreload" href="assets/app-20261129225016.js">
 <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js">
 <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js">
 <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js">
@@ -1675,8 +1675,27 @@ html.nc-lock,html.nc-lock body{overflow:hidden;overscroll-behavior:none}
 .nc-typing i:nth-child(2){animation-delay:.15s}.nc-typing i:nth-child(3){animation-delay:.3s}
 @keyframes ncdot{0%,60%,100%{transform:none;opacity:.5}30%{transform:translateY(-4px);opacity:1}}
 .nc-weekly{align-self:stretch;background:var(--surface);border:1px solid var(--line);border-left:3px solid var(--t);border-radius:14px;padding:10px 12px;margin:6px 0;font-size:13.5px}
-.nc-weekly .h{font-weight:700;font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--t);margin-bottom:4px}
-.nc-weekly .pre{white-space:pre-wrap}
+.nc-weekly .h{display:flex;align-items:center;gap:8px;font-weight:700;font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--t);margin-bottom:8px}
+.nc-weekly .h .nic{width:16px;height:16px}
+.nc-weekly .h small{margin-left:auto;font-size:12px;letter-spacing:0;text-transform:none;font-weight:600;color:var(--muted)}
+.nc-weekly .rows{display:grid;gap:7px}
+.nc-weekly .r{display:grid;grid-template-columns:18px minmax(0,1fr);gap:8px;align-items:start;line-height:1.4}
+.nc-weekly .r .nic{width:16px;height:16px;color:var(--t);margin-top:1px}
+.nc-weekly .r b{font-weight:700;margin-right:4px}
+.nc-weekly .r b::after{content:":"}
+.nc-weekly .r span>b:only-child::after{content:""}
+@media (max-width:759px){.nc-hsearch{display:none}}
+/* dark looks: initials and unread times in a lighter teal so they read on the dark background */
+:root:not([data-theme="light"]) .nc-av:not(.sq):not(.team):not(.ideas){color:#A8D8D0}
+:root:not([data-theme="light"]) .nc-cmeta.unread{color:#7AB3B6}
+.nc-ihero .nc-row2 .btn{display:inline-flex;align-items:center;gap:6px}
+.nc-ihero .nc-row2 .btn .nic{width:16px;height:16px}
+/* the list of chats: unread ones stand out, empty ones step back */
+.nc-row.unread .nc-cname .t{font-weight:800}
+.nc-row.unread .nc-cprev{color:var(--ink)}
+.nc-row.quiet{padding-block:7px}
+.nc-row.quiet .nc-av{width:40px;height:40px;font-size:14px;opacity:.85}
+.nc-row.quiet .nc-cname{font-weight:600}
 .nc-jump{position:absolute;right:16px;bottom:84px;width:42px;height:42px;border-radius:50%!important;background:var(--surface)!important;border:1px solid var(--line)!important;display:grid;place-items:center;z-index:3;animation:ncrise 220ms var(--ez)}
 .nc-jump[hidden]{display:none}
 @keyframes ncrise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
@@ -2880,7 +2899,7 @@ body.sheet-open{overflow:hidden}
   // Returning visitors skip the loading screen and see their page right away.
   try { if (localStorage.getItem("pitchroom-cache-v1")) { document.getElementById("boot").hidden = true; document.getElementById("app").hidden = false } } catch (e) {}
 </script>
-<script type="module" src="assets/app-20261129222607.js"></script>
+<script type="module" src="assets/app-20261129225016.js"></script>
     <svg width="0" height="0" style="position:absolute" aria-hidden="true" id="nc-icons">
       <symbol id="ni-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></symbol>
       <symbol id="ni-edit" viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></symbol>

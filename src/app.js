@@ -3221,7 +3221,7 @@ function chatRows() {
   const itl = ideasTimeline().filter(m => !m.sys), il = itl[itl.length - 1], iSeen = seenOf("ideas"), iNew = itl.filter(m => m.at > iSeen && m.by !== me);
   rows.push({ k: "ideas", kind: "ideas", title: "Ideas", last: il ? { by: il.by, at: il.at, text: msgSummary(il) } : null, unread: iNew.length, mention: iNew.some(mentionsMe), pinned: true, needVote: ideas.filter(needsMyVote).length });
   const tm = teamMsgs(), tl = tm.length ? tm[tm.length - 1] : null, tSeen = seenOf("team"), tNew = tm.filter(m => m.at > tSeen && m.by !== me);
-  rows.push({ k: "team", kind: "team", title: "Everyone", last: tl ? { by: tl.by, at: tl.at, text: tl.system ? "Weekly summary" : msgSummary(tl) } : null, unread: tNew.length, mention: tNew.some(mentionsMe), pinned: true });
+  rows.push({ k: "team", kind: "team", title: "Everyone", last: tl ? { by: tl.by, at: tl.at, text: tl.system ? "Weekly summary" : msgSummary(tl), sys: !!tl.system } : null, unread: tNew.length, mention: tNew.some(mentionsMe), pinned: true });
   for (const p of ideas) {
     if (p.status !== "approved" || !(isAdmin || projTeam(p).includes(me))) continue;
     const k = "p:" + p.id, c = p.chat || {}, last = c.last || null, s = mySeenMap()[k] || {};
@@ -3247,12 +3247,26 @@ function rowAv(r) { return r.kind === "ideas" ? keyAv("ideas") : r.kind === "tea
 function previewEl(r) {
   if (r.typers.length) return el("span", { class: "nc-cprev typing" }, typingWord(r.k, r.typers));
   const l = r.last;
-  if (!l) return el("span", { class: "nc-cprev quiet" }, r.kind === "dm" ? "Say hi" : "No messages yet");
-  const mine = l.by === me, who = mine ? "You" : r.kind === "dm" ? "" : (l.name || firstOf(l.by));
-  const ic = (PREV_IC.find(([re]) => re.test(l.text || "")) || [])[1];
+  if (!l) return el("span", { class: "nc-cprev quiet" }, quietLine(r));
+  // the weekly summary is written by the site, not by whoever's page sent it
+  const mine = l.by === me && !l.sys, who = l.sys ? "" : mine ? "You" : r.kind === "dm" ? "" : (l.name || firstOf(l.by));
+  const ic = l.sys ? "cal" : (PREV_IC.find(([re]) => re.test(l.text || "")) || [])[1];
   const read = mine && r.kind === "dm" && seenOf(r.k, r.u) >= l.at;
   return el("span", { class: "nc-cprev" }, mine && r.kind !== "pgroup" ? el("span", { class: "nc-tick" + (read ? " read" : "") }, nIc(read ? "checks" : "check")) : null,
     who ? el("span", { class: "who" }, who + ":") : null, ic ? nIc(ic) : null, el("span", { class: "tx", dir: "auto" }, l.text || ""));
+}
+// a chat with no messages yet says who's in it, so you know who you'd be talking to
+const peopleLine = ids => {
+  const others = ids.filter(x => x !== me).map(firstOf), mine = ids.includes(me);
+  const names = others.length > 3 ? [...others.slice(0, 3), `${others.length - 3} more`] : others;
+  const list = mine ? ["You", ...names] : names;
+  return list.length <= 1 ? (list[0] || "") : list.slice(0, -1).join(", ") + " and " + list[list.length - 1];
+};
+function quietLine(r) {
+  if (r.kind === "ideas") return "Pitch an idea and the team votes on it";
+  if (r.kind === "dm") return (r.partner ? "Partner · " : "") + (isOnline(r.u) ? "Online now" : lastSeenText(r.u) || "Say hi");
+  if (r.kind === "project") { const p = projOfKey(r.k); return p ? "Project · " + peopleLine(teamOf(p)) : "Project" }
+  return "No messages yet";
 }
 function openRow(r, flash) {
   if (r.kind === "pgroup") { location.hash = "pg-" + r.gid; return }
@@ -3263,19 +3277,24 @@ function renderChatList(cur, rows) {
   const q = ($("#nc-q").value || "").trim().toLowerCase();
   const unreadN = rows.filter(r => r.unread && !r.muted).length;
   const f = $("#nc-filters"), fk = ncFilter + unreadN;
-  if (f.dataset.k !== fk) { f.dataset.k = fk; f.replaceChildren(...[["all", "All"], ["unread", "Unread", unreadN], ["project", "Projects"], ["dm", "People"], ["partner", "Partners"]].map(([v, l, n]) =>
+  // the Partners filter only shows when there are partner chats, so the row of filters fits on a phone
+  const hasPartners = rows.some(r => r.partner); if (!hasPartners && ncFilter === "partner") ncFilter = "all";
+  if (f.dataset.k !== fk + hasPartners) { f.dataset.k = fk + hasPartners; f.replaceChildren(...[["all", "All"], ["unread", "Unread", unreadN], ["project", "Projects"], ["dm", "People"], hasPartners ? ["partner", "Partners"] : null].filter(Boolean).map(([v, l, n]) =>
     el("button", { type: "button", "aria-pressed": String(ncFilter === v), onclick: () => { ncFilter = v; render() } }, l, n ? el("span", { class: "n" }, String(n)) : null))) }
   let list = rows.filter(r => ncFilter === "all" || (ncFilter === "unread" ? r.unread : ncFilter === "project" ? r.kind === "project" : ncFilter === "dm" ? r.kind === "dm" && !r.partner : r.partner));
   if (q) list = list.filter(r => r.title.toLowerCase().includes(q) || (r.last && (r.last.text || "").toLowerCase().includes(q)));
+  // Ideas and Everyone stay on top; then chats with messages, newest first; chats nobody has written in yet go last
   const pinned = list.filter(r => r.pinned), rest = list.filter(r => !r.pinned).sort((a, b) => (b.at || 0) - (a.at || 0) || a.title.localeCompare(b.title));
-  const row = r => el("button", { type: "button", class: "nc-row", "aria-current": String(r.k === cur), onclick: () => openRow(r) }, rowAv(r),
+  const talking = rest.filter(r => r.last), quiet = rest.filter(r => !r.last);
+  const row = r => el("button", { type: "button", class: "nc-row" + (r.unread && !r.muted ? " unread" : "") + (r.last ? "" : " quiet"), "aria-current": String(r.k === cur), onclick: () => openRow(r) }, rowAv(r),
     el("span", { class: "nc-rmain" }, el("span", { class: "nc-cname" }, el("span", { class: "t" }, r.title),
-      r.kind === "ideas" && r.needVote ? el("span", { class: "nc-tag vote" }, `${r.needVote} to vote`) : r.kind === "project" ? el("span", { class: "nc-tag proj" }, "Project") : r.partner ? el("span", { class: "nc-tag" }, r.kind === "pgroup" ? "Partners" : "Partner") : null), previewEl(r)),
+      r.kind === "ideas" && r.needVote ? el("span", { class: "nc-tag vote" }, `${r.needVote} to vote`) : r.partner && r.last ? el("span", { class: "nc-tag" }, r.kind === "pgroup" ? "Partners" : "Partner") : null), previewEl(r)),
     el("span", { class: "nc-cmeta" + (r.unread && !r.muted ? " unread" : "") }, r.last ? whenShort(r.last.at) : "",
-      el("span", { class: "nc-badges" }, r.muted ? nIc("mute") : null, r.pinned ? nIc("pin") : null, r.mention ? el("span", { class: "nc-at" }, "@") : null, r.unread ? el("span", { class: "nc-count" + (r.muted ? " muted" : "") }, String(r.unread)) : null)));
+      el("span", { class: "nc-badges" }, r.muted ? nIc("mute") : null, r.mention ? el("span", { class: "nc-at" }, "@") : null, r.unread ? el("span", { class: "nc-count" + (r.muted ? " muted" : "") }, String(r.unread)) : null)));
   const out = [];
   out.push(...pinned.map(row));
-  if (rest.length) { if (pinned.length) out.push(el("div", { class: "nc-sect" }, "Recent")); out.push(...rest.map(row)) }
+  if (talking.length) { if (pinned.length) out.push(el("div", { class: "nc-sect" }, "Recent")); out.push(...talking.map(row)) }
+  if (quiet.length) { out.push(el("div", { class: "nc-sect" }, "Start a conversation")); out.push(...quiet.map(row)) }
   if (q.length > 1) {
     const hits = [];
     const look = (k, list) => { for (const m of list) if (m.text && m.text.toLowerCase().includes(q)) hits.push({ k, m }) };
@@ -3306,13 +3325,16 @@ function kbBarTip() {
 /* the open conversation */
 function renderHead(k) {
   const typers = typersIn(k), p = projOfKey(k), u = chatWith();
-  const sub = typers.length ? typingWord(k, typers) : k === "ideas" ? `Pitch, vote and confirm · ${teamIds().length} team members` : u ? (isPartnerUid(u) ? "Partner · " : "") + (isOnline(u) ? "Online" : lastSeenText(u)) : k === "team" ? `Team chat · ${teamIds().length} team members` : `Project chat · ${p ? teamOf(p).length : 0} people on the team`;
-  $("#chat-head").replaceChildren(
+  // under the name: who's in this chat (or, for one person, whether they're here)
+  const sub = typers.length ? typingWord(k, typers) : k === "ideas" ? "Pitch and vote on ideas" : u ? (isPartnerUid(u) ? "Partner · " : "") + (isOnline(u) ? "Online" : lastSeenText(u)) : peopleLine(chatMembers(k));
+  $("#chat-head").replaceChildren(...[
     el("button", { type: "button", class: "nc-ib nc-back", "aria-label": "Back to chats", onclick: () => { location.hash = "chat" } }, nIc("back")),
     keyAv(k),
     el("button", { type: "button", class: "nc-ctitle", title: "Chat info", onclick: () => { ncInfo = true; render() } }, el("b", {}, keyTitle(k)), el("span", { class: typers.length ? "typing" : "" }, sub)),
-    el("button", { type: "button", class: "nc-ib", "aria-label": "Search in this chat", title: "Search in this chat", onclick: () => toggleFind() }, nIc("search")),
-    el("button", { type: "button", class: "nc-ib", "aria-label": "Chat info", title: "Chat info", onclick: () => { ncInfo = !ncInfo; render() } }, nIc("info")));
+    p ? el("button", { type: "button", class: "nc-ib", "aria-label": "Open the project", title: "Open the project", onclick: () => { location.hash = "project-" + p.id } }, nIc("folder")) : null,
+    // on phones, search lives in Chat info so the chat's name has room
+    el("button", { type: "button", class: "nc-ib nc-hsearch", "aria-label": "Search in this chat", title: "Search in this chat", onclick: () => toggleFind() }, nIc("search")),
+    el("button", { type: "button", class: "nc-ib", "aria-label": "Chat info", title: "Chat info", onclick: () => { ncInfo = !ncInfo; render() } }, nIc("info"))].filter(Boolean));
 }
 function toggleFind(open = !ncFindOpen) {
   ncFindOpen = open; $("#nc-find").hidden = !open;
@@ -3352,6 +3374,18 @@ function ncSeenBy(put, k, u, others, m) {
   const txt = u ? "Seen" : "Seen by " + (saw.length === others.length && others.length > 2 ? "everyone" : saw.map(firstOf).join(", "));
   put(ncKeep("seen", txt + "|" + saw.join(), () => el("div", { class: "nc-seenby" }, txt, u ? null : el("span", { class: "avs" }, saw.slice(0, 5).map(x => ncAv(x, "xs", false))))));
 }
+// the weekly summary as a card: one row per line, with an icon instead of an emoji
+const WEEKLY_IC = [[/^Week of/i, "cal"], [/^Finished/i, "check"], [/^Late/i, "clock"], [/^Nothing late/i, "check"], [/^Due this week/i, "cal"], [/^Money/i, "money"], [/^Building/i, "board"]];
+function weeklyCard(m) {
+  const lines = String(m.text || "").split("\n").map(l => l.replace(/^[^\p{L}\p{N}]+/u, "").trim()).filter(Boolean);
+  const head = lines[0] && /^Week of/i.test(lines[0]) ? lines.shift().replace(/: the summary$/i, "") : "";
+  return el("div", { class: "nc-weekly", id: "msg-" + m.id },
+    el("div", { class: "h" }, nIc("cal"), el("span", {}, "Weekly summary"), head ? el("small", {}, head) : null),
+    el("div", { class: "rows" }, lines.map(l => {
+      const i = l.indexOf(": "), ic = (WEEKLY_IC.find(([re]) => re.test(l)) || [])[1] || "info";
+      return el("div", { class: "r" }, nIc(ic), i > 0 ? el("span", {}, el("b", {}, l.slice(0, i)), el("span", { dir: "auto" }, l.slice(i + 2))) : el("span", {}, el("b", {}, l)));
+    })));
+}
 function renderLog(k, fresh) {
   const log = $("#chatlog"), all = listOf(k), u = chatWith(), p = projOfKey(k);
   // saved bubbles belong to one chat, and names or photos changing means building them all again
@@ -3369,7 +3403,7 @@ function renderLog(k, fresh) {
     ncPatch(log, out); return;
   }
   if (start) put(ncKeep("more", String(start), () => el("button", { type: "button", class: "nc-more", onclick: () => { const l = $("#chatlog"); ncKeepFromBottom = l.scrollHeight - l.scrollTop; ncShow[k] = (ncShow[k] || 80) + 120; render() } }, `Show earlier messages (${start})`)));
-  if (!list.length) { put(el("div", { class: "nc-empty" }, k === "ideas" ? "No ideas yet. Tap Pitch to post the first one: the team votes on it right here." : u ? `No messages with ${firstOf(u)} yet. Say hi, only you two will see it.` : p ? `No messages yet. Everyone on ${p.title}'s team is in this chat.` : "No messages yet. Say hi to the team.")); ncPatch(log, out); return }
+  if (!list.length) { put(el("div", { class: "nc-empty" }, k === "ideas" ? "No ideas yet. Tap Pitch to post the first one: the team votes on it right here." : u ? `No messages with ${firstOf(u)} yet. Say hi, only you two will see it.` : p ? `No messages yet. ${peopleLine(teamOf(p))} ${teamOf(p).length === 1 && teamOf(p)[0] !== me ? "is" : "are"} in this chat. Anyone who joins the team joins it too.` : "No messages yet. Say hi to the team.")); ncPatch(log, out); return }
   const others = chatMembers(k).filter(x => x !== me);
   const lastMine = [...all].reverse().find(m => m.by === me && !m.system && !m.sys && !m.idea);
   const term = ncFindOpen ? ncFind.trim().toLowerCase() : ""; let hits = 0, firstHit = null;
@@ -3380,9 +3414,10 @@ function renderLog(k, fresh) {
     if (day !== lastDay) { const dl = dayLabel(m.at); put(ncKeep("d:" + day, dl, () => el("div", { class: "nc-day" }, dl))); lastBy = "" }
     lastDay = day;
     if (m.sys) { put(ncKeep(m.id, JSON.stringify(m.sys), () => el("div", { class: "nc-sys", id: "msg-" + m.id }, nIc(m.ic || "check"), el("span", {}, m.sys.map(x => Array.isArray(x) ? el("b", {}, x[1]) : x))))); lastBy = ""; continue }
-    if (m.system === "weekly") { put(ncKeep(m.id, m.text || "", () => el("div", { class: "nc-weekly", id: "msg-" + m.id }, el("div", { class: "h" }, "Weekly summary"), el("div", { class: "pre" }, m.text)))); lastBy = ""; continue }
+    if (m.system === "weekly") { put(ncKeep(m.id, m.text || "", () => weeklyCard(m))); lastBy = ""; continue }
     if (!divided && ncDivider && m.at > ncDivider && m.by !== me) { put(ncKeep("newdiv", "1", () => el("div", { class: "nc-newdiv", id: "nc-newdiv" }, "New messages"))); divided = true; lastBy = "" }
-    const mine = m.by === me, grouped = m.by === lastBy && m.at - lastAt < 5 * 60e3 && !m.replyTo;
+    // messages from one person within 10 minutes sit together under one name
+    const mine = m.by === me, grouped = m.by === lastBy && m.at - lastAt < 10 * 60e3 && !m.replyTo;
     if (!mine && !grouped && !u) { const nm = chatName(m.by), pt = isPartnerUid(m.by); put(ncKeep("n:" + m.id, nm + pt, () => el("div", { class: "nc-mname" }, nm, pt ? el("span", { class: "nc-tag" }, "Partner") : null))) }
     const hit = !!term && (m.text || "").toLowerCase().includes(term); if (hit) { hits++; firstHit = firstHit || m.id }
     const orig = m.replyTo ? all.find(x => x.id === m.replyTo) : null;
@@ -7659,12 +7694,13 @@ function weeklyText() {
     for (const x of Object.values(p.payments || {})) if (x && x.date && new Date(x.date + "T12:00").getTime() >= start && new Date(x.date + "T12:00").getTime() < end) inEGP += Math.round(toP(x.amount) * ((m.currency || "EGP") === "EGP" ? 1 : Number(x.rate) || rate)) }
   const all = allMoney(), building = activeProjects();
   const fin = Object.entries(done).sort((a, b) => b[1] - a[1]).map(([u, n]) => `${firstName(u) === "you" ? (realName(u) || "").split(" ")[0] : firstName(u)} ${n}`).join(" · ");
-  return [`\u{1F4CB} Week of ${fmtDate(weekKey())}: the summary`,
-    `✅ Finished last week: ${fin || "nothing ticked off"}`,
-    late.length ? `⚠️ Late: ${late.length} task${late.length > 1 ? "s" : ""} (${late.slice(0, 3).map(x => `${x.t.text}${x.t.owner ? " – " + (realName(x.t.owner) || "").split(" ")[0] : ""}`).join(", ")}${late.length > 3 ? "…" : ""})` : "✨ Nothing late",
-    `\u{1F4C5} Due this week: ${dueWeek.length} task${dueWeek.length === 1 ? "" : "s"}`,
-    `\u{1F4B0} Money in last week: ${fmtEGP(inEGP)}` + (all.late.length ? ` · ${all.late.length} late payment${all.late.length > 1 ? "s" : ""}` : ""),
-    building.length ? `\u{1F3AF} Building: ${building.map(p => `${p.title} (${progressOf(tasksOf(p)).pct}%)`).join(", ")}` : null].filter(Boolean).join("\n");
+  // plain lines (no emoji): the chat shows each one with an icon
+  return [`Week of ${fmtDate(weekKey())}: the summary`,
+    `Finished last week: ${fin || "nothing ticked off"}`,
+    late.length ? `Late: ${late.length} task${late.length > 1 ? "s" : ""} (${late.slice(0, 3).map(x => `${x.t.text}${x.t.owner ? " – " + (realName(x.t.owner) || "").split(" ")[0] : ""}`).join(", ")}${late.length > 3 ? "…" : ""})` : "Nothing late",
+    `Due this week: ${dueWeek.length} task${dueWeek.length === 1 ? "" : "s"}`,
+    `Money in last week: ${fmtEGP(inEGP)}` + (all.late.length ? ` · ${all.late.length} late payment${all.late.length > 1 ? "s" : ""}` : ""),
+    building.length ? `Building: ${building.map(p => `${p.title} (${progressOf(tasksOf(p)).pct}%)`).join(", ")}` : null].filter(Boolean).join("\n");
 }
 function maybeWeekly() {
   if (weeklyDoc === null || !live || weeklyBusy || partnerMode || clientMode) return;
