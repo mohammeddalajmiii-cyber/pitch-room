@@ -505,9 +505,10 @@ window.addEventListener("appinstalled", () => { installEvt = null; toast("Pitch 
 const INSTALL = () => ({
   ios: ["iPhone or iPad", [
     ["Open the site in Safari", "It has to be Safari for this step.", copyBox(SETUP_LINK, "Link copied. Paste it in Safari")],
-    ["Tap the Share button", "The square with an arrow: at the bottom on iPhone, at the top on iPad."],
-    ["Tap Add to Home Screen, then Add", "Scroll down the list if you don't see it."],
-    ["Open Pitch Room from the new icon", "From now on, always open it from there. It's also the only way alerts work on iPhone."]]],
+    ["Tap ⋯ next to the web address, then Share", "On older iPhones, tap the Share button (the square with an arrow) instead."],
+    ["Tap Add to Home Screen", "Scroll down the list if you don't see it. Keep Open as Web App switched on, then tap Add."],
+    ["Open Pitch Room from the new icon", "From now on, always open it from there: no web address above the keyboard, and it's the only way alerts work on iPhone."],
+    ["Still see the web address?", "That icon was added as a bookmark. Delete it, then add it again with Open as Web App on."]]],
   android: ["Android", [
     ["Open the site in Chrome", "", copyBox(SETUP_LINK, "Link copied. Paste it in Chrome")],
     ["Tap ⋮ (top right), then Add to Home screen", "Some phones say Install app. Choose Install."],

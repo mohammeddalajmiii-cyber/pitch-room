@@ -1391,6 +1391,22 @@ html.ag-lock,html.ag-lock body{overflow:hidden;overscroll-behavior:none}
 .me2-add{display:inline-flex;align-items:center;gap:6px}.me2-add .me2-ic{width:14px;height:14px}
 .me2-list .padd{padding:0 8px 10px}
 .me2-empty{margin:4px 8px 10px;color:var(--muted);font-size:14px}
+/* Needs you today: the top 3, each with a big circle to tick it off */
+.me2-top{padding:14px 12px 10px}
+.me2-top>.me2-h{padding:0 4px 4px}
+.me2-trow{display:flex;align-items:center;gap:12px;padding:10px 4px;border-top:1px solid var(--line)}
+.me2-h+.me2-trow{border-top:0}
+.me2-tick{flex:none;width:44px;height:44px;border-radius:50%;border:2px solid color-mix(in srgb,var(--muted) 50%,transparent);background:none;color:transparent;display:grid;place-items:center;padding:0;cursor:pointer;transition:background 140ms,border-color 140ms,color 140ms,transform 140ms}
+.me2-tick .me2-ic{width:20px;height:20px;stroke-width:3}
+.me2-tick:hover,.me2-tick:focus-visible{border-color:var(--fill);color:color-mix(in srgb,var(--fill) 55%,transparent)}
+.me2-tick.on{background:var(--fill);border-color:var(--fill);color:var(--on-accent)}
+.me2-ttxt{flex:1;min-width:0;display:grid;gap:3px;text-align:left;border:0;background:none;padding:0;color:inherit;font:inherit;cursor:pointer}
+span.me2-ttxt{cursor:default}
+.me2-ttxt b{font-size:15px;line-height:1.3;overflow-wrap:anywhere}
+.me2-ttxt .mut{font-size:12.5px;line-height:1.35}
+.me2-hi{flex:none;font-size:11px;font-weight:700;padding:5px 8px;border-radius:999px;background:var(--ph-gr);color:var(--ph-on)}
+.me2-tophint{margin:4px 4px 0;font-size:12.5px;color:var(--muted)}
+@media (prefers-reduced-motion:reduce){.me2-tick{transition:none}}
 .me2-sec{display:grid;gap:8px;min-width:0}.me2-sec>.me2-h{padding:6px 6px 0}
 .me2-link{font-weight:600;font-size:14px;color:var(--accent);text-decoration:none}
 .me2-projs{display:flex;gap:10px;overflow-x:auto;scrollbar-width:none;scroll-snap-type:x mandatory;padding-bottom:2px}
@@ -1456,6 +1472,12 @@ html.nc-lock,html.nc-lock body{overflow:hidden;overscroll-behavior:none}
 .nc-chats{flex:1;overflow-y:auto;padding:2px 8px 12px}
 .nc-sect{font-size:11.5px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--faint);padding:12px 12px 6px}
 .nc-none{padding:24px 12px;color:var(--muted);text-align:center;font-size:14px}
+.nc-kbtip{display:flex;align-items:center;gap:10px;margin:0 0 8px;padding:10px 6px 10px 12px;border-radius:14px;background:var(--soft2);color:var(--ink)}
+.nc-kbtip-t{flex:1;min-width:0;display:grid;gap:2px;line-height:1.3}
+.nc-kbtip-t b{font-size:14px}
+.nc-kbtip-t span{font-size:12.5px;color:var(--muted)}
+.nc-kbtip .btn{flex:none}
+.nc-kbtip .x{border:0;background:none;color:var(--muted);font-size:15px;width:32px;height:32px;flex:none;cursor:pointer}
 .nc-row{display:grid;grid-template-columns:48px minmax(0,1fr) auto;gap:12px;align-items:center;width:100%;text-align:left;padding:10px;border-radius:14px}
 .nc-row:hover{background:var(--field)}
 .nc-row[aria-current=true]{background:var(--soft2)}
@@ -1796,6 +1818,91 @@ html.rec-hold .nc-recwave{min-width:40px}
   .nc-bulb{padding:0!important;width:42px!important;justify-content:center}
 }
 @media (prefers-reduced-motion:reduce){.nc *,.nc *::before,.nc *::after{animation:none!important;transition:none!important}}
+/* ===== The + button and the Add sheet (a task, an idea, a message or money in, from any page) ===== */
+.add-fab{position:fixed;z-index:19;right:max(18px,env(safe-area-inset-right,0px));bottom:calc(24px + env(safe-area-inset-bottom,0px));width:58px;height:58px;border-radius:50%;border:0;padding:0;background:var(--fill);color:var(--on-accent);display:grid;place-items:center;cursor:pointer;box-shadow:0 0 0 4px color-mix(in srgb,var(--bg) 85%,transparent);transition:transform 140ms cubic-bezier(.2,.7,.2,1),filter 140ms;-webkit-tap-highlight-color:transparent}
+.add-fab[hidden]{display:none}
+.add-fab .nic{width:26px;height:26px}.add-fab .nic svg{stroke-width:2.4}
+.add-fab .lbl,.add-fab .k{display:none}
+.add-fab:active{transform:scale(.94)}
+@media (max-width:759px){
+  .add-fab{bottom:calc(var(--dock) + 24px + env(safe-area-inset-bottom,0px))}
+  html.has-add #app.wrap{padding-bottom:calc(var(--dock) + 104px + env(safe-area-inset-bottom,0px))}
+  html.has-add .aipop{bottom:calc(var(--dock) + 96px + env(safe-area-inset-bottom,0px))}
+}
+@media (min-width:760px) and (max-width:1023px){html.has-add .aipop{bottom:96px}}
+@media (min-width:1024px){
+  .add-fab{top:86px;left:14px;right:auto;bottom:auto;width:calc(var(--side) - 28px);height:46px;border-radius:14px;display:flex;align-items:center;justify-content:center;gap:8px;font:700 15px var(--body);box-shadow:none}
+  .add-fab .nic{width:18px;height:18px}
+  .add-fab .lbl{display:inline}
+  .add-fab .k{display:inline-block;font:600 11.5px/1 var(--body);padding:4px 6px;border-radius:6px;background:color-mix(in srgb,var(--on-accent) 18%,transparent)}
+  .add-fab:hover{filter:brightness(1.08)}
+  html.has-add #app>.nav{padding-top:146px}
+}
+html.add-lock body{overflow:hidden}
+.add-wrap{position:fixed;inset:0;z-index:70;display:flex;align-items:flex-end;justify-content:center}
+.add-scrim{position:absolute;inset:0;border:0;padding:0;background:rgba(20,22,25,.46);cursor:default;animation:addfade 220ms cubic-bezier(.2,.7,.2,1)}
+.add-panel{position:relative;width:min(560px,100%);max-height:calc(100dvh - 16px - env(safe-area-inset-top,0px));overflow-y:auto;overscroll-behavior:contain;box-sizing:border-box;background:var(--solid);color:var(--ink);border-radius:26px 26px 0 0;padding:10px 20px calc(20px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;gap:14px;animation:addup 220ms cubic-bezier(.2,.7,.2,1)}
+@media (min-width:760px){.add-wrap{align-items:center;padding:24px}.add-panel{border-radius:22px;border:1px solid var(--line);padding:18px 22px 22px;animation-name:addpop}.add-grab{display:none}}
+@keyframes addup{from{transform:translateY(40px);opacity:0}}
+@keyframes addpop{from{transform:translateY(8px) scale(.98);opacity:0}}
+@keyframes addfade{from{opacity:0}}
+.add-grab{align-self:center;width:40px;height:5px;border-radius:3px;background:var(--line);flex:none}
+.add-head{display:flex;align-items:center;gap:8px}
+.add-head h2{flex:1;margin:0;font:800 22px/1 var(--display)}
+.add-x{border:0;background:none;color:var(--muted);font:600 15px var(--body);min-height:44px;padding:0 6px;cursor:pointer}
+.add-tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.add-tile{min-height:72px;border:0;border-radius:16px;background:var(--field);color:var(--ink);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;font:600 13px var(--body);cursor:pointer;padding:10px 4px;transition:transform 140ms,background 140ms}
+.add-tile:active,.add-chip:active{transform:scale(.97)}
+.add-tile .nic{width:22px;height:22px}
+.add-tile[aria-pressed="true"]{background:var(--accent-soft);color:var(--accent);font-weight:700}
+.add-form{display:flex;flex-direction:column;gap:8px}
+.add-l{font-size:13px;font-weight:600;color:var(--muted);margin-top:4px}
+#add-text{height:50px;box-sizing:border-box;border:1px solid transparent;border-radius:14px;background:var(--field);padding:0 14px;font:400 16px var(--body);color:var(--ink);width:100%}
+#add-text:focus{border-color:var(--fill);outline:0}
+.add-sel{height:46px;box-sizing:border-box;border:1px solid var(--line);border-radius:12px;background:var(--surface);padding:0 12px;font:500 15px var(--body);color:var(--ink);width:100%}
+.add-chips{display:grid;grid-template-columns:repeat(auto-fit,minmax(76px,1fr));gap:8px}
+.add-chip{min-height:44px;border:1px solid var(--line);border-radius:999px;background:var(--surface);color:var(--ink);font:600 14px var(--body);cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;padding:4px 6px;transition:transform 140ms,background 140ms}
+.add-chip b{font-weight:inherit;white-space:nowrap}
+.add-chip small{font-size:11px;font-weight:500;opacity:.8;white-space:nowrap}
+.add-sizes .add-chip{border-radius:14px;min-height:54px}
+.add-sizes .add-chip b{font-size:15px;font-weight:700}
+.add-chip[aria-pressed="true"]{background:var(--fill);border-color:var(--fill);color:var(--on-accent)}
+.add-proj-more{display:contents}
+.add-note{margin:2px 0 0;font-size:12.5px;color:var(--muted)}
+.add-go{min-height:52px;border-radius:16px;font-size:16px;margin-top:8px}
+.add-plist{display:flex;flex-direction:column;gap:8px}
+.add-pbtn{min-height:52px;display:flex;align-items:center;justify-content:space-between;gap:10px;border:1px solid var(--line);border-radius:14px;background:var(--surface);color:var(--ink);padding:0 14px;font:inherit;cursor:pointer;text-align:left}
+.add-pbtn:hover{border-color:var(--fill)}
+@media (max-width:380px){.add-chip{font-size:13px}.add-tile{font-size:12px}}
+@media (prefers-reduced-motion:reduce){.add-panel,.add-scrim{animation:none}.add-fab,.add-tile,.add-chip{transition:none}}
+/* computers: the search bar is a real bar at the top of the page */
+#search-btn .sb-txt,#search-btn .sb-k{display:none}
+@media (min-width:1024px){
+  #app>.topbar #search-btn{order:-1;width:min(480px,40vw);height:44px;border-radius:14px;display:flex;align-items:center;justify-content:flex-start;gap:10px;padding:0 10px 0 14px;background:var(--surface);border:1px solid var(--line);color:var(--muted);font:400 14.5px var(--body);cursor:text}
+  #app>.topbar #search-btn .sb-txt{display:block;flex:1;min-width:0;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  #app>.topbar #search-btn .sb-k{display:inline-block;font:600 11.5px/1 var(--body);padding:4px 6px;border-radius:6px;border:1px solid var(--line);color:var(--muted)}
+  #app>.topbar #search-btn:hover{border-color:var(--fill)}
+}
+/* wide computers: the project list stays on the left while a project is open */
+.pp-side{display:none}
+@media (min-width:1280px){
+  #app>#view-project{max-width:1400px}
+  .pp-split{display:grid;grid-template-columns:260px minmax(0,1fr);gap:24px;align-items:start}
+  .pp-side{display:flex;flex-direction:column;gap:8px;position:sticky;top:88px;max-height:calc(100vh - 110px);overflow-y:auto;padding:2px;scrollbar-width:thin}
+  .pp-side:empty{display:none}
+}
+.ps-head{display:flex;align-items:center;gap:8px;padding:0 4px 4px}
+.ps-head .kick{width:4px;height:16px;border-radius:2px;background:var(--fill);flex:none}
+.ps-head b{font:800 16px/1 var(--display);flex:1}
+.ps-head a{font-size:13.5px;font-weight:600;color:var(--accent);text-decoration:none}
+.pp-item{display:grid;gap:7px;text-align:left;width:100%;box-sizing:border-box;padding:12px 14px;border-radius:16px;border:1px solid var(--line);background:var(--surface);color:var(--ink);font:inherit;cursor:pointer;transition:border-color 140ms}
+.pp-item:hover{border-color:color-mix(in srgb,var(--fill) 50%,var(--line))}
+.pp-item[aria-current="page"]{border:1.5px solid var(--fill);background:color-mix(in srgb,var(--accent-soft) 35%,var(--surface));cursor:default}
+.pp-t{display:flex;align-items:baseline;gap:8px}.pp-t b{flex:1;min-width:0;font-size:14.5px;line-height:1.3;overflow-wrap:anywhere}
+.pp-h{font-size:11.5px;font-weight:700;color:var(--fill);white-space:nowrap}
+.pp-h.bad{color:var(--ph-on);background:var(--ph-gr);padding:3px 7px;border-radius:999px}
+.pp-bar{display:block;height:5px;border-radius:3px;background:var(--field);overflow:hidden}.pp-bar i{display:block;height:100%;background:var(--fill);border-radius:3px}
+.pp-l{font-size:12.5px;color:var(--muted);line-height:1.35}
 /* ===== Partners page (team) and the partner home: one sales board, one panel per lead ===== */
 :root{--ph-gr:#E9ECEF;--ph-on:#11181F;--ph-call:#8A939C;--ph-hot:#9CC9CB}
 :root[data-theme="light"]{--ph-gr:#2A2D31;--ph-on:#fff}
@@ -2316,7 +2423,7 @@ body.sheet-open{overflow:hidden}
     <button class="brand" id="brand" aria-label="Pitch Room home"><svg class="mark" viewBox="0 0 60 100" aria-hidden="true"><path class="t-f" d="M30 2C40 12 45 22 45 34A15 15 0 0 1 15 34C15 22 20 12 30 2Z"/><path class="t-i" d="M30 21C34.5 26.5 36.5 31 36.5 38A6.5 6.5 0 0 1 23.5 38C23.5 31 25.5 26.5 30 21Z"/><path class="t-h" d="M20 66A10 10 0 0 1 40 66L36.5 92A6.5 6.5 0 0 1 23.5 92Z"/></svg><span class="brand-txt"><span>Pitch <span class="brand-accent">Room</span></span><small class="brand-sub">Ardent Creative Studios<span>Back office</span></small></span></button>
     <span class="spacer"></span>
     <span class="status" id="status"></span>
-    <button class="bell" id="search-btn" aria-label="Search" title="Search (Ctrl K)"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg></button>
+    <button class="bell" id="search-btn" aria-label="Search everything" title="Search (Ctrl K or /)"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><span class="sb-txt" aria-hidden="true">Search projects, tasks, people and messages</span><kbd class="sb-k" aria-hidden="true">Ctrl K</kbd></button>
     <button class="bell asst-btn" id="asst-btn" aria-label="Assistant" title="Assistant"><span aria-hidden="true">✦</span></button>
     <button class="bell" id="bell" aria-label="Alerts"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.9 1.9 0 0 0 3.4 0"/></svg><span class="count" id="c-alerts" hidden>0</span></button>
     <button class="me-btn" id="me-btn" aria-label="My space"><img class="av" id="me-av" alt="" referrerpolicy="no-referrer"></button>
@@ -2338,7 +2445,7 @@ body.sheet-open{overflow:hidden}
 
   <section id="view-me"><div id="me"></div></section>
 
-  <section id="view-project" hidden><div id="project"></div></section>
+  <section id="view-project" hidden><div class="pp-split"><aside class="pp-side" id="proj-side" aria-label="Your projects"></aside><div id="project"></div></div></section>
 
   <section id="view-ideas" hidden>
     <div class="catbar" id="cat-ideas"></div>
@@ -2492,7 +2599,7 @@ body.sheet-open{overflow:hidden}
       <symbol id="ni-smile" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8 14s1.5 2 4 2 4-2 4-2M9 9h.01M15 9h.01"/></symbol>
       <symbol id="ni-bulb" viewBox="0 0 24 24"><path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 0-3.6 10.8c.7.6 1.1 1.4 1.1 2.2h5c0-.8.4-1.6 1.1-2.2A6 6 0 0 0 12 3Z"/></symbol>
       <symbol id="ni-arrow" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
-      <symbol id="ni-more" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.2" fill="currentColor"/><circle cx="12" cy="12" r="1.2" fill="currentColor"/><circle cx="19" cy="12" r="1.2" fill="currentColor"/></symbol><symbol id="ni-phone" viewBox="0 0 24 24"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2Z"/></symbol><symbol id="ni-wa" viewBox="0 0 24 24"><path d="M21 12a9 9 0 0 1-13.2 8L3 21l1.1-4.6A9 9 0 1 1 21 12Z"/><path d="M9 9.5c0 3 2.5 5.5 5.5 5.5l1-1.5-2-1-1 1a4 4 0 0 1-2-2l1-1-1-2Z"/></symbol><symbol id="ni-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol><symbol id="ni-flame" viewBox="0 0 24 24"><path d="M12 3s5 4 5 9a5 5 0 0 1-10 0c0-2 1-3 1-3s0 2 2 2c0-4 2-8 2-8Z"/></symbol><symbol id="ni-cal" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></symbol><symbol id="ni-star" viewBox="0 0 24 24"><path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9Z"/></symbol><symbol id="ni-no" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m6 6 12 12"/></symbol><symbol id="ni-chat" viewBox="0 0 24 24"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.4A8 8 0 1 1 21 12Z"/></symbol><symbol id="ni-list" viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></symbol><symbol id="ni-board" viewBox="0 0 24 24"><rect x="3" y="3" width="5" height="18" rx="1.5"/><rect x="10" y="3" width="5" height="12" rx="1.5"/><rect x="17" y="3" width="4" height="8" rx="1.5"/></symbol><symbol id="ni-users" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2 20a7 7 0 0 1 14 0"/><circle cx="17" cy="9" r="2.5"/><path d="M17 14a5 5 0 0 1 5 5"/></symbol><symbol id="ni-eye" viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></symbol>
+      <symbol id="ni-more" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.2" fill="currentColor"/><circle cx="12" cy="12" r="1.2" fill="currentColor"/><circle cx="19" cy="12" r="1.2" fill="currentColor"/></symbol><symbol id="ni-phone" viewBox="0 0 24 24"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2Z"/></symbol><symbol id="ni-wa" viewBox="0 0 24 24"><path d="M21 12a9 9 0 0 1-13.2 8L3 21l1.1-4.6A9 9 0 1 1 21 12Z"/><path d="M9 9.5c0 3 2.5 5.5 5.5 5.5l1-1.5-2-1-1 1a4 4 0 0 1-2-2l1-1-1-2Z"/></symbol><symbol id="ni-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol><symbol id="ni-flame" viewBox="0 0 24 24"><path d="M12 3s5 4 5 9a5 5 0 0 1-10 0c0-2 1-3 1-3s0 2 2 2c0-4 2-8 2-8Z"/></symbol><symbol id="ni-cal" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></symbol><symbol id="ni-star" viewBox="0 0 24 24"><path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9Z"/></symbol><symbol id="ni-no" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m6 6 12 12"/></symbol><symbol id="ni-chat" viewBox="0 0 24 24"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.4A8 8 0 1 1 21 12Z"/></symbol><symbol id="ni-money" viewBox="0 0 24 24"><rect x="2.5" y="6" width="19" height="12" rx="2"/><circle cx="12" cy="12" r="2.6"/><path d="M6 9.5v5M18 9.5v5"/></symbol><symbol id="ni-list" viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></symbol><symbol id="ni-board" viewBox="0 0 24 24"><rect x="3" y="3" width="5" height="18" rx="1.5"/><rect x="10" y="3" width="5" height="12" rx="1.5"/><rect x="17" y="3" width="4" height="8" rx="1.5"/></symbol><symbol id="ni-users" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2 20a7 7 0 0 1 14 0"/><circle cx="17" cy="9" r="2.5"/><path d="M17 14a5 5 0 0 1 5 5"/></symbol><symbol id="ni-eye" viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></symbol>
     </svg>
 </body>
 </html>

@@ -405,7 +405,7 @@ function renderAll() {
   const r = route();
   if (r.view === "ideas") renderIdeas(voting, removed);
   if (r.view === "projects") renderProjects(projects);
-  if (r.view === "project") renderProjectPage(ideas.find(p => p.id === r.id && (p.status === "approved" || p.status === "completed")));
+  if (r.view === "project") { renderProjectPage(ideas.find(p => p.id === r.id && (p.status === "approved" || p.status === "completed"))); renderProjSide(r.id) }
   if (r.view === "skills") renderSkills();
   if (r.view === "settings") renderSettings();
   if (r.view === "money") renderMoneyPage();
@@ -425,6 +425,7 @@ function renderAll() {
   sheetCleanup();
   saveCache();
   renderChat();
+  addFabTick();
 }
 
 /* ----- a project's team board: tasks, this week, meetings ----- */
@@ -1318,6 +1319,27 @@ function projCard(p) {
       : cur ? [`Stage ${cur.i + 1} of ${n} · `, el("b", {}, cur.ph.name), cur.ph.due ? " · due " + fmtDate(cur.ph.due) : ""] : "All stages done"),
     el("span", { class: "pc-foot" }, foot, el("span", { class: "stack" }, team.slice(0, 4).map(av))));
 }
+
+/* ----- wide screens: the list of projects stays on the left while one project is open on the right ----- */
+function renderProjSide(curId) {
+  const box = $("#proj-side"); if (!box) return;
+  if (!matchMedia("(min-width:1280px)").matches) { if (box.firstChild) box.replaceChildren(); return }
+  const live = ideas.filter(p => p.status === "approved" && !isPaused(p));
+  const curP = ideas.find(p => p.id === curId);
+  if (curP && !live.includes(curP)) live.push(curP);   // an on-hold or finished project you opened still shows
+  const sorted = live.map(p => ({ p, h: projHealth(p) })).sort((a, b) => (a.p.id === curId ? -1 : 0) - (b.p.id === curId ? -1 : 0) || prioRank(a.p) - prioRank(b.p) || HEALTH_ORDER[a.h.id] - HEALTH_ORDER[b.h.id] || (b.p.approvedAt || 0) - (a.p.approvedAt || 0));
+  box.replaceChildren(el("div", { class: "ps-head" },el("span", { class: "kick" }), el("b", {}, "Projects"), el("a", { href: "#projects" }, "All")),
+    sorted.map(({ p, h }) => {
+      const st = stageMap(p), ts = tasksOf(p), dn = ts.filter(t => t.done).length, pct = ts.length ? Math.round(dn / ts.length * 100) : 0;
+      const mine = ts.filter(t => !t.done && isAssignee(t, me)).length, n = st.list.length;
+      const line = [!n ? "No plan yet" : st.cur ? `Stage ${st.cur.i + 1} of ${n} · ${st.cur.ph.name}` : "All stages done", mine ? `${mine} yours` : ""].filter(Boolean).join(" · ");
+      return el("button", { class: "pp-item", "aria-current": p.id === curId ? "page" : "false", onclick: () => { if (p.id !== curId) location.hash = "project-" + p.id } },
+        el("span", { class: "pp-t" }, el("b", {}, p.title), el("span", { class: "pp-h" + (h.id === "stuck" || h.id === "attn" ? " bad" : "") }, h.label)),
+        el("span", { class: "pp-bar", "aria-hidden": "true" }, el("i", { style: `width:${pct}%` })),
+        el("span", { class: "pp-l" }, line));
+    }));
+}
+try { matchMedia("(min-width:1280px)").addEventListener("change", () => { if (route().view === "project") render() }) } catch { }
 
 /* ----- project votes ----- */
 
@@ -3081,7 +3103,20 @@ function renderChatList(cur, rows) {
         el("span", { class: "nc-cmeta" }, whenShort(m.at))))) }
   }
   if (!out.length) out.push(el("p", { class: "nc-none" }, q ? `Nothing found for “${$("#nc-q").value.trim()}”.` : ncFilter === "unread" ? "You're all caught up." : "No chats here yet."));
+  const tip = kbBarTip(); if (tip && !q) out.unshift(tip);
   $("#nc-chats").replaceChildren(...out);
+}
+// On iPhone, Safari puts its own bar with the site's web address right above the keyboard while you type.
+// No website can hide Safari's bar; it's only gone when Pitch Room is opened from the Home Screen.
+// So the chat list says so once, with a way to set it up. "✕" hides it for a month.
+function kbBarTip() {
+  let later = 0; try { later = +localStorage.getItem("kbTipLater") || 0 } catch { }
+  if (!isIOS() || isHomeScreenApp() || partnerMode || clientMode || Date.now() < later) return null;
+  const hide = () => { try { localStorage.setItem("kbTipLater", String(Date.now() + 30 * 864e5)) } catch { } render() };
+  return el("div", { class: "nc-kbtip", role: "note" },
+    el("span", { class: "nc-kbtip-t" }, el("b", {}, "Hide the web address above the keyboard"), el("span", {}, "Safari adds it while you type. Open Pitch Room from your Home Screen and it's gone.")),
+    el("button", { type: "button", class: "btn small primary", onclick: () => { location.hash = "settings-install" } }, "Set up"),
+    el("button", { type: "button", class: "x", "aria-label": "Hide this tip", title: "Hide", onclick: hide }, "✕"));
 }
 
 /* the open conversation */
@@ -4343,18 +4378,27 @@ function renderMe() {
   wrapB.append(week);
   { const s = meSetupLine(); if (s) { s.classList.add("me2-o3"); wrapB.append(s) } }
 
-  // do this now: the most important open task (today first, then anything ready)
-  const pool = todayOpen.length ? todayOpen : openW.slice().sort(order);
+  // needs you today: your 3 most important open tasks (today first, then anything ready), each ticked off in one tap
+  const pool = (todayOpen.length ? todayOpen : openW.slice().sort(order)).slice(0, 3);
+  const topIds = new Set(pool.map(x => x.t.id));
   if (pool.length) {
-    const i = meSkip % pool.length, x = pool[i], t = x.t;
-    const due = t.due ? (t.due < today ? "Was due " + fmtDate(t.due) : t.due === today ? "Due today" : "Due " + fmtDate(t.due)) : t.status === "doing" ? "In progress" : "No date";
-    const finish = () => { meSkip = 0; if (x.personal) write(() => setDoc(doc(db, "private", me, "tasks", t.id), { done: true, doneAt: Date.now() }, { merge: true }), "Done"); else toggleDone(x.p, t, true, null) };
-    wrapA.append(el("section", { class: "me2-focus me2-o4" },
-      el("div", { class: "me2-focus-h" }, el("span", { class: "k" }, "Do this now"), el("span", { class: "spacer" }), pool.length > 1 ? el("span", { class: "n" }, `${i + 1} of ${pool.length}`) : null),
-      el("button", { class: "me2-focus-t", onclick: () => { if (!x.personal) location.hash = taskLink(x.p, t) } }, t.text),
-      el("div", { class: "me2-chips" }, el("span", {}, x.personal ? "Just for you" : x.p.title), el("span", {}, due), t.priority === "high" || t.priority === "urgent" ? el("span", { class: "hi" }, "High priority") : null),
-      el("div", { class: "me2-focus-a" }, el("button", { class: "me2-done", onclick: finish }, meIc(ME_IC.tick), "Mark done"),
-        pool.length > 1 ? el("button", { class: "me2-later", onclick: () => { meSkip++; render() } }, "Later") : null)));
+    const more = todayOpen.length - pool.length;
+    const sec = el("section", { class: "me2-card me2-top me2-o4" },
+      el("div", { class: "me2-h" }, el("span", { class: "kick" }), el("h2", {}, todayOpen.length ? "Needs you today" : "Up next"), el("span", { class: "spacer" }),
+        more > 0 ? el("span", { class: "mut" }, `${more} more below`) : null));
+    for (const x of pool) {
+      const t = x.t, sz = !x.personal && t.size ? sizeOf(t.size) : null, hi = t.priority === "high" || t.priority === "urgent";
+      const due = t.due ? (t.due < today ? "Was due " + fmtDate(t.due) : t.due === today ? "Due today" : "Due " + fmtDate(t.due)) : t.status === "doing" ? "In progress" : "";
+      const finish = () => { if (x.personal) write(() => setDoc(doc(db, "private", me, "tasks", t.id), { done: true, doneAt: Date.now() }, { merge: true }), "Done"); else toggleDone(x.p, t, true, null) };
+      const meta = el("span", { class: "mut" }, [x.personal ? "Just for you" : x.p.title, sz ? `${sz.id} · ${ptsText(sz.pts)}` : "", due].filter(Boolean).join(" · "));
+      sec.append(el("div", { class: "me2-trow" },
+        el("button", { class: "me2-tick", "aria-label": `Mark “${t.text}” as done`, title: "Mark as done", onclick: e => { e.currentTarget.classList.add("on"); e.currentTarget.disabled = true; setTimeout(finish, 180) } }, meIc(ME_IC.tick)),
+        x.personal ? el("span", { class: "me2-ttxt" }, el("b", {}, t.text), meta)
+          : el("button", { class: "me2-ttxt", onclick: () => { location.hash = taskLink(x.p, t) } }, el("b", {}, t.text), meta),
+        hi ? el("span", { class: "me2-hi" }, "High") : null));
+    }
+    sec.append(el("p", { class: "me2-tophint" }, "Tap the circle when it's done. If it needs a check, your planner gets it."));
+    wrapA.append(sec);
   } else if (all.length || personal.length) {
     wrapA.append(el("section", { class: "me2-card me2-clear me2-o4" }, el("span", { class: "me2-okc" }, meIc(ME_IC.tick)), el("b", {}, "All clear"), el("span", { class: "mut" }, "Nothing is waiting on you. Take a break, or add something below.")));
   }
@@ -4370,14 +4414,14 @@ function renderMe() {
 
   // the day you picked
   const isToday = meDay === today, tomorrow = plusDays(1);
-  const dayList = work.filter(x => isToday ? (forDay(x, today) && !x.t.done && !waiting(x)) || todayDone.includes(x) : x.t.due === meDay).sort((a, b) => (a.t.done - b.t.done) || order(a, b));
-  const dayTitle = isToday ? "Today" : meDay === tomorrow ? "Tomorrow" : dtf({ weekday: "long", day: "numeric", month: "short" }).format(new Date(meDay + "T12:00:00"));
+  const dayList = work.filter(x => isToday ? (forDay(x, today) && !x.t.done && !waiting(x) && !topIds.has(x.t.id)) || todayDone.includes(x) : x.t.due === meDay).sort((a, b) => (a.t.done - b.t.done) || order(a, b));
+  const dayTitle = isToday ? (topIds.size ? "Also today" : "Today") :meDay === tomorrow ? "Tomorrow" : dtf({ weekday: "long", day: "numeric", month: "short" }).format(new Date(meDay + "T12:00:00"));
   const dayBox = el("section", { class: "me2-card me2-list me2-o6" },
     el("div", { class: "me2-h" }, el("span", { class: "kick" }), el("h2", {}, dayTitle), el("span", { class: "mut" }, dayList.length ? `${dayList.filter(x => !x.t.done).length} left` : ""), el("span", { class: "spacer" }),
       el("button", { class: "btn small me2-add", "aria-expanded": String(meAdd), onclick: () => { meAdd = !meAdd; render(); if (meAdd) setTimeout(() => { const d = $("#ptask-due"); if (d && meDay !== today) d.value = meDay; const n = $("#ptask-text"); if (n) n.focus() }, 0) } }, meIc(meAdd ? ME_IC.x : ME_IC.plus), meAdd ? "Close" : "Add")));
   if (meAdd) dayBox.append(addPersonalTaskRow());
   if (dayList.length) dayList.forEach(x => dayBox.append(myTaskRow(x)));
-  else dayBox.append(el("p", { class: "me2-empty" }, isToday ? "Nothing due today." : "Nothing due this day."));
+  else dayBox.append(el("p", { class: "me2-empty" }, isToday ? (topIds.size ? "Nothing else due today." : "Nothing due today.") : "Nothing due this day."));
   wrapA.append(dayBox);
 
   // your projects
@@ -7407,3 +7451,147 @@ function actionsCard(m) {
       el("button", { class: "btn primary small", disabled: !m.actions.some(a => !a.skip), onclick: () => doActions(m) }, "Do it")) : null,
     st === "done" ? el("div", { class: "row" }, el("span", { class: "spacer" }), el("button", { class: "btn quiet small", onclick: () => undoActions(m) }, "Undo")) : null);
 }
+
+/* ----- the + button: add a task, pitch an idea, send a message or record money in, from any page ----- */
+// Phones: a round + above the menu bar (not in Chat, which has its own box). Computers: "New" at the top of the
+// sidebar, or press N. It opens one sheet (from the bottom on phones, in the middle on computers).
+// (var and function, not let/const: the page can draw itself from the saved copy before this part of the file has run)
+var addOpen = false, addLastFocus = null;
+function addWide() { return matchMedia("(min-width:1024px)").matches }
+function addFabTick() {
+  let b = document.getElementById("add-fab");
+  const want = !!me && !partnerMode && !clientMode && !$("#app").hidden && (addWide() || !["chat", "agent", "settings"].includes(route().view));
+  document.documentElement.classList.toggle("has-add", want);
+  if (!want) { if (b) b.hidden = true; return }
+  if (!b) {
+    b = el("button", { type: "button", id: "add-fab", class: "add-fab", "aria-haspopup": "dialog", "aria-label": "Add a task, idea, message or money", title: "Add (N)", onclick: () => openAdd() },
+      nIc("plus"), el("span", { class: "lbl" }, "New"), el("kbd", { class: "k" }, "N"));
+    document.body.append(b);
+  }
+  b.hidden = false;
+}
+// projects you can add tasks to: planners add the tasks, as on a project's own page
+const addProjects = () => ideas.filter(p => p.status === "approved" && !isPaused(p) && canPlan(p) && inTeam(p)).sort((a, b) => (b.approvedAt || 0) - (a.approvedAt || 0));
+const addMoneyProjects = () => dealProjects().filter(p => p.status === "approved" && canMoney(p)).sort((a, b) => (b.approvedAt || 0) - (a.approvedAt || 0));
+const ADD_SIZE_TIME = { S: "Up to 2 hrs", M: "Up to 1 day", L: "1 to 3 days", XL: "Up to 1 week" };
+function closeAdd(keepFocus) {
+  if (!addOpen) return;
+  addOpen = false; document.documentElement.classList.remove("add-lock");
+  const s = document.getElementById("add-sheet"); if (s) s.remove();
+  if (!keepFocus && addLastFocus && addLastFocus.isConnected) try { addLastFocus.focus({ preventScroll: true }) } catch { }
+  addLastFocus = null;
+}
+function openAdd() {
+  if (addOpen || !me || partnerMode || clientMode) return;
+  addOpen = true; addLastFocus = document.activeElement;
+  alertsOpen = false; asstOpen = false; moreOpen = false; if (searchOpen) closeSearch(); else render();
+  const r = route(), projs = addProjects(), cur = r.view === "project" ? projs.find(p => p.id === r.id) : null;
+  const st = { kind: "task", pid: cur ? cur.id : "__me", when: "today", size: "" };
+  const leave = fn => { closeAdd(true); fn() };
+
+  // task form
+  const text = el("input", { id: "add-text", maxlength: "200", placeholder: "What needs doing?", autocomplete: "off", enterkeyhint: "done" });
+  const proj = el("select", { id: "add-proj", class: "add-sel" }, el("option", { value: "__me" }, "Just for me (only you see it)"), projs.map(p => el("option", { value: p.id }, p.title)));
+  proj.value = st.pid;
+  const chips = (list, key, cls) => {
+    const box = el("div", { class: "add-chips " + (cls || ""), role: "group" });
+    const draw = () => box.replaceChildren(...list.map(([v, l, sub]) => el("button", { type: "button", class: "add-chip", "aria-pressed": String(st[key] === v),
+      onclick: () => { st[key] = key === "size" && st[key] === v ? "" : v; draw() } }, el("b", {}, l), sub ? el("small", {}, sub) : null)));
+    draw(); return box;
+  };
+  const whenBox = chips([["today", "Today"], ["tomorrow", "Tomorrow"], ["week", "This week"], ["", "No date"]], "when");
+  const projBox = el("div", { class: "add-proj-more" });
+  const drawProj = () => {
+    const p = st.pid === "__me" ? null : ideas.find(x => x.id === st.pid);
+    if (!p) { projBox.replaceChildren(); return }
+    const sm = stageMap(p), ph = (sm.cur && sm.cur.ph) || getPhases(p)[0] || null;
+    const who = el("select", { id: "add-who", class: "add-sel" }, el("option", { value: "" }, "Nobody yet"), teamOf(p).map(u => el("option", { value: u }, u === me ? "Me" : name(u))));
+    who.value = teamOf(p).includes(me) ? me : "";
+    projBox.replaceChildren(
+      el("label", { class: "add-l", for: "add-who" }, "Who does it"), who,
+      el("span", { class: "add-l" }, "How big"),
+      chips(TASK_SIZES.map(z => [z.id, z.id, ADD_SIZE_TIME[z.id] || ptsText(z.pts)]), "size", "add-sizes"),
+      el("p", { class: "add-note" }, ph ? `Goes in ${ph.name}. The team can agree on the size after.` : "Goes in Not in a stage. The team can agree on the size after."));
+  };
+  proj.addEventListener("change", () => { st.pid = proj.value; st.size = ""; drawProj() });
+  drawProj();
+  const save = () => {
+    const v = text.value.trim();
+    if (!v) { text.focus(); toast("Type what needs doing"); return }
+    const now = new Date(), due = st.when === "today" ? todayStr() : st.when === "tomorrow" ? plusDays(1) : st.when === "week" ? plusDays(6 - (now.getDay() + 6) % 7) : null;
+    if (st.pid === "__me") write(() => setDoc(doc(db, "private", me, "tasks", uid()), { text: v, done: false, due, priority: "medium", order: Date.now() }), "Task added");
+    else {
+      const p = ideas.find(x => x.id === st.pid); if (!p) return;
+      const sm = stageMap(p), ph = (sm.cur && sm.cur.ph) || getPhases(p)[0] || null, who = $("#add-who");
+      const sz = st.size ? { size: st.size, sizeBy: me, sizeAt: Date.now() } : {};
+      write(() => upd(p.id, { ["tasks." + uid()]: { text: v, phase: ph ? ph.id : null, skill: null, owner: (who && who.value) || null, assignedBy: me, assignedAt: Date.now(), done: false, order: Date.now(), due, ...sz } }), "Task added to " + p.title);
+    }
+    closeAdd();
+  };
+  text.addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); save() } });
+  const taskForm = el("div", { class: "add-form" },
+    el("label", { class: "add-l", for: "add-text" }, "What needs doing?"), text,
+    el("label", { class: "add-l", for: "add-proj" }, "Where"), proj,
+    el("span", { class: "add-l" }, "When"), whenBox,
+    projBox,
+    el("button", { type: "button", class: "btn primary add-go", onclick: save }, "Add task"));
+
+  // money in: pick the project the money is for
+  const moneyForm2 = () => {
+    const list = addMoneyProjects();
+    return el("div", { class: "add-form" }, el("span", { class: "add-l" }, "Which project is the money for?"),
+      list.length ? el("div", { class: "add-plist" }, list.map(p => el("button", { type: "button", class: "add-pbtn", onclick: () => leave(() => {
+        const go = () => { projTab = "money"; moneyForm = { pid: p.id, kind: "pay" }; render() };
+        if (location.hash === "#project-" + p.id) go();
+        else { pendingTab = "money"; addEventListener("hashchange", () => setTimeout(go, 0), { once: true }); location.hash = "project-" + p.id }
+      }) }, el("b", {}, p.title), nIc("arrow"))))
+        : el("p", { class: "add-note" }, "Money is recorded on a project's Money tab by its planners. None of your projects has a deal set up yet."));
+  };
+
+  const body = el("div", { class: "add-body" });
+  const tiles = el("div", { class: "add-tiles", role: "group", "aria-label": "What to add" });
+  const drawBody = () => {
+    tiles.replaceChildren(
+      el("button", { type: "button", class: "add-tile", "aria-pressed": String(st.kind === "task"), onclick: () => { st.kind = "task"; drawBody(); text.focus() } }, nIc("check"), "Task"),
+      el("button", { type: "button", class: "add-tile", onclick: () => leave(() => { if (location.hash === "#chat-ideas") openPitch(true); else { addEventListener("hashchange", () => setTimeout(() => openPitch(true), 120), { once: true }); location.hash = "chat-ideas" } }) }, nIc("bulb"), "Idea"),
+      el("button", { type: "button", class: "add-tile", onclick: () => leave(() => { location.hash = "chat" }) }, nIc("chat"), "Message"),
+      el("button", { type: "button", class: "add-tile", "aria-pressed": String(st.kind === "money"), onclick: () => { st.kind = "money"; drawBody() } }, nIc("money"), "Money in"));
+    body.replaceChildren(st.kind === "money" ? moneyForm2() : taskForm);
+  };
+  drawBody();
+  const sheet = el("div", { id: "add-sheet", class: "add-wrap" },
+    el("button", { type: "button", class: "add-scrim", "aria-label": "Close", tabindex: "-1", onclick: () => closeAdd() }),
+    el("div", { class: "add-panel", role: "dialog", "aria-modal": "true", "aria-labelledby": "add-h" },
+      el("span", { class: "add-grab", "aria-hidden": "true" }),
+      el("div", { class: "add-head" }, el("h2", { id: "add-h" }, "Add"), el("button", { type: "button", class: "add-x", onclick: () => closeAdd() }, "Close")),
+      tiles, body));
+  document.body.append(sheet);
+  document.documentElement.classList.add("add-lock");
+  // computers: start typing straight away (phones wait for a tap, so the keyboard doesn't cover the sheet)
+  if (addWide()) setTimeout(() => { if (addOpen) text.focus() }, 60);
+  else setTimeout(() => { const t = sheet.querySelector(".add-tile"); if (t && addOpen) t.focus({ preventScroll: true }) }, 60);
+}
+addEventListener("hashchange", () => { if (addOpen) closeAdd(true); addFabTick() });
+addEventListener("resize", () => addFabTick());
+// While the sheet is open it gets the keys first: Escape closes it (and nothing under it), Tab stays inside it.
+document.addEventListener("keydown", e => {
+  if (!addOpen) return;
+  if (e.key === "Escape") { e.preventDefault(); e.stopImmediatePropagation(); closeAdd(); return }
+  if (e.key === "Tab") {
+    const f = [...document.querySelectorAll("#add-sheet .add-panel :is(button,input,select,textarea):not([disabled])")].filter(x => x.offsetParent !== null);
+    if (!f.length) return;
+    if (e.shiftKey && document.activeElement === f[0]) { e.preventDefault(); f[f.length - 1].focus() }
+    else if (!e.shiftKey && document.activeElement === f[f.length - 1]) { e.preventDefault(); f[0].focus() }
+  }
+}, true);
+document.addEventListener("keydown", e => {
+  if (addOpen) return;
+  // N: add something. /: search. Not while typing, and not with Ctrl, ⌘ or Alt.
+  if (e.metaKey || e.ctrlKey || e.altKey || e.repeat || e.defaultPrevented) return;
+  const t = e.target, typing = t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName));
+  if (typing || !me || partnerMode || clientMode || $("#app").hidden || document.querySelector("#lightbox:not([hidden]), dialog[open]")) return;
+  if (e.key === "n" || e.key === "N") { e.preventDefault(); openAdd() }
+  else if (e.key === "/" && !searchOpen) { e.preventDefault(); searchOpen = true; alertsOpen = false; asstOpen = false; render() }
+});
+// the search bar on computers shows the right key for this computer
+{ const k = document.querySelector("#search-btn .sb-k"); if (k && /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent)) k.textContent = "⌘ K" }
