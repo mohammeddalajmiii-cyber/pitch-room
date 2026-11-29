@@ -451,6 +451,7 @@ function renderProjectPage(p) {
   const asked = !!(p.joinReqs || {})[me], invited = (p.invites || {})[me];
 
   box.append(el("div", { class: "pp-top" }, back, el("span", { class: "spacer" }),
+    planner && p.status === "approved" && !isPaused(p) && inTeam(p) ? el("button", { class: "btn small primary pp-addtask", onclick: () => openAdd() }, nIc("plus"), "Add task") : null,
     p.status === "approved" ? el("button", { class: "pp-ic", title: "Project chat", "aria-label": "Project chat", onclick: () => { location.hash = "pc-" + p.id } }, nIc("chat")) : null,
     planner || joined ? el("button", { class: "pp-ic", title: settingsOpen ? "Close settings" : "Project settings", "aria-label": settingsOpen ? "Close settings" : "Project settings", "aria-expanded": String(settingsOpen), onclick: () => { showSettings = settingsOpen ? null : p.id; render() } }, nIc(settingsOpen ? "x" : "more")) : null));
   const client = clientOf(p);
@@ -1104,15 +1105,16 @@ function renderProjects(all) {
   if (location.hash === "#projects-done") projShow = "done";
   const done = ideas.filter(i => i.status === "completed").sort((a, b) => (b.completedAt || 0) - (a.completedAt || 0));
   const live = all.filter(p => !isPaused(p)), held = all.filter(isPaused);
-  const nm = needsMe(), n = nm.checks + nm.due;
+  // wide screens: open the top project straight away, with the list on the left (as in the approved sample)
+  if (projShow === "active" && location.hash === "#projects" && matchMedia("(min-width:1280px)").matches) {
+    const first = live.map(p => ({ p, h: projHealth(p) })).sort((a, b) => prioRank(a.p) - prioRank(b.p) || HEALTH_ORDER[a.h.id] - HEALTH_ORDER[b.h.id] || (b.p.approvedAt || 0) - (a.p.approvedAt || 0))[0];
+    if (first) { location.replace("#project-" + first.p.id); return }
+  }
   const segBtn = (id, label) => el("button", { "aria-pressed": String(projShow === id), onclick: () => { projShow = id; if (location.hash === "#projects-done" && id !== "done") location.hash = "projects"; else render() } }, label);
-  box.append(el("div", { class: "pl-head" },
-    el("div", { class: "pl-acts" },
-      el("button", { class: "btn primary", onclick: () => { location.hash = "new-project" } }, nIc("plus"), "New client project"),
-      el("button", { class: "btn", onclick: () => { location.hash = "chat-ideas" } }, nIc("bulb"), "Pitch an idea")),
-    n ? el("button", { class: "needs", onclick: () => { location.hash = "me" } }, nIc("clock"),
-      el("span", {}, el("b", {}, "Needs you today"), el("span", { class: "nd" }, [nm.checks ? `${nm.checks} check${nm.checks > 1 ? "s" : ""} waiting` : "", nm.due ? `${nm.due} task${nm.due > 1 ? "s" : ""} due` : ""].filter(Boolean).join(" · "))), nIc("arrow")) : null,
-    el("div", { class: "seg seg-wide", role: "group", "aria-label": "Show" }, segBtn("active", `Building ${live.length}`), segBtn("hold", `On hold ${held.length}`), segBtn("done", `Done ${done.length}`))));
+  box.append(el("div", { class: "pj-head" },
+    el("h1", {}, "Projects"), el("span", { class: "spacer" }),
+    el("button", { class: "btn small primary", onclick: () => { location.hash = "new-project" } }, nIc("plus"), "Client project")),
+    el("div", { class: "seg seg-sm pj-seg", role: "group", "aria-label": "Show" }, segBtn("active", `Building ${live.length}`), segBtn("hold", `On hold ${held.length}`), segBtn("done", `Done ${done.length}`)));
   if (projShow === "done") { renderCompleted(box, done); catEls.projects.replaceChildren(); return }
   if (projShow === "hold") {
     catEls.projects.replaceChildren();
@@ -1304,7 +1306,20 @@ function whoseLine(p, small) {
     pls.length ? el("span", {}, el("span", { class: "stack" }, pls.slice(0, 4).map(av)), "Planned by ", el("b", {}, names(pls))) : null);
 }
 // A project on the list: what kind it is, how it's doing, which stage it's on, and your next task in it
+// A project on the list, as in the approved sample: its name, how it's doing, how far along, and where it is.
 function projCard(p) {
+  const st = stageMap(p), h = projHealth(p, st), n = st.list.length, ts = tasksOf(p);
+  const dn = ts.filter(t => t.done).length, pct = ts.length ? Math.round(dn / ts.length * 100) : 0;
+  const mine = p.status === "approved" ? ts.filter(t => !t.done && isAssignee(t, me)).length : 0, bad = h.id === "stuck" || h.id === "attn";
+  const line = isPaused(p) ? `On hold since ${fmtDay(p.paused.at)}` : p.status === "completed" ? "Completed" : !n ? (canPlan(p) ? "No plan yet · open it to make one" : "No plan yet")
+    : st.cur ? `Stage ${st.cur.i + 1} of ${n} · ${st.cur.ph.name}` : "All stages done";
+  return el("button", { class: "pj-card", onclick: () => { location.hash = "project-" + p.id } },
+    el("span", { class: "pj-t" }, el("b", {}, p.title), el("span", { class: "pj-h" + (bad ? " bad" : "") }, h.label)),
+    el("span", { class: "pj-bar", "aria-hidden": "true" }, el("i", { style: `width:${pct}%` })),
+    el("span", { class: "pj-l" }, [line, mine ? `${mine} for you` : ""].filter(Boolean).join(" · ")),
+    bad && h.why ? el("span", { class: "pj-why" }, h.why) : null);
+}
+function projCardClassic(p) {
   const st = stageMap(p), h = projHealth(p, st), team = teamOf(p), cur = st.cur, n = st.list.length;
   const mine = p.status === "approved" && !isPaused(p) && inTeam(p) ? nextFor(p) : null;
   const foot = isPaused(p) ? el("span", { class: "txt" }, `On hold since ${fmtDay(p.paused.at)}`)
@@ -1324,15 +1339,21 @@ function projCard(p) {
 function renderProjSide(curId) {
   const box = $("#proj-side"); if (!box) return;
   if (!matchMedia("(min-width:1280px)").matches) { if (box.firstChild) box.replaceChildren(); return }
-  const live = ideas.filter(p => p.status === "approved" && !isPaused(p));
+  const approved = ideas.filter(p => p.status === "approved"), live = approved.filter(p => !isPaused(p)), held = approved.filter(isPaused);
+  const done = ideas.filter(p => p.status === "completed");
+  const list = (projShow === "hold" ? held : projShow === "done" ? done : live).slice();
   const curP = ideas.find(p => p.id === curId);
-  if (curP && !live.includes(curP)) live.push(curP);   // an on-hold or finished project you opened still shows
-  const sorted = live.map(p => ({ p, h: projHealth(p) })).sort((a, b) => (a.p.id === curId ? -1 : 0) - (b.p.id === curId ? -1 : 0) || prioRank(a.p) - prioRank(b.p) || HEALTH_ORDER[a.h.id] - HEALTH_ORDER[b.h.id] || (b.p.approvedAt || 0) - (a.p.approvedAt || 0));
-  box.replaceChildren(el("div", { class: "ps-head" },el("span", { class: "kick" }), el("b", {}, "Projects"), el("a", { href: "#projects" }, "All")),
+  if (curP && !list.includes(curP)) list.unshift(curP);   // the project you opened always shows
+  const sorted = list.map(p => ({ p, h: projHealth(p) })).sort((a, b) => prioRank(a.p) - prioRank(b.p) || HEALTH_ORDER[a.h.id] - HEALTH_ORDER[b.h.id] || (b.p.approvedAt || 0) - (a.p.approvedAt || 0));
+  const seg = (id, label) => el("button", { "aria-pressed": String(projShow === id), onclick: () => { projShow = id; render() } }, label);
+  box.replaceChildren(el("div", { class: "ps-head" }, el("span", { class: "kick" }), el("b", {}, "Projects"),
+      el("button", { class: "btn small", title: "Pitch an idea", onclick: () => { location.hash = "chat-ideas" } }, nIc("bulb")),
+      el("button", { class: "btn small primary", title: "New client project", onclick: () => { location.hash = "new-project" } }, nIc("plus"), "Client")),
+    el("div", { class: "seg seg-sm ps-seg", role: "group", "aria-label": "Show" }, seg("active", `Building ${live.length}`), seg("hold", `On hold ${held.length}`), seg("done", `Done ${done.length}`)),
     sorted.map(({ p, h }) => {
       const st = stageMap(p), ts = tasksOf(p), dn = ts.filter(t => t.done).length, pct = ts.length ? Math.round(dn / ts.length * 100) : 0;
       const mine = ts.filter(t => !t.done && isAssignee(t, me)).length, n = st.list.length;
-      const line = [!n ? "No plan yet" : st.cur ? `Stage ${st.cur.i + 1} of ${n} · ${st.cur.ph.name}` : "All stages done", mine ? `${mine} yours` : ""].filter(Boolean).join(" · ");
+      const line = [isPaused(p) ? "On hold" : p.status === "completed" ? "Completed" : !n ? "No plan yet" : st.cur ? `Stage ${st.cur.i + 1} of ${n} · ${st.cur.ph.name}` : "All stages done", mine && p.status === "approved" ? `${mine} for you` : ""].filter(Boolean).join(" · ");
       return el("button", { class: "pp-item", "aria-current": p.id === curId ? "page" : "false", onclick: () => { if (p.id !== curId) location.hash = "project-" + p.id } },
         el("span", { class: "pp-t" }, el("b", {}, p.title), el("span", { class: "pp-h" + (h.id === "stuck" || h.id === "attn" ? " bad" : "") }, h.label)),
         el("span", { class: "pp-bar", "aria-hidden": "true" }, el("i", { style: `width:${pct}%` })),
@@ -4328,7 +4349,111 @@ function meSetupLine() {
     el("button", { class: "btn small", onclick: next[2] }, "Go"),
     el("button", { class: "me2-x", "aria-label": "Hide setup", title: "Hide", onclick: () => write(() => setDoc(doc(db, "users", me), { welcomeHidden: true }, { merge: true })) }, meIc(ME_IC.x)));
 }
+/* ----- Me: the approved sample. Hello, the 3 things that need you today, your projects, your notepad. ----- */
+// Everything else (the rest of today, coming up, waiting) sits behind "All my tasks", one tap away.
+let meAll = false;
 function renderMe() {
+  const box = $("#me"); box.replaceChildren();
+  const prof = people[me] || {}, fullName = realName(me) || (myProfile && myProfile.name) || "";
+  const today = todayStr();
+  const t0 = new Date(); t0.setHours(0, 0, 0, 0); const dayStart = t0.getTime();
+  const all = myTasks().filter(x => !x.closed);
+  const checks = all.filter(x => x.check), work = all.filter(x => !x.check);
+  const waiting = x => !x.personal && (isBlocked(x.p, x.t) || inCheck(x.t));
+  const openW = work.filter(x => !x.t.done && !waiting(x)), waitList = work.filter(x => !x.t.done && waiting(x));
+  const dueToday = x => (x.t.due && x.t.due <= today) || x.t.status === "doing";
+  const order = (a, b) => taskPrioRank(a.t) - taskPrioRank(b.t) || prioRank(a.p) - prioRank(b.p) || ((a.t.due || "9999") < (b.t.due || "9999") ? -1 : (a.t.due || "9999") > (b.t.due || "9999") ? 1 : 0) || (a.t.order || 0) - (b.t.order || 0);
+  const todayOpen = openW.filter(dueToday).sort(order);
+  const doneToday = work.filter(x => x.t.done && (x.t.doneAt || 0) >= dayStart).length;
+  if (isHomeScreenApp() && !prof.installed && live) setDoc(doc(db, "users", me), { installed: true }, { merge: true }).catch(() => {});
+
+  const colA = el("div", { class: "mx-col" }), colB = el("div", { class: "mx-col" });
+
+  // hello
+  const need = todayOpen.length + checks.length;
+  const sub = need ? `${need} ${need === 1 ? "thing needs" : "things need"} you today` : doneToday ? "All done for today. Nice work." : "Nothing needs you today.";
+  colA.append(el("header", { class: "mx-hello" }, el("h1", {}, `${greeting()}${fullName ? ", " + fullName.split(" ")[0] : ""}`), el("p", {}, sub)));
+  if (privErr) colA.append(el("div", { class: "notice" }, privErr === "rules"
+    ? "Your personal tasks and notes can't load yet. The admin needs to publish the latest database rules in Firebase. This page will try again by itself."
+    : "Your personal tasks and notes can't load right now. Check your connection. Trying again…"));
+
+  // needs you today: 3 cards. Your most important tasks first; a check waiting for you gets one of the 3 places.
+  const pool = todayOpen.length ? todayOpen : openW.slice().sort(order);
+  const nTasks = checks.length ? Math.min(2, pool.length) : 3;
+  const top = [...pool.slice(0, nTasks).map(x => ({ x })), ...checks.slice(0, 3 - Math.min(nTasks, pool.length)).map(x => ({ x, check: true }))].slice(0, 3);
+  const kicker = (t, extra) => el("div", { class: "mx-k" }, el("span", {}, t), extra || null);
+  colA.append(kicker(todayOpen.length || checks.length ? "Needs you today" : "Up next"));
+  if (!top.length) colA.append(el("div", { class: "mx-card mx-empty" }, el("b", {}, "All clear"), el("span", {}, "Nothing is waiting on you. Tap + to add something.")));
+  for (const { x, check } of top) {
+    const t = x.t, sz = !x.personal && t.size ? sizeOf(t.size) : null, hi = t.priority === "high" || t.priority === "urgent";
+    const due = t.due ? (t.due < today ? "was due " + fmtDate(t.due) : t.due === today ? "due today" : "due " + fmtDate(t.due)) : t.status === "doing" ? "in progress" : "";
+    if (check) {
+      const by = (t.review && t.review.by) || t.doneBy || t.owner;
+      colA.append(el("div", { class: "mx-card mx-task" },
+        el("span", { class: "mx-av", "aria-hidden": "true" }, (realName(by) || "?").slice(0, 1).toUpperCase()),
+        el("button", { class: "mx-tt", onclick: () => { location.hash = taskLink(x.p, t) } }, el("b", {}, `Check ${by ? firstName(by) + "’s" : "a"} task: ${t.text}`), el("span", {}, `${x.p.title} · waiting for you`)),
+        el("button", { class: "btn small primary", onclick: () => { location.hash = taskLink(x.p, t) } }, "Check")));
+      continue;
+    }
+    const finish = () => { if (x.personal) write(() => setDoc(doc(db, "private", me, "tasks", t.id), { done: true, doneAt: Date.now() }, { merge: true }), "Done"); else toggleDone(x.p, t, true, null) };
+    const meta = [x.personal ? "Just for you" : x.p.title, sz ? `${sz.id} · ${ptsText(sz.pts)}` : "", due].filter(Boolean).join(" · ");
+    colA.append(el("div", { class: "mx-card mx-task" },
+      el("button", { class: "mx-tick", "aria-label": `Mark “${t.text}” as done`, title: "Mark as done", onclick: e => { e.currentTarget.classList.add("on"); e.currentTarget.disabled = true; setTimeout(finish, 180) } }, meIc(ME_IC.tick)),
+      x.personal ? el("span", { class: "mx-tt" }, el("b", {}, t.text), el("span", {}, meta))
+        : el("button", { class: "mx-tt", onclick: () => { location.hash = taskLink(x.p, t) } }, el("b", {}, t.text), el("span", {}, meta)),
+      hi ? el("span", { class: "mx-hi" }, "High") : null));
+  }
+  if (top.some(y => !y.check)) colA.append(el("p", { class: "mx-hint" }, "Tap the circle when it's done. If it needs a check, your planner gets it."));
+
+  // everything else, one tap away
+  const shownIds = new Set(top.map(y => y.x.t.id));
+  const rest = [...checks.filter(x => !shownIds.has(x.t.id)), ...openW.filter(x => !shownIds.has(x.t.id)).sort(order), ...waitList];
+  if (rest.length || meAll) {
+    colA.append(el("button", { class: "mx-more", "aria-expanded": String(meAll), onclick: () => { meAll = !meAll; render() } },
+      el("span", {}, meAll ? "Hide my other tasks" : `All my tasks (${rest.length} more)`), meIc(meAll ? ME_IC.down : ME_IC.chev)));
+    if (meAll) {
+      const list = el("div", { class: "mx-card mx-list" });
+      const group = (label, xs) => { if (!xs.length) return; list.append(el("div", { class: "mx-lh" }, label, el("span", {}, xs.length))); xs.forEach(x => list.append(myTaskRow(x))) };
+      group("To check", checks.filter(x => !shownIds.has(x.t.id)));
+      group("Today", todayOpen.filter(x => !shownIds.has(x.t.id)));
+      group("Coming up", openW.filter(x => !dueToday(x) && !shownIds.has(x.t.id)).sort(order));
+      group("Waiting on someone else", waitList);
+      colA.append(list);
+    }
+  }
+
+  // your projects
+  const mine = ideas.filter(p => p.status === "approved" && projTeam(p).includes(me)).sort((a, b) => (isPaused(a) ? 1 : 0) - (isPaused(b) ? 1 : 0) || (isActive(b) ? 1 : 0) - (isActive(a) ? 1 : 0) || prioRank(a) - prioRank(b));
+  if (mine.length) {
+    colB.append(kicker("Your projects", el("a", { href: "#projects" }, "All")));
+    colB.append(el("div", { class: "mx-projs" }, mine.slice(0, 6).map(p => {
+      const ts = tasksOf(p), dn = ts.filter(t => t.done).length, pct = ts.length ? Math.round(dn / ts.length * 100) : 0, st = stageMap(p), n = st.list.length;
+      const myLeft = ts.filter(t => !t.done && isAssignee(t, me)).length;
+      return el("button", { class: "mx-card mx-proj", onclick: () => { location.hash = "project-" + p.id } },
+        el("b", {}, p.title),
+        el("span", { class: "mx-bar", "aria-hidden": "true" }, el("i", { style: `width:${pct}%` })),
+        el("span", { class: "mx-pl" }, isPaused(p) ? "On hold" : !n ? "No plan yet" : st.cur ? `Stage ${st.cur.i + 1} of ${n} · ${st.cur.ph.name}` : "All stages done"),
+        myLeft ? el("span", { class: "mx-pl" }, `${myLeft} ${myLeft === 1 ? "task" : "tasks"} for you`) : null);
+    })));
+  }
+
+  // notepad
+  colB.append(kicker("Notepad", el("span", { class: "mx-only" }, meIc(ME_IC.lock), "Only you")));
+  const np = el("div", { class: "mx-card mx-notes" });
+  if (meNotesAll) { const b = el("div"); renderNotes(b); np.append(b, el("button", { class: "linkbtn", onclick: () => { meNotesAll = false; render() } }, "Show less")) }
+  else {
+    const n = myNotes[0];
+    if (n) np.append(el("textarea", { class: "pnote me2-pad", id: "pn-" + n.id, rows: "3", placeholder: "Jot something down…", "aria-label": "Your latest note", value: n.text || "", oninput: e => savePrivateNote(n.id, e.target.value) }), el("span", { class: "label", id: "pns-" + n.id }));
+    else np.append(el("button", { class: "me2-pad me2-padbtn", onclick: newPrivateNote }, "Jot something down…"));
+    np.append(el("div", { class: "row", style: "gap:10px" }, myNotes.length > 1 ? el("button", { class: "linkbtn", onclick: () => { meNotesAll = true; render() } }, `All notes (${myNotes.length})`) : null, el("span", { class: "spacer" }), n ? el("button", { class: "linkbtn", onclick: newPrivateNote }, "New note") : null));
+  }
+  colB.append(np);
+  { const s = meSetupLine(); if (s) colB.append(s) }
+
+  box.append(el("div", { class: "mx" }, colA, colB));
+}
+
+function renderMeClassic() {
   const box = $("#me"); box.replaceChildren();
   const prof = people[me] || {}, fullName = realName(me) || (myProfile && myProfile.name) || "";
   const today = todayStr(); if (!meDay) meDay = today;
@@ -4471,7 +4596,7 @@ function renderMe() {
 
 // Look: "dark" (galaxy), "light", or "system" (match the phone or computer). Saved on this device and on your account.
 const THEMES = [["dark", "Dark"], ["pine", "Pine teal"], ["light", "Light"], ["system", "Match my device"]];
-function getTheme() { try { return localStorage.getItem("theme") || "dark" } catch { return "dark" } }
+function getTheme() { try { return localStorage.getItem("theme") || "light" } catch { return "light" } }
 function getMeteors() { try { return localStorage.getItem("meteors") !== "off" } catch { return true } }
 function applyLook(theme, meteors) {
   try { localStorage.setItem("theme", theme); localStorage.setItem("meteors", meteors ? "on" : "off") } catch { }

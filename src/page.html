@@ -31,7 +31,7 @@
       var q = new URLSearchParams(location.search).get("look");
       if (/^(dark|light|pine|system)$/.test(q || "")) { localStorage.setItem("theme", q); sessionStorage.setItem("lookFromLink", "1"); history.replaceState(null, "", location.pathname + location.hash) }
     } catch (e) {}
-    var t = "dark"; try { t = localStorage.getItem("theme") || "dark" } catch (e) {}
+    var t = "light"; try { t = localStorage.getItem("theme") || "light" } catch (e) {}   // light (Mist) is the Ardent look; dark is a choice in Settings
     if (t === "system") t = matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark";
     document.documentElement.setAttribute("data-theme", t);
     var m = document.querySelector('meta[name="theme-color"]'); if (m) m.content = t === "light" ? "#E6E9ED" : t === "pine" ? "#0E4A44" : "#2A2D31";
@@ -1391,6 +1391,43 @@ html.ag-lock,html.ag-lock body{overflow:hidden;overscroll-behavior:none}
 .me2-add{display:inline-flex;align-items:center;gap:6px}.me2-add .me2-ic{width:14px;height:14px}
 .me2-list .padd{padding:0 8px 10px}
 .me2-empty{margin:4px 8px 10px;color:var(--muted);font-size:14px}
+/* ===== Me, as in the approved sample: hello, 3 things that need you, your projects, notepad ===== */
+.mx{display:grid;gap:18px;align-items:start}
+@media (min-width:1000px){.mx{grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:28px}}
+.mx-col{display:flex;flex-direction:column;gap:10px;min-width:0}
+.mx-hello h1{margin:6px 0 0;font:800 clamp(28px,7.5vw,34px)/1.05 var(--display);letter-spacing:-.02em}
+.mx-hello p{margin:8px 0 4px;font-size:15px;color:var(--muted)}
+.mx-k{display:flex;align-items:center;gap:8px;margin-top:12px;font:700 11.5px/1 var(--body);letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.mx-k::before{content:"";width:16px;height:3px;border-radius:2px;background:var(--fill);flex:none}
+.mx-k>span:first-child{flex:1}
+.mx-k a{letter-spacing:0;text-transform:none;font-size:14px;font-weight:600;color:var(--accent);text-decoration:none}
+.mx-card{background:var(--surface);border:1px solid var(--line);border-radius:18px;box-sizing:border-box}
+.mx-task{display:flex;align-items:center;gap:12px;padding:12px 14px 12px 12px}
+.mx-tick{flex:none;width:44px;height:44px;border-radius:50%;border:2px solid color-mix(in srgb,var(--muted) 50%,transparent);background:none;color:transparent;display:grid;place-items:center;padding:0;cursor:pointer;transition:background 140ms,border-color 140ms,color 140ms}
+.mx-tick .me2-ic{width:20px;height:20px;stroke-width:3}
+.mx-tick:hover,.mx-tick:focus-visible{border-color:var(--fill);color:color-mix(in srgb,var(--fill) 55%,transparent)}
+.mx-tick.on{background:var(--fill);border-color:var(--fill);color:var(--on-accent)}
+.mx-tt{flex:1;min-width:0;display:grid;gap:3px;text-align:left;border:0;background:none;padding:0;color:inherit;font:inherit;cursor:pointer}
+span.mx-tt{cursor:default}
+.mx-tt b{font-size:15px;font-weight:600;line-height:1.3;overflow-wrap:anywhere}
+.mx-tt span{font-size:12.5px;color:var(--muted);line-height:1.35}
+.mx-hi{flex:none;font-size:11px;font-weight:700;padding:6px 8px;border-radius:999px;background:var(--ph-gr);color:var(--ph-on)}
+.mx-av{flex:none;width:44px;height:44px;border-radius:50%;background:var(--accent-soft);color:var(--accent);font-weight:700;display:grid;place-items:center}
+.mx-hint{margin:2px 0 0;text-align:center;font-size:12.5px;color:var(--muted)}
+.mx-empty{padding:20px;display:grid;gap:4px;text-align:center}.mx-empty b{font:800 18px/1.2 var(--display)}.mx-empty span{color:var(--muted);font-size:14px}
+.mx-more{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:48px;padding:0 16px;border:1px solid var(--line);border-radius:14px;background:none;color:var(--ink);font:600 14.5px var(--body);cursor:pointer;margin-top:4px;text-align:left}
+.mx-list{padding:6px 8px 4px}
+.mx-lh{display:flex;gap:8px;align-items:center;padding:12px 8px 4px;font-size:11.5px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.mx-projs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.mx-proj{text-align:left;padding:14px;display:flex;flex-direction:column;gap:8px;color:var(--ink);font:inherit;cursor:pointer;min-width:0}
+.mx-proj b{font-size:14.5px;line-height:1.3;overflow-wrap:anywhere}
+.mx-bar{display:block;height:6px;border-radius:3px;background:var(--accent-soft);overflow:hidden}.mx-bar i{display:block;height:100%;background:var(--fill);border-radius:3px}
+.mx-pl{font-size:12px;color:var(--muted);line-height:1.35}
+.mx-only{display:inline-flex;align-items:center;gap:5px;letter-spacing:0;text-transform:none;font-size:12.5px;font-weight:600}.mx-only .me2-ic{width:13px;height:13px}
+.mx-notes{padding:12px}
+.mx button{-webkit-tap-highlight-color:transparent}
+.mx-task button:active,.mx-proj:active,.mx-more:active{transform:scale(.98)}
+@media (prefers-reduced-motion:reduce){.mx-tick{transition:none}}
 /* Needs you today: the top 3, each with a big circle to tick it off */
 .me2-top{padding:14px 12px 10px}
 .me2-top>.me2-h{padding:0 4px 4px}
@@ -1883,6 +1920,27 @@ html.add-lock body{overflow:hidden}
   #app>.topbar #search-btn .sb-k{display:inline-block;font:600 11.5px/1 var(--body);padding:4px 6px;border-radius:6px;border:1px solid var(--line);color:var(--muted)}
   #app>.topbar #search-btn:hover{border-color:var(--fill)}
 }
+/* Projects list, as in the approved sample */
+.pj-head{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin:2px 0 12px}
+.pj-head h1{margin:0;font:800 clamp(26px,6.5vw,32px)/1.1 var(--display);letter-spacing:-.02em}
+.pj-head .btn{display:inline-flex;align-items:center;gap:6px}
+.pj-seg{margin:0 0 4px;width:100%}
+.pj-seg button{flex:1}
+.pl-list:has(.pj-card){display:grid;grid-template-columns:minmax(0,1fr);gap:10px}
+@media (min-width:760px){.pl-list:has(.pj-card){grid-template-columns:repeat(2,minmax(0,1fr))}}
+.pj-card{display:grid;gap:8px;text-align:left;width:100%;box-sizing:border-box;padding:14px 16px;border-radius:18px;border:1px solid var(--line);background:var(--surface);color:var(--ink);font:inherit;cursor:pointer;transition:border-color 140ms,transform 140ms;-webkit-tap-highlight-color:transparent}
+.pj-card:hover{border-color:color-mix(in srgb,var(--fill) 50%,var(--line))}
+.pj-card:active{transform:scale(.98)}
+.pj-t{display:flex;align-items:baseline;gap:10px}.pj-t b{flex:1;min-width:0;font-size:15.5px;line-height:1.3;overflow-wrap:anywhere}
+.pj-h{font-size:12px;font-weight:700;color:var(--accent);white-space:nowrap}
+.pj-h.bad{color:var(--ph-on);background:var(--ph-gr);padding:3px 8px;border-radius:999px}
+.pj-bar{display:block;height:6px;border-radius:3px;background:var(--accent-soft);overflow:hidden}.pj-bar i{display:block;height:100%;background:var(--fill);border-radius:3px}
+.pj-l{font-size:13px;color:var(--muted);line-height:1.35}
+.pj-why{font-size:12.5px;font-weight:600;color:var(--ink);line-height:1.35}
+.pp-addtask{display:inline-flex;align-items:center;gap:6px;margin-right:4px}
+.ps-head .btn{display:inline-flex;align-items:center;gap:4px;min-height:32px;padding:4px 10px}
+.ps-seg{margin:0 0 4px}.ps-seg button{flex:1;padding:5px 6px;font-size:12px}
+@media (min-width:1280px){.pp-split .pp-back{visibility:hidden}}
 /* wide computers: the project list stays on the left while a project is open */
 .pp-side{display:none}
 @media (min-width:1280px){
@@ -1899,9 +1957,9 @@ html.add-lock body{overflow:hidden}
 .pp-item:hover{border-color:color-mix(in srgb,var(--fill) 50%,var(--line))}
 .pp-item[aria-current="page"]{border:1.5px solid var(--fill);background:color-mix(in srgb,var(--accent-soft) 35%,var(--surface));cursor:default}
 .pp-t{display:flex;align-items:baseline;gap:8px}.pp-t b{flex:1;min-width:0;font-size:14.5px;line-height:1.3;overflow-wrap:anywhere}
-.pp-h{font-size:11.5px;font-weight:700;color:var(--fill);white-space:nowrap}
+.pp-h{font-size:11.5px;font-weight:700;color:var(--accent);white-space:nowrap}
 .pp-h.bad{color:var(--ph-on);background:var(--ph-gr);padding:3px 7px;border-radius:999px}
-.pp-bar{display:block;height:5px;border-radius:3px;background:var(--field);overflow:hidden}.pp-bar i{display:block;height:100%;background:var(--fill);border-radius:3px}
+.pp-bar{display:block;height:5px;border-radius:3px;background:var(--accent-soft);overflow:hidden}.pp-bar i{display:block;height:100%;background:var(--fill);border-radius:3px}
 .pp-l{font-size:12.5px;color:var(--muted);line-height:1.35}
 /* ===== Partners page (team) and the partner home: one sales board, one panel per lead ===== */
 :root{--ph-gr:#E9ECEF;--ph-on:#11181F;--ph-call:#8A939C;--ph-hot:#9CC9CB}
