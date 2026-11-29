@@ -13,11 +13,19 @@ page = (root / "src/page.html").read_text()
 config = (root / "firebase-config.js").read_text().replace("export const", "const")
 rules = (root / "firestore.rules").read_text().strip()
 assert "`" not in rules and "${" not in rules, "firestore.rules can't contain ` or ${"
-app = (root / "src/money-engine.js").read_text() + "\n" + (root / "src/quiz.js").read_text() + "\n" + (root / "src/partners.js").read_text().replace("/*RULES*/", rules) + "\n" + (root / "src/clients.js").read_text() + "\n" + (root / "src/push.js").read_text() + "\n" + (root / "src/claude.js").read_text() + "\n" + (root / "src/agent.js").read_text() + "\n" + (root / "src/app.js").read_text()
+app = (root / "src/money-engine.js").read_text() + "\n" + (root / "src/quiz.js").read_text() + "\n" + (root / "src/partners.js").read_text().replace("/*RULES*/", rules) + "\n" + (root / "src/clients.js").read_text() + "\n" + (root / "src/push.js").read_text() + "\n" + (root / "src/claude.js").read_text() + "\n" + (root / "src/agent.js").read_text() + "\n" + (root / "src/company.js").read_text() + "\n" + (root / "src/app.js").read_text()
 build_id = time.strftime("%Y%m%d%H%M%S")
 name = f"assets/app-{build_id}.js"
 assets = root / "assets"; assets.mkdir(exist_ok=True)
-(root / name).write_text(config + "\n" + f'const BUILD_ID = "{build_id}";\n' + app)
+# The quotation and invoice maker (its drawing code, the brand fonts and the background map) is a file of its own,
+# loaded only when someone opens a quotation or invoice. Its name follows its content, so phones keep it until it changes.
+import hashlib
+kit = "window.ARDENT_ASSETS = " + (root / "src/docs-assets.json").read_text().strip() + ";\n" + (root / "src/docs-kit.js").read_text()
+kit_name = "assets/docs-kit-" + hashlib.sha256(kit.encode()).hexdigest()[:10] + ".js"
+for old in assets.glob("docs-kit-*.js"):
+    if "assets/" + old.name != kit_name: old.unlink()
+(root / kit_name).write_text(kit)
+(root / name).write_text(config + "\n" + f'const BUILD_ID = "{build_id}";\nconst DOCS_KIT = "{kit_name}";\n' + app)
 # Shrink the code (smaller download, quicker start on phones) when esbuild is on this computer.
 # Without it the site still builds and works, just a little bigger.
 import shutil

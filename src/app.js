@@ -80,7 +80,7 @@ const pctOf = (d, t) => t ? Math.round(d / t * 100) : 0;
 
 /* ---------- routing ---------- */
 
-const VIEWS = ["me", "ideas", "projects", "chat", "partners", "skills", "settings", "money", "project", "agent"];
+const VIEWS = ["me", "ideas", "projects", "chat", "partners", "skills", "settings", "money", "project", "agent", "company"];
 function route(hash) {
   const h = (hash == null ? location.hash : hash).replace(/^#/, "");
   // the agent: #agent (all chats), #agent-p-<chat> (a private chat), #agent-s-<project>-<chat> (a project team's chat)
@@ -89,6 +89,8 @@ function route(hash) {
   // Money and its parts each have their own address, so the phone's back button works: #money, #money-month, #money-rules…
   if (h === "money") return { view: "money", tab: "overview" };
   if (h.startsWith("money-")) return { view: "money", tab: h.slice(6) };
+  // Company: #company, #company-prices, #company-new-quote, #company-doc-<id>…
+  if (h.startsWith("company-")) { const [part, ...rest] = h.slice(8).split("-"); return { view: "company", part, id: rest.join("-") } }
   // a part of a project (its plan, money, team…) on its own page: #part-money-<project>
   if (h.startsWith("part-")) { const [part, ...rest] = h.slice(5).split("-"); return { view: "project", id: rest.join("-"), part } }
   if (h.startsWith("settings-")) return { view: "settings", sub: h.slice(9) };
@@ -230,6 +232,8 @@ async function onAuth(u) {
   unsubs.push(onSnapshot(collection(db, "users"), s => { people = {}; s.docs.forEach(d => people[d.id] = d.data()); syncLookFromAccount(); crewSoon(); renderSoon() }, () => {}));
   unsubs.push(onSnapshot(doc(db, "meta", "money"), s => { moneyRules = s.exists() ? s.data() : null; ensureMoneyRules(); renderSoon(QUIET) }, () => {}));
   unsubs.push(onSnapshot(doc(db, "meta", "fund"), s => { fundDoc = s.exists() ? s.data() : null; renderSoon(QUIET) }, () => {}));
+  unsubs.push(onSnapshot(doc(db, "meta", "company"), s => { coDetails = s.exists() ? s.data() : {}; renderSoon(QUIET) }, () => {}));
+  unsubs.push(onSnapshot(doc(db, "meta", "cdocs"), s => { coDocs = s.exists() ? (s.data().items || {}) : {}; coLoaded = true; renderSoon(QUIET) }, () => { coLoaded = true; renderSoon(QUIET) }));
   unsubs.push(onSnapshot(doc(db, "meta", "nicks"), s => { nicks = s.exists() ? Object.fromEntries(Object.entries(s.data()).filter(([, v]) => typeof v === "string" && v)) : {}; crewSoon(); renderSoon() }, () => {}));
   unsubs.push(onSnapshot(doc(db, "meta", "news"), s => { newsDoc = s.exists() ? s.data() : null; renderSoon(QUIET) }, () => {}));
   unsubs.push(onSnapshot(doc(db, "meta", "weekly"), s => { weeklyDoc = s.exists() ? s.data() : {}; maybeWeekly() }, () => {}));
@@ -368,7 +372,8 @@ function suggest(p) {
 /* ---------- render ---------- */
 
 function keepInputs(fn) {
-  const vals = {}; document.querySelectorAll("#app input[id]:not([type=checkbox]), #app textarea[id], #app select[id]").forEach(n => vals[n.id] = n.value);
+  // (fields marked data-nokeep belong to one record, like a quotation: their text must never carry over to another)
+  const vals = {}; document.querySelectorAll("#app input[id]:not([type=checkbox]):not([data-nokeep]), #app textarea[id]:not([data-nokeep]), #app select[id]").forEach(n => vals[n.id] = n.value);
   const act = document.activeElement; const actId = act && act.id; let sel = null;
   try { sel = act && act.selectionStart != null ? [act.selectionStart, act.selectionEnd] : null } catch { }
   fn();
@@ -413,6 +418,7 @@ function renderAll() {
   if (r.view === "skills") renderSkills();
   if (r.view === "settings") renderSettings();
   if (r.view === "money") renderMoneyPage();
+  if (r.view === "company") renderCompany();
   if (r.view === "me") renderMe();
   if (r.view === "agent") { agWire(); renderAgent() } else if (document.documentElement.classList.contains("ag-lock")) { document.documentElement.classList.remove("ag-lock"); $("#view-agent").style.height = "" }
   if (r.view === "partners") renderPartnersTeam(r.gid); else if (leadOpen) renderLeadDrawer();
@@ -5183,6 +5189,7 @@ function renderMore() {
   box.append(
     el("button", { class: "morehead", onclick: go("skills") }, el("img", { class: "av", src: prof.pic || (myProfile && myProfile.photo) || prof.photo || AV, alt: "", referrerpolicy: "no-referrer" }),
       el("span", { class: "who-n" }, el("b", {}, realName(me) || (myProfile && myProfile.name) || ""), el("span", { class: "label" }, "Your profile and skills"))),
+    item(nIc("brief"), "Company", go("company")),
     item(nIc("sparkle"), "Agent", go("agent")),
     item(nIc("globe"), "Partners", go("partners")),
     item(nIc("gear"), "Settings", go("settings")),
@@ -8078,8 +8085,8 @@ function openSimpleSheet(title, draw) {
       el("div", { class: "add-head" }, el("h2", {}, title), el("button", { type: "button", class: "add-x", onclick: closeSimpleSheet }, "Close")),
       body));
   simpleSheetDraw = () => { if (document.getElementById("simple-sheet")) draw(body) };
-  simpleSheetDraw();
   document.body.append(sheet);
+  simpleSheetDraw();   // drawn right away (it used to wait for the next redraw)
   document.documentElement.classList.add("add-lock");
   sheetPush(() => closeSimpleSheet());
   setTimeout(() => { const b = sheet.querySelector(".add-x"); if (b) b.focus({ preventScroll: true }) }, 60);
