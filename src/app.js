@@ -4933,7 +4933,7 @@ function guidePage() {
       ["Paid for something yourself?", "Ask a planner to add it as a cost with your name: it's paid back before anything is split."],
       ["Kept in the fund:", "some projects keep their money in the team fund until the team decides how to split it. It's written as that project's money, so nothing gets lost; you'll see it under Money › Fund & goals."]]),
     card("⚡", "Shortcuts", [
-      ["Ctrl K or ⌘ K", "searches everything: tasks, projects, chat, notes."],
+      ["S", "searches everything: tasks, projects, chat, notes. Press it anywhere you're not typing."],
       ["✦ Assistant:", "tell it what you did (“I finished the logo, here's the link”) and it offers to tick the task and leave the note for you. Write in English, Arabic or Franco. Nothing happens until you tap Do it, and you can undo."],
       ["Stuck on a task?", "open it, tap More options, then Ask the assistant. It gives you steps to get it done."],
       ["Weekly check-in", "(Week tab) takes a minute: what you did, what's next, what's blocking you. Blockers alert the team."],
@@ -5203,7 +5203,7 @@ function settingsPage(box, sub, prof) {
       item("Get the latest version", "If a new feature isn't showing up.", el("button", { class: "btn small", onclick: () => location.replace(location.pathname + "?v=" + Date.now() + location.hash) }, "Reload")),
       item("Refresh this device", "If something looks wrong or out of date. Your work is safe: it's all saved online.", el("button", { class: "btn small", onclick: () => { clearCache(); location.replace(location.pathname + "?v=" + Date.now() + "#me") } }, "Refresh")),
       item("Alerts not working?", "Step-by-step fixes for every device.", el("button", { class: "btn small", onclick: () => { location.hash = "settings-alerts" } }, "Open")),
-      item("Search everything", "Tasks, projects, chat, numbers, notes. Ctrl K or ⌘ K anywhere.", el("button", { class: "btn small", onclick: () => { searchOpen = true; render() } }, "Search")),
+      item("Search everything", "Tasks, projects, chat, numbers, notes. Press S anywhere.", el("button", { class: "btn small", onclick: () => { searchOpen = true; render() } }, "Search")),
       adminId && adminId[0] !== me ? item("Still stuck?", `Message ${ADMIN_NAME} privately.`, el("button", { class: "btn small", onclick: () => { location.hash = "dm-" + adminId[0] } }, "Message")) : null,
       item("Version", typeof BUILD_ID !== "undefined" ? BUILD_ID : "", null)));
   }
@@ -5534,7 +5534,7 @@ How Pitch Room works:
 - Partners: lead finders abroad in country groups. They call numbers, post updates, chat with the team and see their earnings. A number marked Client can become a project with their commission set.
 - Clients: see their project's stage, progress, next step, payments and a chat with the team.
 - Chat: one list of all chats: the team chat (Everyone), a chat for every project (its team is in it automatically), private chats with team members or partners, and partner groups. In a chat: @mention someone (they get an alert even if muted), voice messages, photos, files, polls, tasks made from a message (planners), pins, forward, reply (tap or swipe right), reactions, edit and delete; read ticks, typing and online; each chat's info has notification choices (every message, only @mentions, off) and the photos, files and links shared. A summary is posted in the team chat every Monday.
-- Settings: the \u22EF button at the top right. Alerts setup, install as an app, appearance, help and fixes are there. Search with the magnifier or Ctrl K.`;
+- Settings: the \u22EF button at the top right. Alerts setup, install as an app, appearance, help and fixes are there. Search with the magnifier or the S key.`;
 
 async function runAssistant(userText, opts = {}) {
   const p = currentProject();
@@ -7773,7 +7773,7 @@ function renderSearch() {
 function drawSearch() {
   const host = document.getElementById("sresults"); if (!host) return;
   const res = searchResults(searchQ);
-  host.replaceChildren(...(searchQ.trim().length < 2 ? [el("p", { class: "alert-empty" }, "Type at least 2 letters. Tip: Ctrl K or ⌘ K opens search from anywhere.")]
+  host.replaceChildren(...(searchQ.trim().length < 2 ? [el("p", { class: "alert-empty" }, "Type at least 2 letters. Tip: press S to open search from anywhere.")]
     : !res.length ? [el("p", { class: "alert-empty" }, "Nothing found for “" + searchQ.trim() + "”.")]
     : res.map(r => el("button", { class: "sres", onclick: () => { searchOpen = false; $("#search").replaceChildren(); if (r.then) r.then(); if (location.hash === "#" + r.go) render(); else location.hash = r.go } }, el("span", { class: "skind" }, r.kind), el("span", { class: "stext" }, el("b", {}, r.title), r.sub ? el("span", {}, r.sub) : null)))));
 }
@@ -8078,12 +8078,13 @@ document.addEventListener("keydown", e => {
 }, true);
 document.addEventListener("keydown", e => {
   if (addOpen) return;
-  // N: add something. /: search. Not while typing, and not with Ctrl, ⌘ or Alt.
+  // N: add something. S: search (/ still works too). Not while typing, and not with Ctrl, ⌘ or Alt.
+  // S goes by the key's place, so it works with an Arabic keyboard too.
   if (e.metaKey || e.ctrlKey || e.altKey || e.repeat || e.defaultPrevented) return;
   const t = e.target, typing = t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName));
   if (typing || !me || partnerMode || clientMode || $("#app").hidden || document.querySelector("#lightbox:not([hidden]), dialog[open]")) return;
   if (e.key === "n" || e.key === "N") { e.preventDefault(); openAdd() }
-  else if (e.key === "/" && !searchOpen) { e.preventDefault(); searchOpen = true; alertsOpen = false; asstOpen = false; render() }
+  else if ((e.code === "KeyS" || e.key === "s" || e.key === "S" || e.key === "/") && !searchOpen) { e.preventDefault(); searchOpen = true; alertsOpen = false; asstOpen = false; render() }
 });
 /* ----- the phone's back button closes an open sheet (instead of leaving the page) ----- */
 // Opening a sheet adds one step to the history; back takes it away and closes the sheet. Closing it with the
@@ -8094,8 +8095,7 @@ function sheetPush(close) { if (sheetHist) return; sheetHist = close; sheetHistH
 function sheetPop() { if (!sheetHist) return; sheetHist = null; try { if (history.state && history.state.sheet && location.hash === sheetHistHash) history.back() } catch { } }
 addEventListener("popstate", () => { if (sheetHist) { const f = sheetHist; sheetHist = null; f(true) } });
 
-// the search bar on computers shows the right key for this computer
-{ const k = document.querySelector("#search-btn .sb-k"); if (k && /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent)) k.textContent = "⌘ K" }
+// the search bar on computers shows S, the key that opens search (Ctrl K and ⌘ K still work)
 
 /* ----- the More tab (5th tab): opens the short More list above it ----- */
 {
