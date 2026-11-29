@@ -1674,8 +1674,27 @@ html.nc-lock,html.nc-lock body{overflow:hidden;overscroll-behavior:none}
 .nc-typing i:nth-child(2){animation-delay:.15s}.nc-typing i:nth-child(3){animation-delay:.3s}
 @keyframes ncdot{0%,60%,100%{transform:none;opacity:.5}30%{transform:translateY(-4px);opacity:1}}
 .nc-weekly{align-self:stretch;background:var(--surface);border:1px solid var(--line);border-left:3px solid var(--t);border-radius:14px;padding:10px 12px;margin:6px 0;font-size:13.5px}
-.nc-weekly .h{font-weight:700;font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--t);margin-bottom:4px}
-.nc-weekly .pre{white-space:pre-wrap}
+.nc-weekly .h{display:flex;align-items:center;gap:8px;font-weight:700;font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--t);margin-bottom:8px}
+.nc-weekly .h .nic{width:16px;height:16px}
+.nc-weekly .h small{margin-left:auto;font-size:12px;letter-spacing:0;text-transform:none;font-weight:600;color:var(--muted)}
+.nc-weekly .rows{display:grid;gap:7px}
+.nc-weekly .r{display:grid;grid-template-columns:18px minmax(0,1fr);gap:8px;align-items:start;line-height:1.4}
+.nc-weekly .r .nic{width:16px;height:16px;color:var(--t);margin-top:1px}
+.nc-weekly .r b{font-weight:700;margin-right:4px}
+.nc-weekly .r b::after{content:":"}
+.nc-weekly .r span>b:only-child::after{content:""}
+@media (max-width:759px){.nc-hsearch{display:none}}
+/* dark looks: initials and unread times in a lighter teal so they read on the dark background */
+:root:not([data-theme="light"]) .nc-av:not(.sq):not(.team):not(.ideas){color:#A8D8D0}
+:root:not([data-theme="light"]) .nc-cmeta.unread{color:#7AB3B6}
+.nc-ihero .nc-row2 .btn{display:inline-flex;align-items:center;gap:6px}
+.nc-ihero .nc-row2 .btn .nic{width:16px;height:16px}
+/* the list of chats: unread ones stand out, empty ones step back */
+.nc-row.unread .nc-cname .t{font-weight:800}
+.nc-row.unread .nc-cprev{color:var(--ink)}
+.nc-row.quiet{padding-block:7px}
+.nc-row.quiet .nc-av{width:40px;height:40px;font-size:14px;opacity:.85}
+.nc-row.quiet .nc-cname{font-weight:600}
 .nc-jump{position:absolute;right:16px;bottom:84px;width:42px;height:42px;border-radius:50%!important;background:var(--surface)!important;border:1px solid var(--line)!important;display:grid;place-items:center;z-index:3;animation:ncrise 220ms var(--ez)}
 .nc-jump[hidden]{display:none}
 @keyframes ncrise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
