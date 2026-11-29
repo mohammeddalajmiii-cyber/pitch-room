@@ -3081,7 +3081,20 @@ function renderChatList(cur, rows) {
         el("span", { class: "nc-cmeta" }, whenShort(m.at))))) }
   }
   if (!out.length) out.push(el("p", { class: "nc-none" }, q ? `Nothing found for “${$("#nc-q").value.trim()}”.` : ncFilter === "unread" ? "You're all caught up." : "No chats here yet."));
+  const tip = kbBarTip(); if (tip && !q) out.unshift(tip);
   $("#nc-chats").replaceChildren(...out);
+}
+// On iPhone, Safari puts its own bar with the site's web address right above the keyboard while you type.
+// No website can hide Safari's bar; it's only gone when Pitch Room is opened from the Home Screen.
+// So the chat list says so once, with a way to set it up. "✕" hides it for a month.
+function kbBarTip() {
+  let later = 0; try { later = +localStorage.getItem("kbTipLater") || 0 } catch { }
+  if (!isIOS() || isHomeScreenApp() || partnerMode || clientMode || Date.now() < later) return null;
+  const hide = () => { try { localStorage.setItem("kbTipLater", String(Date.now() + 30 * 864e5)) } catch { } render() };
+  return el("div", { class: "nc-kbtip", role: "note" },
+    el("span", { class: "nc-kbtip-t" }, el("b", {}, "Hide the web address above the keyboard"), el("span", {}, "Safari adds it while you type. Open Pitch Room from your Home Screen and it's gone.")),
+    el("button", { type: "button", class: "btn small primary", onclick: () => { location.hash = "settings-install" } }, "Set up"),
+    el("button", { type: "button", class: "x", "aria-label": "Hide this tip", title: "Hide", onclick: hide }, "✕"));
 }
 
 /* the open conversation */
