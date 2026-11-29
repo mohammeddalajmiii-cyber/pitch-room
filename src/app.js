@@ -86,7 +86,11 @@ function route(hash) {
   // the agent: #agent (all chats), #agent-p-<chat> (a private chat), #agent-s-<project>-<chat> (a project team's chat)
   if (h.startsWith("agent-p-")) return { view: "agent", cid: h.slice(8) };
   if (h.startsWith("agent-s-")) { const [pid, cid] = h.slice(8).split("-"); return { view: "agent", pid, cid } }
-  if (h === "money-fund" || h === "money-rules") return { view: "money", tab: h.slice(6) };
+  // Money and its parts each have their own address, so the phone's back button works: #money, #money-month, #money-rules…
+  if (h === "money") return { view: "money", tab: "overview" };
+  if (h.startsWith("money-")) return { view: "money", tab: h.slice(6) };
+  // a part of a project (its plan, money, team…) on its own page: #part-money-<project>
+  if (h.startsWith("part-")) { const [part, ...rest] = h.slice(5).split("-"); return { view: "project", id: rest.join("-"), part } }
   if (h.startsWith("settings-")) return { view: "settings", sub: h.slice(9) };
   if (h.startsWith("task-")) { const [id, task] = h.slice(5).split("-"); return { view: "project", id, task } }
   for (const pre of ["project-", "plan-", "build-"]) if (h.startsWith(pre)) return { view: "project", id: h.slice(pre.length) };
@@ -467,18 +471,20 @@ function renderProjectSimple(box, p, back, ctx) {
     el("p", {}, [planners.length ? "Planner: " + planners.map(who).join(", ") : "", others.length ? "Team: " + others.map(u => cap(who(u))).join(", ") : ""].filter(Boolean).join(" · "))));
   if (p.status === "completed") box.append(el("div", { class: "sp-line" }, el("span", {}, `Completed ${fmtDay(p.completedAt)}.`), planner ? el("button", { class: "btn small", onclick: () => reopenProject(p) }, "Reopen") : null));
   else if (isPaused(p)) box.append(el("div", { class: "sp-line" }, el("span", {}, "On hold. Its tasks wait until it's resumed."), planner ? el("button", { class: "btn small primary", onclick: () => resumeProject(p) }, "Resume") : null));
-  box.append(...teamNotices(p, ctx));
+  // not on the team: one plain line with one button (instead of two notes saying the same thing)
+  if (ctx.joined || ctx.invited || ctx.done) box.append(...teamNotices(p, ctx));
   if (!ctx.done && !ctx.joined && !ctx.invited) box.append(el("div", { class: "sp-line" }, el("span", {}, ctx.asked ? "You asked to join. A planner will answer." : "You're not on this project's team. You can look and leave notes."),
     ctx.asked ? el("button", { class: "btn small", onclick: () => cancelAsk(p) }, "Take it back") : el("button", { class: "btn small primary", onclick: () => askToJoin(p) }, planner ? "Join the team" : "Ask to join")));
 
   const card = el("section", { class: "sp-card", "aria-label": "Stages and tasks" });
   if (!st.list.length && !loose.length) {
     card.append(el("div", { class: "sp-empty" }, el("b", {}, "No plan yet"), el("span", {}, planner ? "Add the stages and their tasks to get going." : "A planner will add the plan."),
-      planner ? el("button", { class: "btn primary", onclick: () => { projFull[p.id] = true; render() } }, "Make the plan") : null));
+      planner ? el("a", { class: "btn primary", href: "#part-plan-" + p.id }, "Make the plan") : null));
   } else {
     card.append(el("div", { class: "sp-tabs", role: "tablist", "aria-label": "Stages" },
-      st.list.map(s => el("button", { role: "tab", class: "sp-tab", "aria-selected": String(sel === s), onclick: () => { projStage[p.id] = s.ph.id; render() } },
-        `${s.i + 1} · ${s.ph.name}${s.state === "done" ? " · done" : s.state === "now" ? " · now" : ""}`)),
+      // short tabs: a tick for done stages, a dot for the one the project is on now
+      st.list.map(s => el("button", { role: "tab", class: "sp-tab", "aria-selected": String(sel === s), "aria-label": `${s.ph.name}${s.state === "done" ? ", done" : s.state === "now" ? ", the stage now" : ""}`, onclick: () => { projStage[p.id] = s.ph.id; render() } },
+        (s.state === "done" ? "✓ " : "") + s.ph.name, s.state === "now" ? el("span", { class: "now", "aria-hidden": "true" }) : null)),
       loose.length ? el("button", { role: "tab", class: "sp-tab", "aria-selected": String(onLoose), onclick: () => { projStage[p.id] = "__other"; render() } }, "Other tasks") : null));
     const ts = (onLoose ? loose : sel ? sel.tasks : []).slice().sort((a, b) => (a.done ? 1 : 0) - (b.done ? 1 : 0) || (a.order || 0) - (b.order || 0));
     const list = el("div", { class: "sp-list" }, el("div", { class: "sp-thead", "aria-hidden": "true" }, el("span"), el("span", {}, "Task"), el("span", {}, "Size"), el("span", {}, "Who")));
@@ -489,7 +495,7 @@ function renderProjectSimple(box, p, back, ctx) {
   }
   box.append(card);
   // everything else about the project: one short list, each opens on its own page
-  const go = k => () => { projPage[p.id] = k; openTask = null; render(); scrollTo(0, 0) };
+  const go = k => () => { openTask = null; location.hash = "part-" + k + "-" + p.id };
   const meetings = Object.values(p.meetings || {}).filter(Boolean).length, links = linksOf(p).length + filesOf(p).length;
   const reqs = joinReqsOf(p).length;
   const row = (icon, title, value, k, attn) => el("button", { class: "setrow2", onclick: go(k) }, el("span", { class: "seticon2", "aria-hidden": "true" }, nIc(icon)),
@@ -508,7 +514,7 @@ function renderProjectSimple(box, p, back, ctx) {
 let projPage = {}, projLastId = null;
 const PROJ_PARTS = { plan: "Plan", money: "Money", client: "Client view", notes: "Notes and meetings", files: "Files and links", team: "Team", settings: "Settings", week: "This week" };
 function renderProjectPart(box, p, part, ctx) {
-  const back = el("button", { class: "pp-back sp-backto", onclick: () => { projPage[p.id] = null; planEdit = null; render(); scrollTo(0, 0) } }, nIc("back"), p.title);
+  const back = el("a", { class: "pp-back sp-backto", href: "#project-" + p.id, onclick: () => { planEdit = null } }, nIc("back"), p.title);
   box.append(el("div", { class: "sp-top" }, back), el("header", { class: "sp-head" }, el("h1", {}, PROJ_PARTS[part] || "")));
   const body = el("div", { class: "sp-part" }); box.append(body);
   if (part === "plan") { if (canPlan(p) && planEdit !== p.id) planEdit = p.id; body.append(planBody(p, { st: stageMap(p), planPage: true })); return }
@@ -537,9 +543,11 @@ function spRow(p, t) {
       !t.done && t.due ? (late ? "Late · " + fmtDate(t.due) : dueText(t.due, false)) : ""].filter(Boolean);
     sub = bits.length ? el("span", { class: "sp-sub" + (late || hi ? " strong" : "") }, bits.join(" · ")) : null;
   }
-  const tick = () => {
+  const tick = e => {
     if (checking && cc) { approveCheck(p, t, null); return }
-    toggleDone(p, t, !(t.done || checking), key);
+    const on = !(t.done || checking);
+    if (on && e && e.currentTarget) e.currentTarget.classList.add("on");   // the circle fills right away
+    setTimeout(() => toggleDone(p, t, on, key), on ? 160 : 0);
   };
   return el("div", { class: "sp-row" + (t.done ? " done" : "") + (checking ? " checking" : "") },
     el("button", { class: "sp-tick" + (t.done ? " on" : checking ? " half" : ""), disabled: !(can || cc), title: t.done ? "Done. Tap to undo" : checking ? (cc ? "Looks good" : "Waiting for a check. Tap to take it back") : "Mark as done",
@@ -558,13 +566,13 @@ function renderProjectPage(p) {
   const done = p.status === "completed", st = stageMap(p), h = projHealth(p, st);
   const settingsOpen = showSettings === p.id;
   const asked = !!(p.joinReqs || {})[me], invited = (p.invites || {})[me];
-  // older links (alerts, Money in, the settings link) still land on the right part
-  if (projLastId !== p.id) { projLastId = p.id; projPage = {} }
-  if (settingsOpen) { showSettings = null; projPage[p.id] = "team" }
-  if (projTab && projTab !== "tasks") { const m = { money: "money", share: "client", meet: "notes", week: "week" }[projTab]; if (m) projPage[p.id] = m; projTab = "tasks" }
-  if (projFull[p.id]) { projFull[p.id] = false; projPage[p.id] = "plan" }
-  const ctx = { joined, planner, done, asked, invited };
-  if (projPage[p.id]) { renderProjectPart(box, p, projPage[p.id], ctx); return }
+  // older links (alerts, Money in, the settings link) still land on the right part, with its own address
+  const toPart = k => { location.replace("#part-" + k + "-" + p.id) };
+  if (settingsOpen) { showSettings = null; return toPart("team") }
+  if (projTab && projTab !== "tasks") { const m = { money: "money", share: "client", meet: "notes", week: "week" }[projTab]; projTab = "tasks"; pendingTab = null; if (m) return toPart(m) }
+  if (projFull[p.id]) { projFull[p.id] = false; return toPart("plan") }
+  const ctx = { joined, planner, done, asked, invited }, part = route().part;
+  if (part && PROJ_PARTS[part]) { renderProjectPart(box, p, part, ctx); return }
   renderProjectSimple(box, p, back, ctx); return;
 
   box.append(el("div", { class: "pp-top" }, back, el("span", { class: "spacer" }),
@@ -1444,8 +1452,9 @@ function projCard(p) {
   const st = stageMap(p), h = projHealth(p, st), n = st.list.length, ts = tasksOf(p);
   const dn = ts.filter(t => t.done).length, pct = ts.length ? Math.round(dn / ts.length * 100) : 0;
   const mine = p.status === "approved" ? ts.filter(t => !t.done && isAssignee(t, me)).length : 0, bad = h.id === "stuck" || h.id === "attn";
-  const line = isPaused(p) ? `On hold since ${fmtDay(p.paused.at)}` : p.status === "completed" ? "Completed" : !n ? (canPlan(p) ? "No plan yet · open it to make one" : "No plan yet")
-    : st.cur ? `Stage ${st.cur.i + 1} of ${n} · ${st.cur.ph.name}` : "All stages done";
+  // the word on the right already says On hold / Completed / No plan yet, so this line says where it is, or since when
+  const line = isPaused(p) ? `Since ${fmtDay(p.paused.at)}` : p.status === "completed" ? (p.completedAt ? `On ${fmtDay(p.completedAt)}` : "")
+    : !n ? (canPlan(p) ? "Open it to make the plan" : "A planner will add the plan") : st.cur ? `Stage ${st.cur.i + 1} of ${n} · ${st.cur.ph.name}` : "All stages done";
   return el("button", { class: "pj-card", onclick: () => { location.hash = "project-" + p.id } },
     el("span", { class: "pj-t" }, el("b", {}, p.title), el("span", { class: "pj-h" + (bad ? " bad" : "") }, h.label)),
     el("span", { class: "pj-bar", "aria-hidden": "true" }, el("i", { style: `width:${pct}%` })),
@@ -1484,7 +1493,7 @@ function renderProjSide(curId) {
     ...sorted.map(({ p, h }) => {
       const st = stageMap(p), ts = tasksOf(p), dn = ts.filter(t => t.done).length, pct = ts.length ? Math.round(dn / ts.length * 100) : 0;
       const mine = ts.filter(t => !t.done && isAssignee(t, me)).length, n = st.list.length;
-      const line = [isPaused(p) ? "On hold" : p.status === "completed" ? "Completed" : !n ? "No plan yet" : st.cur ? `Stage ${st.cur.i + 1} of ${n} · ${st.cur.ph.name}` : "All stages done", mine && p.status === "approved" ? `${mine} ${mine === 1 ? "task needs" : "tasks need"} you` : ""].filter(Boolean).join(" · ");
+      const line = [isPaused(p) ? (p.paused && p.paused.at ? "Since " + fmtDay(p.paused.at) : "") : p.status === "completed" ? "" : !n ? "" : st.cur ? `Stage ${st.cur.i + 1} of ${n} · ${st.cur.ph.name}` : "All stages done", mine && p.status === "approved" ? `${mine} ${mine === 1 ? "task needs" : "tasks need"} you` : ""].filter(Boolean).join(" · ");
       return el("button", { class: "pp-item", "aria-current": p.id === curId ? "page" : "false", onclick: () => { if (p.id !== curId) location.hash = "project-" + p.id } },
         el("span", { class: "pp-t" }, el("b", {}, p.title), el("span", { class: "pp-h" + (h.id === "stuck" || h.id === "attn" ? " bad" : "") }, h.label)),
         el("span", { class: "pp-bar", "aria-hidden": "true" }, el("i", { style: `width:${pct}%` })),
@@ -1636,7 +1645,7 @@ function planBody(p, opts = {}) {
 
   const editing = planner && planEdit === p.id;
   // on the Plan page planners are always editing, so the bar only offers Import
-  wrap.append(el("div", { class: "st-bar" }, opts.planPage ? el("p", { class: "label", style: "margin:0;text-transform:none;letter-spacing:0" }, planner ? "Rename, move or add stages. Tasks are added from the project page." : "The stages this project goes through.") : el("h2", {}, "Stages"), el("span", { class: "spacer" }),
+  wrap.append(el("div", { class: "st-bar" }, opts.planPage ? el("p", { class: "label", style: "margin:0;text-transform:none;letter-spacing:0" }, planner ? "Rename or move stages, add new ones, and add tasks inside them." : "The stages this project goes through.") : el("h2", {}, "Stages"), el("span", { class: "spacer" }),
     opts.canFilter && !editing && !opts.planPage ? el("button", { class: "btn small" + (opts.filter ? " primary" : ""), "aria-pressed": String(!!opts.filter), onclick: () => { onlyMine = !onlyMine; render() } }, "Only mine") : null,
     planner && !opts.filter && (!editing || opts.planPage) ? el("button", { class: "btn small", onclick: () => openImport(p) }, "Import a plan") : null,
     planner && !opts.filter && !opts.planPage ? el("button", { class: "btn small" + (editing ? " primary" : ""), onclick: () => { planEdit = editing ? null : p.id; render() } }, editing ? "Done editing" : "Edit stages") : null));
@@ -2005,11 +2014,11 @@ function sizeField(p, t, key, field, set) {
     if (v) kids.push(el("span", { class: "label sizehint" }, `Worth about ${fmtEGP(Math.floor(v * sz.pts / n))}${n > 1 ? " each" : ""} (1 point ≈ ${fmtEGP(Math.floor(v))}). Points count once it's done${t.checker ? " and checked" : ""}`));
   }
   if (st) {
-    const line = st.agreed ? `Agreed${st.agree.size < st.n && st.quiet ? " (the others didn't answer within a day)" : ""}` : st.disputed ? "Not agreed yet: a planner picks another size" : `${st.agree.size} of ${st.n} on the team agree. Most of the team has to agree, or nobody objects within a day`;
+    const line = st.agreed ? "The team agreed on this size" : st.disputed ? "Not agreed yet: a planner picks another size" : `${st.agree.size} of ${st.n} on the team agree. Most of the team has to agree, or nobody objects within a day`;
     kids.push(el("div", { class: "sizeagree" }, el("span", { class: "stack" }, [...st.agree].slice(0, 5).map(av)), el("span", { class: "label" }, line)));
     for (const a of st.asks) kids.push(el("div", { class: "sizeask" }, av(a.u), el("span", {}, `${a.u === me ? "You suggest" : cap(firstName(a.u)) + " suggests"} `, el("b", {}, `${a.size} · ${ptsText(sizePts(a.size))}`)),
       planner && a.u !== me ? el("button", { class: "btn small", onclick: () => pick(a.size) }, "Change to " + a.size) : null));
-    if (st.canVote && !t.done) {
+    if (st.canVote && !t.done && !st.agreed) {   // once it's agreed, nothing left to vote on
       const vote = v => set({ [`${t.path}.sizeVotes.${me}`]: v }, v === "ok" ? "You agreed on the size" : `You suggested ${v}. A planner can change it`);
       if (st.mine === "ok") kids.push(el("div", { class: "row", style: "gap:8px" }, el("span", { class: "label ok" }, nIc("check", "sm"), "You agreed"), el("button", { class: "linkbtn", onclick: () => set({ [`${t.path}.sizeVotes.${me}`]: DEL() }) }, "Take it back")));
       else if (st.mine) kids.push(el("button", { class: "linkbtn", onclick: () => set({ [`${t.path}.sizeVotes.${me}`]: DEL() }) }, "Take back your suggestion"));
@@ -2067,6 +2076,7 @@ function taskItem(p, t, where, opts = {}) {
 // An open task slides up as a sheet (centered on a computer), so the list stays where it was.
 let sheetUsed = false;
 function closeTaskSheet() { openTask = null; delTask = null; waitPick = null; changesFor = null; render() }
+function closeTaskSheetBack() { if (sheetHist === closeTaskSheet) sheetPop(); closeTaskSheet() }
 function mountSheet(p, t, key) {
   sheetUsed = true;
   let root = document.getElementById("tsheet");
@@ -2075,10 +2085,11 @@ function mountSheet(p, t, key) {
   const ph = getPhases(p).find(x => x.id === t.phase);
   const sheet = el("div", { class: "tsheet" + (same ? "" : " enter"), role: "dialog", "aria-modal": "true", "aria-label": t.text },
     el("div", { class: "ts-grip", "aria-hidden": "true" }),
-    el("div", { class: "ts-head" }, el("span", { class: "ts-k" }, [p.title, ph && ph.name].filter(Boolean).join(" · ")), el("button", { class: "pp-ic", "aria-label": "Close", onclick: closeTaskSheet }, nIc("x"))),
+    el("div", { class: "ts-head" }, el("span", { class: "ts-k" }, [p.title, ph && ph.name].filter(Boolean).join(" · ")), el("button", { class: "pp-ic", "aria-label": "Close", onclick: closeTaskSheetBack }, nIc("x"))),
     el("h2", { class: "ts-title" }, t.text),
     taskDetail(p, t, key));
-  root.replaceChildren(el("div", { class: "ts-scrim", onclick: closeTaskSheet }), sheet);
+  root.replaceChildren(el("div", { class: "ts-scrim", onclick: closeTaskSheetBack }), sheet);
+  if (!same) sheetPush(closeTaskSheet);
   root.dataset.key = key;
   if (top) sheet.scrollTop = top;
   document.body.classList.add("sheet-open");
@@ -2087,7 +2098,7 @@ function mountSheet(p, t, key) {
 function sheetCleanup() {
   if (sheetUsed) return;
   const r = document.getElementById("tsheet");
-  if (r && r.firstChild) { r.replaceChildren(); delete r.dataset.key }
+  if (r && r.firstChild) { r.replaceChildren(); delete r.dataset.key; if (sheetHist === closeTaskSheet) sheetPop() }   // closed some other way: take its back step away too
   document.body.classList.remove("sheet-open");
 }
 
@@ -2102,7 +2113,7 @@ function taskDetail(p, t, key) {
   const checkNow = inCheck(t) || (!t.done && t.changes && t.changes.text);
   (checkNow ? box : more).append(checkField(p, t, key, field, set));
 
-  const solve = hardTaskPopBanner(p, t); if (solve) box.append(solve);
+  const solve = hardTaskPopBanner(p, t); if (solve) more.append(solve);   // asking the assistant is there, just not shouting at the top
 
   const people = assignees(t);
   if (planner) {
@@ -2430,7 +2441,7 @@ function templateFor(cat) {
 function plannersRow(p) {
   const ids = plannerIds(p), boss = isAdmin || p.author === me;
   const row = el("div", { class: "row", style: "gap:8px;font-size:13px;color:var(--muted)" }, "Planners:",
-    ...ids.map(u => el("span", { class: "planner" }, av(u), name(u), u === p.author ? el("span", { class: "label" }, "idea") : null,
+    ...ids.map(u => el("span", { class: "planner" }, av(u), name(u), u === p.author ? el("span", { class: "label" }, "started it") : null,
       boss && u !== p.author ? el("button", { class: "x", "aria-label": "Remove " + name(u) + " as planner", onclick: () => write(() => upd(p.id, { ["planners." + u]: DEL() }), "Planner removed") }, "✕") : null)));
   if (boss) {
     const others = teamIds().filter(u => !ids.includes(u));
@@ -2613,7 +2624,9 @@ function toggleDone(p, t, done, key, force) {
   // ticked inside an open task: its note box opens to say what was done. Ticked in a list: it just gets done.
   if (key && openTask === key) openNote = "any:" + t.id;
   const msg = doneMessage(p, t);
-  write(() => upd(p.id, { [t.path + ".done"]: true, [t.path + ".doneBy"]: me, [t.path + ".doneAt"]: Date.now() })).then(ok => { if (ok) toast(msg, 4500) });
+  // done, with a few seconds to undo it (no "are you sure?")
+  write(() => upd(p.id, { [t.path + ".done"]: true, [t.path + ".doneBy"]: me, [t.path + ".doneAt"]: Date.now() }))
+    .then(ok => { if (ok) toastAction(msg, "Undo", () => reopenTask(p, t, t.status === "doing" ? "doing" : "todo"), 7000) });
 }
 // What finishing this task unlocks: someone's next task, or the end of a phase.
 function doneMessage(p, t) {
@@ -4482,7 +4495,7 @@ function meSetupLine() {
     ["take the skills quiz", !!prof.skills, () => { location.hash = "skills" }],
     ["turn on alerts", pushOn || Object.keys(prof.pushSubs || {}).length > 0, () => { location.hash = "settings-alerts" }],
     ["install the app", isHomeScreenApp() || !!prof.installed, () => { location.hash = "settings-install" }],
-    ["agree to the money rules", (prof.moneyAgreed || {}).version === ver, () => { moneyTab = "rules"; location.hash = "money" }],
+    ["agree to the money rules", (prof.moneyAgreed || {}).version === ver, () => { location.hash = "money-rules" }],
     ["say hi in the team chat", chat.some(m => m.by === me && !m.system), () => { location.hash = "chat-team" }],
     ["join a project", ideas.some(p => (p.members || {})[me]), () => { location.hash = "projects" }]];
   const n = steps.filter(x => x[1]).length; if (n === steps.length) return null;
@@ -4539,7 +4552,11 @@ function renderMe() {
         el("button", { class: "btn small primary", onclick: () => { location.hash = taskLink(x.p, t) } }, "Check")));
       continue;
     }
-    const finish = () => { if (x.personal) write(() => setDoc(doc(db, "private", me, "tasks", t.id), { done: true, doneAt: Date.now() }, { merge: true }), "Done"); else toggleDone(x.p, t, true, null) };
+    const finish = () => {
+      if (!x.personal) return toggleDone(x.p, t, true, null);
+      const ref = doc(db, "private", me, "tasks", t.id);
+      write(() => setDoc(ref, { done: true, doneAt: Date.now() }, { merge: true })).then(ok => { if (ok) toastAction("Done", "Undo", () => write(() => setDoc(ref, { done: false, doneAt: null }, { merge: true })), 7000) });
+    };
     const meta = [x.personal ? "Just for you" : x.p.title, sz ? `${sz.id} · ${ptsText(sz.pts)}` : "", due].filter(Boolean).join(" · ");
     colA.append(el("div", { class: "mx-card mx-task" },
       el("button", { class: "mx-tick", "aria-label": `Mark “${t.text}” as done`, title: "Mark as done", onclick: e => { e.currentTarget.classList.add("on"); e.currentTarget.disabled = true; setTimeout(finish, 180) } }, meIc(ME_IC.tick)),
@@ -5005,7 +5022,7 @@ function renderSettings() {
       row("bell", "Alerts", alertsOn ? "On" : "Off", goto("alerts"), !alertsOn),
       row("star", "Skills", topSkills(me).map(s => SKILLS[s].name).join(", ") || "Take the quiz", () => { location.hash = "skills" })),
     group("Team",
-      row("money", "Money rules", agreed ? "Agreed" : "Please read and agree", () => { moneyTab = "rules"; location.hash = "money" }, !agreed),
+      row("money", "Money rules", agreed ? "Agreed" : "Please read and agree", () => { location.hash = "money-rules" }, !agreed),
       isAdmin ? row("users", "People and access", `${teamEmails().length || teamIds().length} team · ${pMembers.length} partners`, goto("access")) : null,
       rulesAttn ? row("lock", "Database rules", "Publish new rules", goto("rules"), true) : null),
     group("Help",
@@ -5064,7 +5081,7 @@ function renderSettingsClassic() {
       row("\u{1F6E0}️", "#0D5E63", "Build Pitch Room", (() => { const n = upgradeList().filter(x => x.status !== "done").length; return (amCreator() && !isAdmin ? "You're a creator · " : "") + (n ? `${n} request${n > 1 ? "s" : ""}` : "Ask for an upgrade") })(), goto("build"), "creator creators upgrade feature fix bug request code github developer edit site"),
       row("\u{1F3F7}️", "#F2994A", "Nicknames", String(Object.keys(nicks).length || "None"), goto("nicknames"), "names"),
       row("⭐", "#E0B12E", "Skills", topSkills(me).map(s => SKILLS[s].name).join(", ") || "Take the quiz", () => { location.hash = "skills" }, "quiz strengths"),
-      row("\u{1F4B0}", "#27AE60", "Money rules", agreed ? `Version ${ver} · agreed ✓` : `Version ${ver} · please agree`, () => { moneyTab = "rules"; location.hash = "money" }, "fund finder shares agreement")),
+      row("\u{1F4B0}", "#27AE60", "Money rules", agreed ? `Version ${ver} · agreed ✓` : `Version ${ver} · please agree`, () => { location.hash = "money-rules" }, "fund finder shares agreement")),
     isAdmin ? group("Admin",
       row("\u{1F6E1}️", "#4F5B66", "Database rules", prof.rulesPublished === RULES_VERSION ? "Up to date" : "● Publish new rules", goto("rules"), "firebase security"),
       row("\u{1F4BE}", "#56CCF2", "Backup", prof.lastBackup ? "Last: " + fmtDay(prof.lastBackup) : "Never", goto("backup"), "download export"),
@@ -5559,10 +5576,8 @@ function sendProblemToAI(p, t, customBlocker = "") {
 function hardTaskPopBanner(p, t) {
   if (!canUseAssistant() || !t || t.done) return null;
   const isHard = t.priority === "urgent" || t.priority === "high" || waitInfo(p, t).open.length > 0;
-  return el("div", { class: "row aisolve" + (isHard ? " hard" : "") },
-    isHard ? el("span", { class: "aisolve-tag" }, "⚠ Hard or blocked task") : el("span", { class: "label", style: "text-transform:none;letter-spacing:0" }, "Stuck on this?"),
-    el("span", { class: "spacer" }),
-    el("button", { class: "btn small" + (isHard ? " primary" : ""), onclick: e => { e.stopPropagation(); sendProblemToAI(p, t) } }, "⚡ Send to AI to solve"));
+  return el("div", { class: "tfield" }, el("span", { class: "tlabel" }, "Stuck?"), el("div", { class: "tval" },
+    el("button", { class: "btn small", onclick: e => { e.stopPropagation(); sendProblemToAI(p, t) } }, isHard ? "Ask the assistant how to get it done" : "Ask the assistant")));
 }
 
 // What looks like a problem on the page you're on (only the first one found).
@@ -5621,16 +5636,18 @@ function triggerUniversalProblemAI(problemTitle, fullContext) {
 function renderUniversalProblemPop() {
   let bar = document.getElementById("universal-ai-pop");
   if (!bar) { bar = el("div", { id: "universal-ai-pop", class: "aipop" }); document.body.appendChild(bar) }
-  const detected = canUseAssistant() && !asstOpen ? detectCurrentScreenProblem() : null;
+  // one floating thing at a time: not while the "Get the app" banner, a sheet or the More list is showing
+  const busy = document.getElementById("install-nudge") || addOpen || moreOpen || openTask || document.getElementById("simple-sheet");
+  const detected = canUseAssistant() && !asstOpen && !busy ? detectCurrentScreenProblem() : null;
   if (!detected || problemPopDismissed[detected.key]) { bar.hidden = true; bar.replaceChildren(); return }
   if (bar.dataset.key === detected.key && !bar.hidden) return;   // already showing this one
   bar.dataset.key = detected.key; bar.hidden = false;
   bar.replaceChildren(el("div", { class: "aipop-card", role: "status" },
     el("div", { class: "row", style: "gap:6px" },
-      el("span", { class: "aipop-badge" }, "⚡ " + detected.badge), el("span", { class: "spacer" }),
+      el("span", { class: "aipop-badge" }, detected.badge), el("span", { class: "spacer" }),
       el("button", { class: "x", "aria-label": "Dismiss", title: "Dismiss", onclick: () => { dismissProblemPop(detected.key); renderUniversalProblemPop() } }, "✕")),
     el("div", { class: "aipop-text" }, detected.label),
-    el("button", { class: "btn primary small", style: "width:100%;justify-content:center", onclick: () => { bar.hidden = true; triggerUniversalProblemAI(detected.badge, detected.context) } }, "Send to AI to solve immediately")));
+    el("button", { class: "btn primary small", style: "width:100%;justify-content:center", onclick: () => { bar.hidden = true; triggerUniversalProblemAI(detected.badge, detected.context) } }, "Ask the assistant")));
 }
 
 function parseIdeas(text) {
@@ -5811,7 +5828,7 @@ function installNudge() {
   const ex = document.getElementById("install-nudge");
   const phone = matchMedia("(hover: none) and (pointer: coarse)").matches && innerWidth < 900;
   let later = 0; try { later = +localStorage.getItem("installLater") || 0 } catch { }
-  const want = phone && me && !partnerMode && !clientMode && !$("#app").hidden && !isHomeScreenApp() && Date.now() > later && route().view !== "chat" && !route().sub;
+  const want = phone && me && !partnerMode && !clientMode && !$("#app").hidden && !isHomeScreenApp() && Date.now() > later && route().view === "me";   // only on Me, so it never sits on top of work
   if (!want) { if (ex) ex.remove(); return }
   if (ex) return;
   const hide = () => { try { localStorage.setItem("installLater", String(Date.now() + 7 * 864e5)) } catch { } document.getElementById("install-nudge")?.remove() };
@@ -5820,6 +5837,7 @@ function installNudge() {
     el("div", { class: "in-t" }, el("b", {}, "Get the Pitch Room app"), el("span", {}, "Full screen, no browser bar")),
     el("button", { class: "btn small primary", onclick: () => { document.getElementById("install-nudge")?.remove(); if (installEvt) { installEvt.prompt(); installEvt = null } else location.hash = "settings-install" } }, "Set up"),
     el("button", { class: "x", "aria-label": "Not now", title: "Not now", onclick: hide }, "✕")));
+  try { renderUniversalProblemPop() } catch { }   // one floating thing at a time: the assistant's pop steps aside
 }
 setTimeout(installNudge, 6000);
 addEventListener("hashchange", () => setTimeout(installNudge, 0));
@@ -6064,7 +6082,7 @@ function renderMoney(box, p) {
   const rest = el("div", { class: "mo-rest" });
   const moreOpen2 = moneyMoreOpen === p.id || priceEdit === p.id;
   box.append(el("button", { class: "tmore mo-more", "aria-expanded": String(moreOpen2), onclick: () => { moneyMoreOpen = moreOpen2 ? null : p.id; render() } },
-    el("span", {}, moreOpen2 ? "Fewer money details" : "More money details: plan, who gets what, history"), el("span", { class: "chev2", "aria-hidden": "true" }, moreOpen2 ? "⌃" : "⌄")));
+    el("span", {}, moreOpen2 ? "Fewer money details" : "More money details"), el("span", { class: "chev2", "aria-hidden": "true" }, moreOpen2 ? "⌃" : "⌄")));
   if (moreOpen2) box.append(rest);
   if (warn.length > 1) rest.append(el("div", { class: "notice", style: "margin:0 0 12px" }, warn.slice(1).map(w => el("div", {}, w))));
 
@@ -7175,7 +7193,7 @@ function rulesChanges(R) {
   const names = { fundPct: ["Team fund", "%"], findPct: ["Finder's fee", "%"], finderMonths: ["Finder's fee on monthly deals", " months"], pauseAfterLate: ["Pause after", " months late"], reviewMonths: ["Review every", " months"] };
   return Object.entries(names).filter(([k]) => pv[k] != null && pv[k] !== R[k]).map(([k, [l, u]]) => `${l}: ${pv[k]}${u} → ${R[k]}${u}`);
 }
-const moneyGo = (p) => { pendingTab = "money"; projTab = "money"; location.hash = "project-" + p.id };
+const moneyGo = (p) => { location.hash = "part-money-" + p.id };
 
 /* ----- Money, made simple: what you're owed, what needs attention, your deals. The rest is one tap away. ----- */
 const MONEY_PARTS = { flow: "Where the money went", month: "This month", phases: "By project and phase", everyone: "Everyone's balance", fund: "Team fund and goals", rules: "Money rules" };
@@ -7185,7 +7203,7 @@ function renderMoneyPage() {
   const agreed = ((people[me] || {}).moneyAgreed || {}).version === ver;
   // one part on its own page, with a way back
   if (MONEY_PARTS[moneyTab]) {
-    box.append(el("div", { class: "sp-top" }, el("button", { class: "pp-back", onclick: () => { moneyTab = "overview"; render(); scrollTo(0, 0) } }, nIc("back"), "Money")),
+    box.append(el("div", { class: "sp-top" }, el("a", { class: "pp-back", href: "#money" }, nIc("back"), "Money")),
       el("header", { class: "sp-head" }, el("h1", {}, MONEY_PARTS[moneyTab])));
     const body = el("div", { class: "sp-part" }); box.append(body);
     if (moneyTab === "fund") return renderFundTab(body, all, F);
@@ -7194,10 +7212,12 @@ function renderMoneyPage() {
   }
   box.append(el("h1", { class: "set-title" }, "Money"));
   if (!agreed) box.append(el("div", { class: "sp-line" }, el("span", {}, rulesChanges(R).length ? "The money rules changed. Please read them and agree." : "Please read the money rules and agree."),
-    el("button", { class: "btn small primary", onclick: () => { moneyTab = "rules"; render(); scrollTo(0, 0) } }, "Read")));
+    el("a", { class: "btn small primary", href: "#money-rules" }, "Read")));
   // what you're owed
+  // only the numbers that aren't zero, in plain words
+  const meBits = [all.me.earned ? `you earned ${fmtEGP(all.me.earned)}` : "", all.me.back ? `${fmtEGP(all.me.back)} of costs paid back` : "", all.me.paid ? `${fmtEGP(all.me.paid)} already handed to you` : ""].filter(Boolean);
   box.append(el("section", { class: "mx-card mo-hero" }, el("span", { class: "mo-k" }, all.me.balance > 0 ? "You're owed" : "Your balance"), el("b", { class: "mo-big" }, fmtEGP(all.me.balance)),
-    el("span", { class: "mo-sub" }, `Earned ${fmtEGP(all.me.earned)} · costs paid back ${fmtEGP(all.me.back)} · handed to you ${fmtEGP(all.me.paid)}`)));
+    el("span", { class: "mo-sub" }, meBits.length ? cap(meBits.join(" · ")) : "Nothing earned yet. Your share shows here once a project you work on gets paid.")));
   // late payments first
   if (all.late.length) {
     box.append(el("div", { class: "mx-k" }, el("span", {}, "Late payments")));
@@ -7214,10 +7234,10 @@ function renderMoneyPage() {
       mine && mine.balance > 0 ? el("span", { class: "setrow2-val" }, "you're owed " + fmtEGP(mine.balance)) : null, el("span", { class: "chev2", "aria-hidden": "true" }, "›"));
   })));
   // everything else
-  const row = (icon, k, val, attn) => el("button", { class: "setrow2", onclick: () => { moneyTab = k; render(); scrollTo(0, 0) } }, el("span", { class: "seticon2", "aria-hidden": "true" }, nIc(icon)),
+  const row = (icon, k, val, attn) => el("a", { class: "setrow2", href: "#money-" + k }, el("span", { class: "seticon2", "aria-hidden": "true" }, nIc(icon)),
     el("span", { class: "setrow2-name" }, MONEY_PARTS[k]), val ? el("span", { class: "setrow2-val" + (attn ? " attn" : "") }, val) : null, el("span", { class: "chev2", "aria-hidden": "true" }, "›"));
   box.append(el("section", { class: "setgroup" }, el("div", { class: "setgroup-h" }, "More about money"), el("div", { class: "setlist2" },
-    row("cal", "month", `${fmtEGP(all.month.received)} of ${fmtEGP(all.month.expected)}`),
+    row("cal", "month", all.month.expected ? `${fmtEGP(all.month.received)} of ${fmtEGP(all.month.expected)}` : ""),
     all.flow.received > 0 ? row("money", "flow", fmtEGP(all.flow.received)) : null,
     all.projects.length ? row("list", "phases", "") : null,
     row("users", "everyone", ""),
@@ -7676,9 +7696,9 @@ function searchResults(q) {
   for (const [tid, list] of Object.entries(dmMsgs)) { const u = tid.split("_").find(x => x !== me); if (u) inChat("dm:" + u, "Private chat", list || []) }
   for (const l of pLeads) if (has(l.name) || has(l.biz) || has(l.city) || (digits.length > 3 && leadDigits(l.phone).includes(digits))) push("Number", leadTitle(l), `${l.phone || ""} · ${groupName(l.gid)} · ${LEAD_NAME[l.status] || "New"}`, "partners", () => { phTab = "leads"; leadOut = null; leadNote = ""; leadDue = ""; leadLang = null; leadDel = false; leadOpen = l.id });
   for (const m of pMembers) if (has(m.name) || has(m.id)) push("Partner", m.name || m.id, groupName(m.gid), "partners", () => { phTab = "people" });
-  for (const g of (fundDoc && fundDoc.goals ? Object.values(fundDoc.goals) : [])) if (g && (has(g.name) || has(g.details))) push("Goal", g.name, "Team fund goal", "money", () => { moneyTab = "fund" });
-  for (const x of myNotes) if (has(x.text)) push("My note", x.text.slice(0, 90), "Only you see this", "me", () => { meNotesAll = true });
-  for (const t of personal) if (has(t.text)) push("My task", t.text, "Just for me", "me", () => { meTab = "tasks" });
+  for (const g of (fundDoc && fundDoc.goals ? Object.values(fundDoc.goals) : [])) if (g && (has(g.name) || has(g.details))) push("Goal", g.name, "Team fund goal", "money-fund", () => {});
+  for (const x of myNotes) if (has(x.text)) push("My note", x.text.slice(0, 90), "Only you see this", "me", () => { setTimeout(openMyNotes, 150) });
+  for (const t of personal) if (has(t.text)) push("My task", t.text, "Just for me", "me", () => { setTimeout(openMyTasks, 150) });
   return out;
 }
 function closeSearch() { searchOpen = false; const b = $("#search"); if (b) b.replaceChildren(); render() }
@@ -7686,7 +7706,7 @@ function renderSearch() {
   const box = $("#search"); if (!box) return;
   box.hidden = !searchOpen; if (!searchOpen) return;
   if (!box.firstChild) {
-    const inp = el("input", { id: "search-input", class: "noteinput", type: "search", placeholder: "Search tasks, projects, chat, numbers, notes…", autocomplete: "off", "aria-label": "Search" });
+    const inp = el("input", { id: "search-input", class: "noteinput", type: "search", placeholder: "Search everything", autocomplete: "off", enterkeyhint: "search", "aria-label": "Search tasks, projects, chats, people, numbers and notes" });
     let t = 0;
     inp.addEventListener("input", () => { searchQ = inp.value; clearTimeout(t); t = setTimeout(drawSearch, 60) });   // waits for a pause in typing, so typing never stutters
     inp.addEventListener("keydown", e => {
@@ -7723,7 +7743,7 @@ function welcomeCard() {
     ["Take the skills quiz", "So tasks go to the right people", !!prof.skills, () => { location.hash = "skills" }],
     ["Turn on alerts", "On your phone and your computer", pushOn || Object.keys(prof.pushSubs || {}).length > 0, () => { location.hash = "settings-alerts" }],
     ["Install the app", "Home Screen, Dock or desktop", isHomeScreenApp() || !!prof.installed, () => { location.hash = "settings-install" }],
-    ["Agree to the money rules", "How we share what we earn", ((prof.moneyAgreed || {}).version === ver), () => { moneyTab = "rules"; location.hash = "money" }],
+    ["Agree to the money rules", "How we share what we earn", ((prof.moneyAgreed || {}).version === ver), () => { location.hash = "money-rules" }],
     ["Say hi in the team chat", "", chat.some(m => m.by === me && !m.system), () => { location.hash = "chat-team" }],
     ["Join a project", "Open one and tap Ask to join the team", ideas.some(p => (p.members || {})[me]), () => { location.hash = "projects" }],
   ];
@@ -7877,9 +7897,11 @@ var addOpen = false, addLastFocus = null;
 function addWide() { return matchMedia("(min-width:1024px)").matches }
 function addFabTick() {
   let b = document.getElementById("add-fab");
-  const want = !!me && !partnerMode && !clientMode && !$("#app").hidden && (addWide() || !["chat", "agent", "settings"].includes(route().view));
+  // phones: the + floats only where adding is the main thing (Me, the project list, Money); pages that have their own add button don't get a second one
+  const r = route(), phoneOk = (r.view === "me" || (r.view === "projects" && !r.sub) || (r.view === "money" && (!r.tab || r.tab === "overview")));
+  const want = !!me && !partnerMode && !clientMode && !$("#app").hidden && (addWide() || phoneOk);
   document.documentElement.classList.toggle("has-add", want);
-  if (!want) { if (b) b.hidden = true; return }
+  if (!want) { if (b) b.hidden = true; document.documentElement.classList.toggle("has-add", addWide()); return }
   if (!b) {
     b = el("button", { type: "button", id: "add-fab", class: "add-fab", "aria-haspopup": "dialog", "aria-label": "Add a task, idea, message or money", title: "Add (N)", onclick: () => openAdd() },
       nIc("plus"), el("span", { class: "lbl" }, "New"), el("kbd", { class: "k" }, "N"));
@@ -7894,6 +7916,7 @@ const ADD_SIZE_TIME = { S: "Up to 2 hrs", M: "Up to 1 day", L: "1 to 3 days", XL
 function closeAdd(keepFocus) {
   if (!addOpen) return;
   addOpen = false; document.documentElement.classList.remove("add-lock");
+  sheetPop();
   const s = document.getElementById("add-sheet"); if (s) s.remove();
   if (!keepFocus && addLastFocus && addLastFocus.isConnected) try { addLastFocus.focus({ preventScroll: true }) } catch { }
   addLastFocus = null;
@@ -7907,7 +7930,7 @@ function openAdd(opts) {
   const st = { kind: "task", pid: cur ? cur.id : "__me", when: "today", size: "" };
   // the stage a new task goes in: the one you're looking at, else the stage the project is on now
   const phaseFor = p => (opts.phase && p.id === (cur && cur.id) && getPhases(p).find(x => x.id === opts.phase)) || (stageMap(p).cur && stageMap(p).cur.ph) || getPhases(p)[0] || null;
-  const leave = fn => { closeAdd(true); fn() };
+  const leave = fn => { sheetHist = null; closeAdd(true); fn() };   // going somewhere: keep the history step (back returns here)
 
   // task form
   const text = el("input", { id: "add-text", maxlength: "200", placeholder: "What needs doing?", autocomplete: "off", enterkeyhint: "done" });
@@ -7961,9 +7984,10 @@ function openAdd(opts) {
     const list = addMoneyProjects();
     return el("div", { class: "add-form" }, el("span", { class: "add-l" }, "Which project is the money for?"),
       list.length ? el("div", { class: "add-plist" }, list.map(p => el("button", { type: "button", class: "add-pbtn", onclick: () => leave(() => {
-        const go = () => { projTab = "money"; moneyForm = { pid: p.id, kind: "pay" }; render() };
-        if (location.hash === "#project-" + p.id) go();
-        else { pendingTab = "money"; addEventListener("hashchange", () => setTimeout(go, 0), { once: true }); location.hash = "project-" + p.id }
+        const go = () => { moneyForm = { pid: p.id, kind: "pay" }; render() };
+        const h = "#part-money-" + p.id;
+        if (location.hash === h) go();
+        else { addEventListener("hashchange", () => setTimeout(go, 0), { once: true }); location.hash = h }
       }) }, el("b", {}, p.title), nIc("arrow"))))
         : el("p", { class: "add-note" }, "Money is recorded on a project's Money tab by its planners. None of your projects has a deal set up yet."));
   };
@@ -7987,11 +8011,13 @@ function openAdd(opts) {
       tiles, body));
   document.body.append(sheet);
   document.documentElement.classList.add("add-lock");
+  sheetPush(() => closeAdd(true));
   // computers: start typing straight away (phones wait for a tap, so the keyboard doesn't cover the sheet)
   if (addWide()) setTimeout(() => { if (addOpen) text.focus() }, 60);
   else setTimeout(() => { const t = sheet.querySelector(".add-tile"); if (t && addOpen) t.focus({ preventScroll: true }) }, 60);
 }
-addEventListener("hashchange", () => { if (addOpen) closeAdd(true); addFabTick() });
+// going to another page closes the sheet; its history step is simply left behind (taking it back would undo the move)
+addEventListener("hashchange", () => { sheetHist = null; if (addOpen) closeAdd(true); addFabTick() });
 addEventListener("resize", () => addFabTick());
 // While the sheet is open it gets the keys first: Escape closes it (and nothing under it), Tab stays inside it.
 document.addEventListener("keydown", e => {
@@ -8013,6 +8039,15 @@ document.addEventListener("keydown", e => {
   if (e.key === "n" || e.key === "N") { e.preventDefault(); openAdd() }
   else if (e.key === "/" && !searchOpen) { e.preventDefault(); searchOpen = true; alertsOpen = false; asstOpen = false; render() }
 });
+/* ----- the phone's back button closes an open sheet (instead of leaving the page) ----- */
+// Opening a sheet adds one step to the history; back takes it away and closes the sheet. Closing it with the
+// sheet's own Close button takes the step back too, so the history stays clean.
+var sheetHist = null, sheetHistHash = "";
+function sheetPush(close) { if (sheetHist) return; sheetHist = close; sheetHistHash = location.hash; try { history.pushState({ sheet: 1 }, "") } catch { } }
+// only steps back while still on the page the sheet opened on: after moving to another page, going back would undo the move
+function sheetPop() { if (!sheetHist) return; sheetHist = null; try { if (history.state && history.state.sheet && location.hash === sheetHistHash) history.back() } catch { } }
+addEventListener("popstate", () => { if (sheetHist) { const f = sheetHist; sheetHist = null; f(true) } });
+
 // the search bar on computers shows the right key for this computer
 { const k = document.querySelector("#search-btn .sb-k"); if (k && /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent)) k.textContent = "⌘ K" }
 
@@ -8029,7 +8064,7 @@ function moreTabTick() {
 
 /* ----- a simple sheet (All my tasks, My notes): same look as the Add sheet ----- */
 var simpleSheetDraw = null;
-function closeSimpleSheet() { const s = document.getElementById("simple-sheet"); if (s) s.remove(); simpleSheetDraw = null; document.documentElement.classList.remove("add-lock") }
+function closeSimpleSheet() { const s = document.getElementById("simple-sheet"); if (!s) return; s.remove(); simpleSheetDraw = null; document.documentElement.classList.remove("add-lock"); sheetPop() }
 function openSimpleSheet(title, draw) {
   closeSimpleSheet();
   const body = el("div", { class: "add-body ss-body" });
@@ -8043,10 +8078,11 @@ function openSimpleSheet(title, draw) {
   simpleSheetDraw();
   document.body.append(sheet);
   document.documentElement.classList.add("add-lock");
+  sheetPush(() => closeSimpleSheet());
   setTimeout(() => { const b = sheet.querySelector(".add-x"); if (b) b.focus({ preventScroll: true }) }, 60);
 }
 document.addEventListener("keydown", e => { if (e.key === "Escape" && document.getElementById("simple-sheet")) { e.preventDefault(); e.stopImmediatePropagation(); closeSimpleSheet() } }, true);
-addEventListener("hashchange", () => closeSimpleSheet());
+addEventListener("hashchange", () => { sheetHist = null; closeSimpleSheet() });
 function openMyTasks() {
   openSimpleSheet("All my tasks", body => {
     const all = myTasks().filter(x => !x.closed), today = todayStr();
