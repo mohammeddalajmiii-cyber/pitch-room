@@ -16,7 +16,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:image" content="https://mohammeddalajmiii-cyber.github.io/the-office-/og.png?v=4">
 <meta name="apple-mobile-web-app-title" content="Pitch Room">
-<meta name="build" content="20261129232142">
+<meta name="build" content="20261130040159">
 <link rel="manifest" href="manifest.json?v=5">
 <link rel="icon" href="favicon.ico" sizes="48x48">
 <link rel="icon" href="torch-32.png" type="image/png" sizes="32x32">
@@ -42,7 +42,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://firestore.googleapis.com">
-<link rel="modulepreload" href="assets/app-20261129232142.js">
+<link rel="modulepreload" href="assets/app-20261130040159.js">
 <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js">
 <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js">
 <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js">
@@ -2900,8 +2900,28 @@ body.sheet-open{overflow:hidden}
 <script>
   // Returning visitors skip the loading screen and see their page right away.
   try { if (localStorage.getItem("pitchroom-cache-v1")) { document.getElementById("boot").hidden = true; document.getElementById("app").hidden = false } } catch (e) {}
+  // Never leave someone on "Loading…" forever: if the sign-in service can't load (weak or blocked connection),
+  // say so and offer a retry button, right away on a load error or after 20 seconds of waiting.
+  (function () {
+    var boot = document.getElementById("boot"), shown = false;
+    function stuck(failed) {
+      if (shown || !boot || boot.hidden) return;
+      shown = true;
+      var p = boot.querySelector("p");
+      if (p) p.textContent = failed ? "Couldn't connect. Check your internet connection and try again." : "This is taking longer than usual. Check your internet connection or try again.";
+      var b = document.createElement("button");
+      b.className = "btn primary"; b.type = "button"; b.textContent = "Try again";
+      b.addEventListener("click", function () { location.reload() });
+      boot.appendChild(b);
+    }
+    addEventListener("unhandledrejection", function (e) {
+      var m = String((e.reason && e.reason.message) || e.reason || "");
+      if (/dynamically imported module|Failed to fetch|Importing a module script failed|NetworkError/i.test(m)) stuck(true);
+    });
+    setTimeout(function () { stuck(false) }, 20000);
+  })();
 </script>
-<script type="module" src="assets/app-20261129232142.js"></script>
+<script type="module" src="assets/app-20261130040159.js"></script>
     <svg width="0" height="0" style="position:absolute" aria-hidden="true" id="nc-icons">
       <symbol id="ni-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></symbol>
       <symbol id="ni-edit" viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></symbol>

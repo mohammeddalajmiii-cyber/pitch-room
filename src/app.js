@@ -851,7 +851,8 @@ PHASE: Setup
 - Make the Instagram page | Omar | skill: Creator | steps: pick a name; design the logo; first 3 posts`;
 const importState = {};   // project id -> { open, text, preview }
 
-function ymdOk(s) { return /^\d{4}-\d{2}-\d{2}$/.test(s) && !isNaN(new Date(s + "T12:00").getTime()) }
+// a real calendar day only: JavaScript quietly turns 2026-02-30 into March 2, so the date must read back the same
+function ymdOk(s) { if (!/^\d{4}-\d{2}-\d{2}$/.test(s)) return false; const d = new Date(s + "T12:00"); return !isNaN(d.getTime()) && ymd(d) === s }
 function toYmd(raw) {
   const v = raw.trim(); if (ymdOk(v)) return v;
   const t = Date.parse(v + (/\d{4}/.test(v) ? "" : " " + new Date().getFullYear()));

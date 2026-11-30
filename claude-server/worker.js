@@ -291,7 +291,8 @@ const SIZES = { S: { name: "Small", pts: 1, time: "up to 2 hours" }, M: { name: 
 const PLANNERS = "planners";
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
 const today = () => new Intl.DateTimeFormat("en-CA", { timeZone: TZ, year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
-const ymdOk = s => /^\d{4}-\d{2}-\d{2}$/.test(s) && !isNaN(new Date(s + "T12:00:00Z").getTime());
+// a real calendar day only: JavaScript quietly turns 2026-02-30 into March 2, so the date must read back the same
+const ymdOk = s => { if (!/^\d{4}-\d{2}-\d{2}$/.test(s)) return false; const d = new Date(s + "T12:00:00Z"); return !isNaN(d.getTime()) && d.toISOString().slice(0, 10) === s };
 const norm = s => String(s || "").toLowerCase().replace(/\s+/g, " ").trim();
 const clip = (s, n) => { s = String(s || "").replace(/\s+/g, " ").trim(); return s.length > n ? s.slice(0, n - 1) + "…" : s };
 const userErr = text => Object.assign(new Error(text), { user: true });
@@ -447,7 +448,8 @@ function projectText(B, p) {
   if (p.status === "voting") { const v = Object.values(p.votes || {}); L.push(`Vote: ${v.filter(x => x === "keep").length} keep, ${v.filter(x => x === "drop").length} drop (needs 2 keeps, then the person who pitched it confirms it)`) }
   const done = ts.filter(t => t.done).length;
   L.push(`Tasks: ${ts.length - done} open, ${done} done`);
-  const groups = phases.length ? phases.map(ph => [ph, ts.filter(t => t.phase === ph.id)]) : [[{ name: "Tasks" }, ts]];
+  // a project with no phases yet shows no made-up "Tasks" phase (adding a task to "Tasks" would then say "New phase: Tasks")
+  const groups = phases.length ? phases.map(ph => [ph, ts.filter(t => t.phase === ph.id)]) : [[{ name: "Tasks", virtual: true }, ts]];
   const placed = new Set(groups.flatMap(([, l]) => l.map(t => t.id))), loose = ts.filter(t => !placed.has(t.id));
   if (loose.length) groups.push([{ name: "Other" }, loose]);
   for (const [ph, list] of groups) {
@@ -506,6 +508,7 @@ async function updateTask(u, B, a) {
   const work = canWork(B, p, t), planner = canPlan(B, p);
   const need = (ok, why) => { if (!ok) throw userErr(why) };
   const notMine = `"${clip(t.text, 60)}" isn't your task, and you don't plan ${p.title}. Only its people or a planner can change it.`;
+  if (a.text != null && String(a.text) !== "" && !String(a.text).trim()) throw userErr("A task name can't be empty.");
   if (a.text != null && String(a.text).trim()) { need(work, notMine); sets[t.path + ".text"] = clip(a.text, 200); did.push("renamed") }
   if (a.due != null) {
     need(work, notMine);
@@ -541,6 +544,8 @@ async function updateTask(u, B, a) {
     } else if (st === "done" || st === "finished" || st === "complete") {
       need(work, notMine); need(!t.done, "That task is already done.");
       if (inCheck(t)) need(false, "It's already finished and waiting for a check. A planner confirms it with status: confirm.");
+      const openSteps = Object.values(t.check || {}).filter(c => c && c.text && !c.done).length;
+      if (openSteps) did.push(`heads-up: ${openSteps} checklist ${openSteps === 1 ? "step isn't" : "steps aren't"} ticked yet`);
       if (needsSend(B, p, t)) { Object.assign(sets, { [t.path + ".review"]: { by: B.me, at: now }, [t.path + ".status"]: "doing" }); dels.push(t.path + ".changes"); did.push(`sent for a check (${t.checker === PLANNERS ? "a planner" : firstOf(B, t.checker)} confirms it, then it counts as done)`) }
       else { Object.assign(sets, { [t.path + ".done"]: true, [t.path + ".doneBy"]: B.me, [t.path + ".doneAt"]: now }); did.push("done") }
     } else if (st === "confirm" || st === "checked" || st === "approve") {

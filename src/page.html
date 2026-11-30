@@ -2899,6 +2899,26 @@ body.sheet-open{overflow:hidden}
 <script>
   // Returning visitors skip the loading screen and see their page right away.
   try { if (localStorage.getItem("pitchroom-cache-v1")) { document.getElementById("boot").hidden = true; document.getElementById("app").hidden = false } } catch (e) {}
+  // Never leave someone on "Loading…" forever: if the sign-in service can't load (weak or blocked connection),
+  // say so and offer a retry button, right away on a load error or after 20 seconds of waiting.
+  (function () {
+    var boot = document.getElementById("boot"), shown = false;
+    function stuck(failed) {
+      if (shown || !boot || boot.hidden) return;
+      shown = true;
+      var p = boot.querySelector("p");
+      if (p) p.textContent = failed ? "Couldn't connect. Check your internet connection and try again." : "This is taking longer than usual. Check your internet connection or try again.";
+      var b = document.createElement("button");
+      b.className = "btn primary"; b.type = "button"; b.textContent = "Try again";
+      b.addEventListener("click", function () { location.reload() });
+      boot.appendChild(b);
+    }
+    addEventListener("unhandledrejection", function (e) {
+      var m = String((e.reason && e.reason.message) || e.reason || "");
+      if (/dynamically imported module|Failed to fetch|Importing a module script failed|NetworkError/i.test(m)) stuck(true);
+    });
+    setTimeout(function () { stuck(false) }, 20000);
+  })();
 </script>
 <script type="module">
 /*APP*/
