@@ -16,7 +16,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:image" content="https://mohammeddalajmiii-cyber.github.io/the-office-/og.png?v=4">
 <meta name="apple-mobile-web-app-title" content="Pitch Room">
-<meta name="build" content="20261130040159">
+<meta name="build" content="20261130045601">
 <link rel="manifest" href="manifest.json?v=5">
 <link rel="icon" href="favicon.ico" sizes="48x48">
 <link rel="icon" href="torch-32.png" type="image/png" sizes="32x32">
@@ -42,7 +42,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://firestore.googleapis.com">
-<link rel="modulepreload" href="assets/app-20261130040159.js">
+<link rel="modulepreload" href="assets/app-20261130045601.js">
 <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js">
 <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js">
 <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js">
@@ -2186,6 +2186,47 @@ fieldset.co-fs{border:1px solid var(--line)}
 .co-two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .co-check{display:flex;align-items:center;gap:10px;min-height:44px;font-size:15px;cursor:pointer}
 .co-check input{width:20px;height:20px;accent-color:var(--fill)}
+/* the company profile, as in the official PDF */
+.co-cover{display:grid;gap:16px;padding:24px 22px;background:#2A2D31;border-color:#2A2D31;color:#F2F4F5;background-image:radial-gradient(120% 90% at 85% 0%,#0D5E63 0%,rgba(13,94,99,0) 60%)}
+.co-cover h2{margin:4px 0 0;font:800 clamp(24px,6.4vw,34px)/1.12 var(--display);letter-spacing:-.02em;color:#F2F4F5}
+.co-cover h2 em{font-style:normal;color:#5FB3A8}
+.co-cover .co-chips span{background:#3A3F45;color:#F2F4F5}
+.co-cover-foot{display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;font-size:13px;color:#A8D8D0}
+.co-chips{display:flex;flex-wrap:wrap;gap:8px}
+.co-chips span{padding:6px 12px;border-radius:999px;background:var(--accent-soft);color:var(--accent);font:600 13px/1.3 var(--body)}
+.co-chips.soft span{background:#A8D8D0;color:#0F3F42}
+.co-journey{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.co-journey li{display:grid;grid-template-columns:auto 1fr;column-gap:12px;row-gap:2px;padding:14px;border:1px solid var(--line);border-radius:14px}
+.co-journey li.last{background:#0D5E63;border-color:#0D5E63;color:#fff}
+.co-jn{grid-row:span 3;align-self:start;min-width:34px;height:26px;border-radius:999px;background:var(--fill);color:#fff;font:700 12.5px/26px var(--body);text-align:center}
+.co-journey li.last .co-jn{background:#A8D8D0;color:#0F3F42}
+.co-jk{font:600 11.5px/1.3 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.12em;text-transform:uppercase;color:var(--accent)}
+.co-journey li.last .co-jk{color:#A8D8D0}
+.co-journey b{font:800 17px/1.25 var(--display);letter-spacing:-.01em}
+.co-jd{color:var(--muted);font-size:14px;line-height:1.45}
+.co-journey li.last .co-jd{color:#DCEDEE}
+.co-teal{background:#0D5E63;border-color:#0D5E63;color:#fff}
+.co-teal h2,.co-teal p{color:#fff}.co-teal .co-kick{color:#A8D8D0}.co-teal .co-kick::before{background:#5FB3A8}
+.co-shot{display:block;width:100%;height:auto;border-radius:14px;border:1px solid var(--line);background:#E9ECEF}
+.co-inc{margin-top:4px}
+.co-inc summary{cursor:pointer;color:var(--accent);font:600 13.5px/1.4 var(--body);padding:4px 0;list-style-position:inside}
+.co-inc ul{margin:4px 0 2px;padding:0;list-style:none;display:grid;gap:4px}
+.co-inc li,.co-ticks li{position:relative;padding-left:22px;font-size:13.5px;line-height:1.45;color:var(--ink)}
+.co-inc li::before,.co-ticks li::before{content:"";position:absolute;left:3px;top:4px;width:9px;height:5px;border-left:2px solid var(--accent);border-bottom:2px solid var(--accent);transform:rotate(-45deg)}
+.co-rules.co-ticks{list-style:none;padding-left:0}
+.co-name{display:grid;gap:4px}
+.co-name b{font:800 24px/1.15 var(--display);letter-spacing:-.01em}
+.co-balance{display:flex;height:22px;border-radius:8px;overflow:hidden;border:1px solid var(--line)}
+.co-files .co-file{gap:6px;padding-top:10px;padding-bottom:10px}
+.co-file-main{display:flex;align-items:center;gap:12px;flex:1;min-width:0;color:inherit;text-decoration:none}
+.co-file .setrow2-name{display:grid;gap:2px;min-width:0}
+.co-file .co-x{text-decoration:none}
+.co-files-note{margin:8px 4px 0}
+.co-kv.stack>div{display:grid;gap:3px;justify-content:stretch}
+.co-kv.stack b{text-align:left;font-weight:600}
+.co-amt small.co-usd{display:block;margin-top:2px}
+.co-sec a:not(.btn){color:var(--accent);font-weight:600}
+.co-shot{max-width:100%;height:auto}
 .co-more-body{display:grid;gap:12px;padding-top:4px}
 .co-del{justify-self:start;font-size:14px;padding:10px 0}
 .co-del.sure{color:var(--ink);font-weight:700}
@@ -2921,7 +2962,7 @@ body.sheet-open{overflow:hidden}
     setTimeout(function () { stuck(false) }, 20000);
   })();
 </script>
-<script type="module" src="assets/app-20261130040159.js"></script>
+<script type="module" src="assets/app-20261130045601.js"></script>
     <svg width="0" height="0" style="position:absolute" aria-hidden="true" id="nc-icons">
       <symbol id="ni-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></symbol>
       <symbol id="ni-edit" viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></symbol>

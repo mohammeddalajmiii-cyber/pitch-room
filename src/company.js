@@ -34,29 +34,30 @@ window.ArdentShared = { totals: coTotals, num: coNum, fmt: coFmt, longDate: coLo
 const CO_VALID = "28 February 2027";
 const CO_PRICES = [
   { id: "web", name: "Websites", line: "Fast, mobile-first websites that make it easy for customers to contact you. You own the site once it is paid for.", items: [
-    { n: "Starter", t: "One page that gets you online fast", time: "5 working days", egp: 7500, usd: 450, q: "Website · Starter", d: "One-page website, mobile-friendly, WhatsApp button and contact form, set up for Google search." },
-    { n: "Business", rec: 1, t: "The full company website most businesses need: up to 6 pages in English and Arabic", time: "12 working days", egp: 18000, usd: 1200, q: "Website · Business", d: "Up to 6 pages in English and Arabic, custom design, analytics and conversion tracking." },
-    { n: "Pro", t: "A bigger site, up to 12 pages, with content you update yourself", time: "20 working days", egp: 35000, usd: 2400, q: "Website · Pro", d: "Up to 12 pages in English and Arabic, custom design and graphics, a blog or news section you can edit." },
+    { f: ["1 page, 1 language", "Our layout in your colours", "Mobile-friendly and fast", "WhatsApp button and contact form", "Set up for Google search", "Text: yours, edited by us"], n: "Starter", t: "One page that gets you online fast", time: "5 working days", egp: 7500, usd: 450, q: "Website · Starter", d: "One-page website, mobile-friendly, WhatsApp button and contact form, set up for Google search." },
+    { f: ["Up to 6 pages, English and Arabic", "Custom design", "Mobile-friendly and fast", "WhatsApp button and contact form", "Set up for Google search", "Analytics and conversion tracking", "Text: yours, edited by us"], n: "Business", rec: 1, t: "The full company website most businesses need: up to 6 pages in English and Arabic", time: "12 working days", egp: 18000, usd: 1200, q: "Website · Business", d: "Up to 6 pages in English and Arabic, custom design, analytics and conversion tracking." },
+    { f: ["Up to 12 pages, English and Arabic", "Custom design and graphics", "Mobile-friendly and fast", "WhatsApp button and contact form", "Set up for Google search", "Analytics and conversion tracking", "Blog or news section you can edit", "Text: written by our team"], n: "Pro", t: "A bigger site, up to 12 pages, with content you update yourself", time: "20 working days", egp: 35000, usd: 2400, q: "Website · Pro", d: "Up to 12 pages in English and Arabic, custom design and graphics, a blog or news section you can edit." },
     { n: "Online store", t: "Products, cart, online payment and order management. Quoted after a short call.", from: 1, egp: 45000, usd: 3000, q: "Online store", d: "Products, cart, online payment and order management." },
     { n: "Website care plan", t: "Hosting, security updates, backups and small changes. Domain renewal billed yearly, at cost.", per: "month", egp: 1500, usd: 60, q: "Website care plan", d: "Hosting, security updates, backups and small text or image changes." }] },
   { id: "ads", name: "Google Ads", line: "We set up, run and improve campaigns so clients reach people who are already searching for what they sell.", items: [
     { n: "Account setup, once", t: "Google Ads account, conversion tracking and the first campaign, ready within 5 working days", egp: 3000, usd: 200, q: "Google Ads · account setup", d: "Google Ads account, conversion tracking and the first campaign, ready to launch." },
-    { n: "Starter", t: cur => `For a first campaign. Suits an ad budget up to ${cur === "USD" ? "USD 2,000" : "EGP 30,000"} a month`, per: "month", egp: 4000, usd: 300, q: "Google Ads management · Starter", d: "1 Search campaign, keywords and ads, weekly optimization, monthly report." },
-    { n: "Growth", rec: 1, t: cur => `Up to 3 campaigns with remarketing and a monthly call. Ad budget up to ${cur === "USD" ? "USD 5,000" : "EGP 75,000"} a month`, per: "month", egp: 7500, usd: 550, q: "Google Ads management · Growth", d: "Up to 3 campaigns including remarketing, optimization twice a week, landing page advice, monthly report and call." },
-    { n: "Scale", t: "12% of the ad budget, for large budgets. Report and call every 2 weeks", per: "month", min: 1, egp: 10000, usd: 800, q: "Google Ads management · Scale", d: "12% of the monthly ad budget, minimum fee shown. Campaigns as needed, report and call every 2 weeks." },
+    { f: cur => ["1 Search campaign", "Keywords and ad writing", "Conversion tracking", "Optimization every week", "Monthly report", "Suits an ad budget up to " + (cur === "USD" ? "USD 2,000" : "EGP 30,000") + " a month"], n: "Starter", t: cur => `For a first campaign. Suits an ad budget up to ${cur === "USD" ? "USD 2,000" : "EGP 30,000"} a month`, per: "month", egp: 4000, usd: 300, q: "Google Ads management · Starter", d: "1 Search campaign, keywords and ads, weekly optimization, monthly report." },
+    { f: cur => ["Up to 3 campaigns, including remarketing", "Keywords and ad writing", "Conversion tracking", "Optimization twice a week", "Landing page advice", "Monthly report and monthly review call", "Suits an ad budget up to " + (cur === "USD" ? "USD 5,000" : "EGP 75,000") + " a month"], n: "Growth", rec: 1, t: cur => `Up to 3 campaigns with remarketing and a monthly call. Ad budget up to ${cur === "USD" ? "USD 5,000" : "EGP 75,000"} a month`, per: "month", egp: 7500, usd: 550, q: "Google Ads management · Growth", d: "Up to 3 campaigns including remarketing, optimization twice a week, landing page advice, monthly report and call." },
+    { f: cur => ["No limit on campaigns, including YouTube", "Keywords and ad writing", "Conversion tracking", "Optimization several times a week", "Landing page advice", "Report and review call every 2 weeks", "For ad budgets above " + (cur === "USD" ? "USD 5,000" : "EGP 75,000") + " a month", "12% of the ad budget, minimum " + (cur === "USD" ? "USD 800" : "EGP 10,000") + " a month"], n: "Scale", t: "12% of the ad budget, for large budgets. Report and call every 2 weeks", per: "month", min: 1, egp: 10000, usd: 800, q: "Google Ads management · Scale", d: "12% of the monthly ad budget, minimum fee shown. Campaigns as needed, report and call every 2 weeks." },
     { n: "Ad budget", t: "Goes to Google in full, with Google's invoice", per: "month", quoteOnly: 1, egp: 0, usd: 0, q: "Google Ads budget", d: "Ad budget paid to Google in full. Google's invoice is shared with you." }],
-    note: cur => `The ad budget is separate from our fee and goes to Google in full. We recommend at least ${cur === "USD" ? "USD 300" : "EGP 6,000"} a month.` },
+    note: cur => `The ad budget is separate from our fee and goes to Google in full. If the client pays it through us, we pass all of it on and show Google's invoice. We recommend at least ${cur === "USD" ? "USD 300" : "EGP 6,000"} a month.` },
   { id: "brand", name: "Brand identity and company profile", line: "A logo and look that fit the business, and a company profile buyers can read on their phone.", items: [
-    { n: "Essential", t: "Logo, colours and fonts, and a 4-page profile in English", time: "6 working days", egp: 5000, usd: 350, q: "Brand identity · Essential", d: "Logo design, brand colours and fonts, logo files, a 4-page company profile in English." },
-    { n: "Professional", rec: 1, t: "Logo and a sales profile in English and Arabic, written by our team, with 3 custom graphics", time: "7 working days", egp: 8000, usd: 600, q: "Brand identity · Professional", d: "Logo design, brand colours and fonts, a 4-page profile in English and Arabic written by our team, 3 custom graphics, print-ready and source files." },
+    { f: ["Logo design, brand colours and fonts", "Logo files: PNG, SVG, PDF in colour, black and white", "Company profile: 4 pages in English", "Text: yours, edited and laid out", "Service icons and WhatsApp QR code", "PDF for WhatsApp and email"], n: "Essential", t: "Logo, colours and fonts, and a 4-page profile in English", time: "6 working days", egp: 5000, usd: 350, q: "Brand identity · Essential", d: "Logo design, brand colours and fonts, logo files, a 4-page company profile in English." },
+    { f: ["Logo design, brand colours and fonts", "Logo files: PNG, SVG, PDF in colour, black and white", "Company profile: 4 pages in English and 4 in Arabic", "Text: written by our team", "3 custom graphics, such as a map or timeline", "Service icons and WhatsApp QR code", "PDF for WhatsApp and email, plus print-ready PDF and source files"], n: "Professional", rec: 1, t: "Logo and a sales profile in English and Arabic, written by our team, with 3 custom graphics", time: "7 working days", egp: 8000, usd: 600, q: "Brand identity · Professional", d: "Logo design, brand colours and fonts, a 4-page profile in English and Arabic written by our team, 3 custom graphics, print-ready and source files." },
     { n: "Extra language", t: "The company profile in another language", egp: 1500, usd: 100, q: "Extra language edition", d: "The company profile in another language." },
     { n: "Stationery set", t: "Business card, letterhead and email signature", egp: 1500, usd: 100, q: "Stationery set", d: "Business card, letterhead and email signature." },
     { n: "Editable profile", t: "In PowerPoint or Canva, to update yourself", egp: 1000, usd: 70, q: "Editable profile", d: "The company profile in PowerPoint or Canva." }] },
   { id: "social", name: "Social media", line: "Instagram and TikTok content, scripted, made and posted by our team after the client approves it. 12 posts a month.", items: [
-    { n: "Basic", t: "3 short videos, 5 carousels, 4 image posts", per: "month", egp: 8000, usd: 550, q: "Social media · Basic", d: "12 posts a month on Instagram and TikTok: 3 short videos, 5 carousels, 4 image posts." },
-    { n: "Standard", rec: 1, t: "4 videos with voiceover, 4 carousels, 4 image posts, 4 stories, 1 ad campaign", per: "month", egp: 10000, usd: 700, q: "Social media · Standard", d: "12 posts a month: 4 short videos with voiceover, 4 carousels, 4 image posts, 4 stories, 1 ad campaign." },
-    { n: "Premium", t: "5 longer videos with voiceover, 5 carousels, 2 image posts, 8 stories, 1 ad campaign", per: "month", egp: 12000, usd: 850, q: "Social media · Premium", d: "12 posts a month: 5 longer videos with voiceover, 5 carousels, 2 image posts, 8 stories, 1 ad campaign." }],
-    note: () => "Ad budgets for Meta and TikTok are paid by the client directly. Packages run month to month, each month paid before it starts." }
+    { f: ["3 short videos for Reels and TikTok, up to 15 seconds", "5 carousels, up to 5 slides", "4 image posts", "12 posts a month, 3 a week"], n: "Basic", t: "3 short videos, 5 carousels, 4 image posts", per: "month", egp: 8000, usd: 550, q: "Social media · Basic", d: "12 posts a month on Instagram and TikTok: 3 short videos, 5 carousels, 4 image posts." },
+    { f: ["4 short videos, up to 20 seconds", "4 carousels, up to 5 slides", "4 image posts", "12 posts a month, 3 a week", "Voiceover and subtitles on every video, Arabic or English", "4 stories a month", "1 ad campaign, set up and monitored"], n: "Standard", rec: 1, t: "4 videos with voiceover, 4 carousels, 4 image posts, 4 stories, 1 ad campaign", per: "month", egp: 10000, usd: 700, q: "Social media · Standard", d: "12 posts a month: 4 short videos with voiceover, 4 carousels, 4 image posts, 4 stories, 1 ad campaign." },
+    { f: ["5 short videos, up to 25 seconds", "5 carousels, up to 5 slides", "2 image posts", "12 posts a month, 3 a week", "Voiceover and subtitles on every video, Arabic or English", "8 stories a month", "1 ad campaign, set up and monitored"], n: "Premium", t: "5 longer videos with voiceover, 5 carousels, 2 image posts, 8 stories, 1 ad campaign", per: "month", egp: 12000, usd: 850, q: "Social media · Premium", d: "12 posts a month: 5 longer videos with voiceover, 5 carousels, 2 image posts, 8 stories, 1 ad campaign." }],
+    every: ["Captions and hashtags in Arabic and English", "Account setup once: bio, highlights and links", "A monthly calendar the client approves before we post", "A monthly report on what worked"],
+    note: () => "Ad budgets for Meta and TikTok are not included. The client pays them directly, in an amount agreed before each campaign. Packages run month to month, each month paid before it starts." }
 ];
 const coGoodToKnow = cur => [
   ["Payment", "One-time work: 50% to start and 50% on delivery. Monthly services: paid before each month. " + (cur === "USD" ? "International bank transfer within 5 days of the invoice; transfer fees are paid by the sender." : "Bank transfer or InstaPay, within 5 days of the invoice.")],
@@ -140,12 +141,32 @@ function coTorch(onDark, size) {
   return svg;
 }
 const coLockup = (onDark, size = 34) => el("span", { class: "co-lockup" + (onDark ? " dark" : "") }, coTorch(onDark, size), el("span", { class: "co-word" }, el("b", {}, "Ardent"), " ", el("span", {}, "Creative Studios")));
-// a link to the official PDF, if someone added one; otherwise a quiet way to add it
+// the official files, kept with the site in files/. A share link added in Our details takes their place.
+const CO_FILES = [
+  { key: "profile", name: "Company profile", file: "Ardent-Creative-Studios-Company-Profile.pdf", note: "For clients · 2026", size: "6.7 MB" },
+  { key: "priceEGP", name: "Price list, EGP", file: "Ardent-Creative-Studios-Price-List-EGP.pdf", note: "For clients · valid until 28 Feb 2027", size: "0.5 MB" },
+  { key: "priceUSD", name: "Price list, USD", file: "Ardent-Creative-Studios-Price-List-USD.pdf", note: "For clients · valid until 28 Feb 2027", size: "0.5 MB" },
+  { key: "brand", name: "Brand guidelines", file: "Ardent-Creative-Studios-Brand-Guidelines.pdf", note: "For the team · version 1, Nov 2026", size: "0.5 MB" },
+  { key: "priceBlank", name: "Price list, blank", file: "Ardent-Creative-Studios-Price-List-Blank.pdf", note: "For the team · empty prices to fill in", size: "0.5 MB" },
+  { key: "example", name: "Example quotation", file: "Ardent-Creative-Studios-Example-Quotation.pdf", note: "For the team · how a finished quote looks", size: "0.3 MB" }];
+const coFileUrl = key => {
+  const own = ((coDetails.links || {})[key] || "").trim(), f = CO_FILES.find(x => x.key === key);
+  return /^https?:\/\//i.test(own) ? own : f ? "files/" + f.file : "";
+};
 function coPdfLink(key, label) {
-  const url = ((coDetails.links || {})[key] || "").trim();
-  if (/^https?:\/\//i.test(url)) return el("a", { class: "btn small primary co-pdf", href: url, target: "_blank", rel: "noopener" }, nIc("file"), label || "Open the PDF");
-  return null;   // the links are added in Our details; until then nothing shows here
+  const url = coFileUrl(key); if (!url) return null;
+  return el("a", { class: "btn small primary co-pdf", href: url, target: "_blank", rel: "noopener" }, nIc("file"), label || "Open the PDF");
 }
+// one file as a row: tap to open it, the arrow to save it
+function coFileRow(f) {
+  const url = coFileUrl(f.key);
+  return el("div", { class: "setrow2 static co-file" },
+    el("a", { class: "co-file-main", href: url, target: "_blank", rel: "noopener" },
+      el("span", { class: "seticon2", "aria-hidden": "true" }, nIc("file")),
+      el("span", { class: "setrow2-name" }, el("b", {}, f.name), el("span", { class: "co-t" }, "PDF · " + f.size + " · " + f.note))),
+    el("a", { class: "co-x", href: url, download: f.file, "aria-label": "Save " + f.name }, nIc("down")));
+}
+const coFileList = keys => el("div", { class: "setlist2 co-files" }, CO_FILES.filter(f => !keys || keys.includes(f.key)).map(coFileRow));
 
 /* ---------- the page ---------- */
 function renderCompany() {
@@ -162,7 +183,8 @@ function renderCompany() {
   const make = canMakeDocs(), docs = coDocList();
   box.append(el("h1", { class: "set-title" }, "Company"),
     el("section", { class: "mx-card co-hero" }, coLockup(document.documentElement.dataset.theme !== "light", 40), el("p", {}, "We make businesses easy to find and easy to choose."),
-      el("span", {}, "Websites · Google Ads · Brand identity · Social media")));
+      el("span", {}, "Websites · Web apps · Google Ads · Brand identity · Social media"),
+      el("span", {}, "Egypt · Europe · Gulf · English and Arabic")));
   box.append(coKick("Quotations and invoices", docs.length > 4 ? el("a", { href: "#company-docs" }, "See all") : null));
   if (make) box.append(el("div", { class: "co-make" },
     el("a", { class: "btn primary", href: "#company-new-quote" }, nIc("plus"), "New quotation"),
@@ -175,6 +197,8 @@ function renderCompany() {
     coRow("money", "Price list", "EGP and USD", "#company-prices"),
     coRow("star", "Brand guidelines", "", "#company-brand"),
     coRow("info", "Our details", coDetails.whatsapp || coDetails.email ? "" : (make ? "Add them" : ""), "#company-details", !(coDetails.whatsapp || coDetails.email) && make))));
+  box.append(el("section", { class: "setgroup" }, el("div", { class: "setgroup-h" }, "Files"), coFileList(),
+    el("p", { class: "co-small co-files-note" }, "The official PDFs. Tap one to open it, or the arrow to save it and send it on WhatsApp or email.")));
 }
 function coDocRows(docs) {
   return el("div", { class: "setlist2" }, docs.map(d => {
@@ -198,40 +222,67 @@ function coAllDocs(body) {
     [["all", "All"], ["quote", "Quotations"], ["invoice", "Invoices"]].map(([v, l]) => el("button", { "aria-pressed": String(coDocFilter === v), onclick: () => { coDocFilter = v; render() } },
       l + " (" + (v === "all" ? all.length : all.filter(d => d.type === v).length) + ")"))));
   body.append(list.length ? coDocRows(list) : el("div", { class: "mx-card mx-empty" }, el("b", {}, "Nothing here yet"), el("span", {}, "Saved quotations and invoices show up here, newest first.")));
+  body.append(coKick("How a finished quotation looks"), coFileList(["example"]),
+    el("p", { class: "co-small" }, "Quotations are numbered REF/ARD/YY/CLIENT-001, invoices INV/ARD/YY/001. One-time work is paid 50% to start and 50% on delivery, monthly services before each month. Documents are signed only, never stamped."));
 }
 
-/* ---------- company profile ---------- */
-const CO_INTRO = "Ardent Creative Studios designs websites, runs Google Ads, and builds brand identities, company profiles and social media for businesses in Egypt and abroad. We are one small team that takes your project from the first sketch to the first customer.";
+/* ---------- company profile: the same content as the official PDF (2026) ---------- */
+const CO_INTRO = "Ardent Creative Studios makes businesses easy to find and easy to choose. One team builds websites and web apps, runs Google Ads, and makes brand identities, company profiles and social media for businesses in Egypt, Europe and the Gulf, in English and Arabic.";
+const CO_JOURNEY = [
+  ["They see you", "Social media", "Instagram and TikTok from a monthly plan you approve first."],
+  ["They search", "Google Ads", "Shown the moment people search. A clear monthly report."],
+  ["They visit", "Website", "English and Arabic built right to left, WhatsApp buttons, ready for Google."],
+  ["They book", "Web apps and booking", "Booking flows, dashboards and front-desk systems."],
+  ["They remember", "Brand identity and profiles", "Logo, colours, fonts and company profiles."]];
+const CO_STEPS = [["First call", "We learn your business and your goal."], ["Written quote", "Price and timeline, before any work."], ["We build", "Follow every step on your project page."],
+  ["You approve", "Nothing goes live without your yes."], ["Hand over", "Files, website and accounts are yours."]];
+const CO_WORK = [
+  { kick: "Recent work · 01", name: "Hainan Sino", line: "Trading and sourcing, China to Egypt and East Africa.", img: "files/work-hainan-sino.jpg", w: 1100, h: 887, alt: "Hainan Sino company profile pages: the cover with their refined logo, the route map page and the phone version",
+    rows: [["The challenge", "Keep the client's own logo, and work in three languages."], ["What we did", "Refined identity, a phone-first company profile, stationery and templates."]],
+    tags: ["Brand identity", "Company profile", "Stationery and templates", "EN · AR · SW"], foot: "Real delivered pages. Their palette, built to read on phones." },
+  { kick: "Recent work · 02 · Rehab, Cairo", name: "Go Padel Avenue", line: "A full bilingual booking platform for a padel facility.", img: "files/work-go-padel.jpg", w: 1100, h: 1014, alt: "Go Padel Avenue booking site on a laptop and a phone, in English and Arabic",
+    rows: [["What we did", "A live booking site in English and Arabic, built right to left, with user and admin dashboards."]],
+    tags: ["EN / AR, right to left", "No double bookings", "User and admin dashboards"], foot: "Live site, English and Arabic, in the client's own palette." },
+  { kick: "Concept project · 03 · New Cairo", name: "Trampoline park system", line: "One system for a family trampoline park. Client not named.", img: "files/work-trampoline.jpg", w: 920, h: 1060, alt: "Trampoline park front-desk screen with sessions and bar orders, and a phone shop",
+    rows: [["What we did", "A website, a front-desk and bar system for sessions, bookings and orders, and an online shop concept."]],
+    tags: ["Website", "Front desk and bar system", "Online shop concept"], foot: "Illustration." }];
 function coProfile(body) {
   const sec = (kick, title, ...kids) => el("section", { class: "mx-card co-sec" }, el("div", { class: "co-kick" }, kick), title ? el("h2", {}, title) : null, ...kids);
-  const pts = list => el("ol", { class: "co-points" }, list.map(([t, d]) => el("li", {}, el("b", {}, t), el("span", {}, d))));
-  const link = ((coDetails.links || {}).profile || "").trim();
-  body.append(el("div", { class: "co-actions" }, coPdfLink("profile"),
-    el("button", { class: "btn small", onclick: () => coCopy(CO_INTRO + (/^https?:/.test(link) ? "\n\nOur company profile: " + link : ""), "Intro copied. Paste it in WhatsApp or an email") }, nIc("copy"), "Copy a short intro")));
+  const chips = (list, cls) => el("div", { class: "co-chips" + (cls ? " " + cls : "") }, list.map(t => el("span", {}, t)));
+  const link = coFileUrl("profile"), abs = link ? new URL(link, location.href).href : "";
+  body.append(el("div", { class: "co-actions" }, coPdfLink("profile", "Open the profile PDF"),
+    el("button", { class: "btn small", onclick: () => coCopy(CO_INTRO + (abs ? "\n\nOur company profile: " + abs : ""), "Intro copied. Paste it in WhatsApp or an email") }, nIc("copy"), "Copy a short intro")));
   body.append(
-    sec("Who we are", "A creative studio that cares about results, not just looks.", el("p", {}, CO_INTRO),
-      pts([["Clear prices, in writing", "A written quote with everything included before any work starts. No surprises on the invoice."],
-        ["Progress you can see", "Every client gets a private project page to follow each step, see what is next and message the team."],
-        ["You own what you pay for", "Once paid, the final files, the website and the accounts are the client's. We never hold them back."]]),
-      el("p", { class: "co-small" }, "Based in Egypt, working worldwide, Sunday to Thursday. English and Arabic as standard, Arabic built right to left properly; other languages on request.")),
-    sec("What we do", "Four services, one team.", el("div", { class: "co-grid" }, [
-      ["Websites", "A site that loads fast, looks right on every phone and turns visits into messages."],
-      ["Google Ads", "Show up at the moment people search for what you sell, with a plain-language report every month."],
-      ["Brand identity and company profiles", "Look like the company you are, on every screen and on paper."],
-      ["Social media", "A steady, on-brand presence on Instagram and TikTok, with a monthly calendar you approve first."]].map(([t, d]) => el("div", { class: "co-box" }, el("b", {}, t), el("span", {}, d)))),
-      el("p", { class: "co-small" }, "Because one team does all four, the website, ads and brand speak with one voice, and nothing gets lost between agencies.")),
-    sec("How we work", "Five clear steps, from first call to launch.", pts([
-      ["First call", "We learn about the business, its customers and what the work should achieve."],
-      ["Written quote", "Exactly what is included, the price and the timeline, agreed before any work starts."],
-      ["We build", "The client follows every step on their own project page and can message the team there."],
-      ["Review and approve", "Nothing goes live until the client says yes. Approval on WhatsApp or email is enough."],
-      ["Launch and hand over", "Every final file is handed over, and the website and accounts are fully the client's."]])),
-    sec("Recent work", "Hainan Sino", el("p", {}, "Trading and sourcing, China to Egypt and East Africa. A brand identity and company profile that sells in three languages: a clear brand built around the client's existing logo, and a profile designed to be read on a phone, in English, Arabic and Swahili.")),
-    sec("Why work with us", null, el("div", { class: "co-grid" }, [
-      ["One team for everything", "Brand, website, ads and social media under one roof."], ["Prices before work", "A written quote first, so the client always knows the cost."],
-      ["Bilingual by default", "English and Arabic done properly, not as an afterthought."], ["Focused on inquiries", "We track messages and calls, not only likes and views."],
-      ["Honest about results", "We commit to the work and the dates, and never promise what nobody can guarantee."], ["Yours to keep", "Files, website and accounts belong to the client once paid."]].map(([t, d]) => el("div", { class: "co-box" }, el("b", {}, t), el("span", {}, d))))),
-    sec("Contact", "Let's talk about your business.", coContactList()));
+    el("section", { class: "mx-card co-cover" }, coLockup(true, 40),
+      el("h2", {}, "We make businesses ", el("em", {}, "easy to find"), " and easy to choose."),
+      chips(["Websites", "Web apps", "Google Ads", "Brand identity", "Social media"]),
+      el("div", { class: "co-cover-foot" }, el("span", {}, "Egypt · Europe · Gulf"), el("span", {}, "English · ", el("span", { lang: "ar", dir: "rtl" }, "العربية")))),
+    sec("What we do", "Your customer's journey. Built by one team.",
+      el("ol", { class: "co-journey" }, CO_JOURNEY.map(([k, t, d], i) => el("li", { class: i === 4 ? "last" : "" },
+        el("span", { class: "co-jn" }, String(i + 1).padStart(2, "0")), el("span", { class: "co-jk" }, k), el("b", {}, t), el("span", { class: "co-jd" }, d)))),
+      el("p", { class: "co-small" }, "Google Ads: you pay the ad budget directly to Google, plus our monthly management fee.")),
+    sec("How we work", "Five clear steps, from first call to launch.",
+      el("ol", { class: "co-points" }, CO_STEPS.map(([t, d]) => el("li", {}, el("b", {}, t), el("span", {}, d))))),
+    el("section", { class: "mx-card co-sec co-teal" }, el("div", { class: "co-kick" }, "Your project page"), el("h2", {}, "See where things stand, any time."),
+      el("p", {}, "Every client gets a private page with a direct line to the team."), chips(["Progress", "Next steps", "Payments", "Message the team"], "soft")),
+    ...CO_WORK.map(w => sec(w.kick, w.name, el("p", { class: "co-lead" }, w.line),
+      el("img", { class: "co-shot", src: w.img, alt: w.alt, width: w.w, height: w.h, loading: "lazy", decoding: "async" }),
+      el("div", { class: "co-kv stack" }, w.rows.map(([k, v]) => el("div", {}, el("span", {}, k), el("b", {}, v)))),
+      chips(w.tags), el("p", { class: "co-small" }, w.foot))),
+    sec("Prices", "Clear prices, in writing.", coPriceGlance(),
+      el("p", { class: "co-small" }, "Every project starts with a written quote for its exact scope. ", el("a", { href: "#company-prices" }, "See the full price list"))),
+    sec("Contact", "Let's talk about your business.", el("p", {}, "Tell us what you need. You'll get a written quote first."), coContactList(),
+      el("p", { class: "co-small" }, "Ardent Creative Studios · Sunday to Thursday")));
+}
+// the "from" prices, both currencies, as in the profile
+function coPriceGlance() {
+  const from = (g, n) => CO_PRICES.find(x => x.id === g).items.find(x => x.n === n);
+  const rows = [["Website", "One-time · from", from("web", "Starter")], ["Web app and booking system", "One-time · quoted after a short call", null],
+    ["Google Ads management", "A month · from · ad budget paid to Google", from("ads", "Starter")], ["Brand identity and company profile", "One-time · from", from("brand", "Essential")],
+    ["Social media", "A month · from", from("social", "Basic")]];
+  return el("div", { class: "setlist2 co-prices" }, rows.map(([n, t, it]) => el("div", { class: "setrow2 static co-price" },
+    el("span", { class: "setrow2-name" }, el("b", {}, n), el("span", { class: "co-t" }, t)),
+    el("span", { class: "co-amt" }, it ? ["EGP " + coFmt(it.egp), el("small", { class: "co-usd" }, "USD " + coFmt(it.usd))] : el("small", {}, "On request")))));
 }
 function coContactList() {
   const rows = [["WhatsApp", coDetails.whatsapp], ["Email", coDetails.email], ["Website", coDetails.website], ["Instagram", coDetails.instagram]].filter(x => x[1]);
@@ -245,57 +296,95 @@ function coPrices(body) {
   body.append(el("div", { class: "co-actions" },
     el("div", { class: "seg", role: "group", "aria-label": "Currency" }, ["EGP", "USD"].map(c => el("button", { "aria-pressed": String(cur === c), onclick: () => { coPriceCur = c; render() } }, c))),
     coPdfLink(cur === "USD" ? "priceUSD" : "priceEGP", "Open the " + cur + " PDF")));
+  body.append(el("p", { class: "co-lead" }, `Prices in ${cur === "USD" ? "US dollars" : "Egyptian pounds"}, valid until ${CO_VALID}. A written quote fixes the final price for each project.`));
   for (const g of CO_PRICES) {
     body.append(coKick(g.name), el("p", { class: "co-lead" }, g.line));
-    body.append(el("div", { class: "setlist2 co-prices" }, g.items.filter(it => !it.quoteOnly).map(it => el("div", { class: "setrow2 static co-price" },
-      el("span", { class: "setrow2-name" }, el("b", {}, it.n, it.rec ? el("span", { class: "co-rec" }, "Most picked") : null),
-        el("span", { class: "co-t" }, typeof it.t === "function" ? it.t(cur) : it.t), it.time ? el("span", { class: "co-time" }, it.time) : null),
-      el("span", { class: "co-amt" }, it.from ? el("small", {}, "from ") : it.min ? el("small", {}, "min. ") : null, cur + " " + coFmt(price(it)), it.per === "month" ? el("small", {}, " a month") : null)))));
+    body.append(el("div", { class: "setlist2 co-prices" }, g.items.filter(it => !it.quoteOnly).map(it => {
+      const f = typeof it.f === "function" ? it.f(cur) : it.f;
+      return el("div", { class: "setrow2 static co-price" },
+        el("span", { class: "setrow2-name" }, el("b", {}, it.n, it.rec ? el("span", { class: "co-rec" }, "Most picked") : null),
+          el("span", { class: "co-t" }, typeof it.t === "function" ? it.t(cur) : it.t), it.time ? el("span", { class: "co-time" }, "Ready in " + it.time) : null,
+          f ? el("details", { class: "co-inc" }, el("summary", {}, "What's included"), el("ul", {}, f.map(x => el("li", {}, x)))) : null),
+        el("span", { class: "co-amt" }, it.from ? el("small", {}, "from ") : it.min ? el("small", {}, "min. ") : null, cur + " " + coFmt(price(it)), it.per === "month" ? el("small", {}, " a month") : null));
+    })));
+    if (g.every) body.append(el("div", { class: "mx-card co-sec" }, el("b", {}, "Included in every package"), el("ul", { class: "co-rules co-ticks" }, g.every.map(x => el("li", {}, x)))));
     if (g.note) body.append(el("p", { class: "co-small" }, g.note(cur)));
   }
-  body.append(coKick("Good to know"), el("div", { class: "mx-card co-sec" }, el("ol", { class: "co-points" }, coGoodToKnow(cur).map(([t, d]) => el("li", {}, el("b", {}, t), el("span", {}, d))))),
-    el("p", { class: "co-small" }, `Prices valid until ${CO_VALID}. A written quote fixes the price for that project, even if this list changes later.`));
+  body.append(coKick("Good to know"), el("div", { class: "mx-card co-sec" }, el("ol", { class: "co-points" }, coGoodToKnow(cur).map(([t, d]) => el("li", {}, el("b", {}, t), el("span", {}, d))))));
+  body.append(coKick("Next steps"), el("div", { class: "mx-card co-sec" }, el("ol", { class: "co-points" }, [
+    ["Tell us about your project", ""], ["We send you a written quotation", ""], ["You approve it and pay the first 50%", ""], ["Work starts on the agreed date", ""]].map(([t]) => el("li", {}, el("b", {}, t))))),
+    el("p", { class: "co-small" }, `Prices valid until ${CO_VALID}. A written quote fixes the price for that project, even if this list changes later. Not sure what a client needs? We recommend the right package, or build one around them.`));
+  body.append(coKick("Files"), coFileList(["priceEGP", "priceUSD", "priceBlank"]));
 }
 
 /* ---------- brand guidelines ---------- */
-const CO_COLOURS = [["Deep teal", "#0D5E63", "Main colour: buttons, banners, highlights"], ["Graphite", "#2A2D31", "Dark backgrounds, covers, headers"], ["Ink", "#22262B", "Headings and main text"],
-  ["Mist", "#E9ECEF", "Light page background"], ["Teal light", "#5FB3A8", "Flame, accent lines"], ["Pale teal", "#A8D8D0", "Labels on dark"], ["Soft teal", "#DCEDEE", "Highlighted rows, soft panels"], ["Slate", "#59636E", "Secondary text"]];
+const CO_COLOURS = [["Deep teal", "#0D5E63", "13, 94, 99", "Main colour: buttons, banners, highlights, links"], ["Graphite", "#2A2D31", "42, 45, 49", "Dark backgrounds: covers, headers, dark boxes"], ["Ink", "#22262B", "34, 38, 43", "Headings and main text"],
+  ["Mist", "#E9ECEF", "233, 236, 239", "Page background on light pages"], ["Teal light", "#5FB3A8", "95, 179, 168", "Flame, accent lines, small details"], ["Pale teal", "#A8D8D0", "168, 216, 208", "Labels and accents on dark backgrounds"],
+  ["Soft teal", "#DCEDEE", "220, 237, 238", "Highlighted rows, chips, soft panels"], ["Slate", "#59636E", "89, 99, 110", "Secondary text, captions, labels"]];
 function coSvgFile(onDark) {
   const s = coTorch(onDark, 100); s.setAttribute("xmlns", "http://www.w3.org/2000/svg");
   return "data:image/svg+xml;charset=utf-8," + encodeURIComponent(s.outerHTML);
 }
 function coBrand(body) {
-  const pdf = coPdfLink("brand"); if (pdf) body.append(el("div", { class: "co-actions" }, pdf));
+  const pdf = coPdfLink("brand", "Open the brand guidelines PDF"); if (pdf) body.append(el("div", { class: "co-actions" }, pdf));
+  body.append(el("p", { class: "co-lead" }, "How Ardent looks, sounds and stays the same: the exact colours, fonts, logo and rules for everything we make, so every member and every document shows the same Ardent. Version 1, November 2026."));
+  const card = (...kids) => el("div", { class: "mx-card co-sec" }, ...kids);
+  const boxes = list => el("div", { class: "co-grid" }, list.map(([t, d]) => el("div", { class: "co-box" }, el("b", {}, t), el("span", {}, d))));
+  const rules = list => el("ul", { class: "co-rules" }, list.map(t => el("li", {}, t)));
+  // 01 name and voice
+  body.append(coKick("01 · Name and voice"), card(el("h2", {}, "Our name, and how we sound."),
+    el("div", { class: "co-name" }, el("span", { class: "co-small" }, "Our name"), el("b", {}, "Ardent Creative Studios")),
+    el("p", {}, "Always written in full, with capitals, on everything a client or partner sees: documents, quotes, invoices, messages and the website. “Pitch Room” is our internal back office and never appears on client material."),
+    boxes([["Clear", "Short sentences and everyday words. Say what the client gets, what it costs and when."], ["Honest", "Prices in writing before work starts. We promise the work and the dates, never results nobody can guarantee."],
+      ["Warm, not casual", "Friendly and polite, with no slang, emoji or exclamation marks in client documents."]])),
+    card(el("b", {}, "Rules for client documents"), boxes([["Present the work as our team's", "Client material describes what our team does. It never mentions AI tools."], ["Sign, never stamp", "Ardent has no company stamp. Documents are signed only."],
+      ["Numbers the same way", "Quotes REF/ARD/YY/CLIENT-001, invoices INV/ARD/YY/001."], ["No old names", "Never “Ardent Studios” or “Ardent” alone on client documents."]])));
+  // 02 logo
   const dl = (href, name, label, kind) => el("a", { class: "setrow2", href, download: name }, el("span", { class: "seticon2", "aria-hidden": "true" }, nIc("down")),
     el("span", { class: "setrow2-name" }, label), el("span", { class: "setrow2-val" }, kind));
-  body.append(coKick("Logo"), el("div", { class: "co-logos" },
-    el("div", { class: "co-logo light" }, coLockup(false, 46)), el("div", { class: "co-logo dark" }, coLockup(true, 46))),
+  const spec = list => el("div", { class: "co-kv" }, list.map(([k, v]) => el("div", {}, el("span", {}, k), el("b", { class: "co-hex" }, v))));
+  body.append(coKick("02 · Logo"), el("p", { class: "co-lead" }, "The torch mark (a flame on a rounded handle) followed by the name. “Ardent” sits in ink or white, “Creative Studios” in teal."),
+    el("div", { class: "co-logos" },
+      el("div", { class: "co-logo light" }, coLockup(false, 46)), el("div", { class: "co-logo dark" }, coLockup(true, 46))),
+    el("div", { class: "co-grid" },
+      card(el("b", {}, "On light backgrounds"), spec([["Flame", "#0F5E57"], ["Inner flame", "#3E9C8F"], ["Handle", "#2B2E33"], ["“Creative Studios”", "#0D5E63"]])),
+      card(el("b", {}, "On dark backgrounds"), spec([["Flame", "#5FB3A8"], ["Inner flame", "#A8D8D0"], ["Handle", "#F2F4F5"], ["“Creative Studios”", "#7AB3B6"]]))),
     el("div", { class: "setlist2 co-dl" },
       dl(coSvgFile(false), "Ardent-Creative-Studios-torch.svg", "Torch for light backgrounds", "SVG"),
       dl(coSvgFile(true), "Ardent-Creative-Studios-torch-on-dark.svg", "Torch for dark backgrounds", "SVG"),
       dl("torch-512.png", "Ardent-Creative-Studios-icon.png", "App icon", "PNG")),
-    el("ul", { class: "co-rules" }, ["“Ardent” in ink (white on dark), “Creative Studios” in teal.", "Clear space around it at least the torch's width. At least 16 px on screen, 6 mm in print.",
-      "No recolouring, stretching, shadows, busy photos or other fonts."].map(t => el("li", {}, t))));
-  body.append(coKick("Colours"), el("p", { class: "co-lead" }, "Tap a colour to copy its code. Mist and white about 80%, Graphite about 12%, Deep teal under 10%. No red, orange, navy or purple."),
-    el("div", { class: "co-swatches" }, CO_COLOURS.map(([n, hex, use]) => el("button", { class: "co-sw", onclick: () => coCopy(hex, n + " " + hex + " copied") },
-      el("span", { class: "co-chip", style: "background:" + hex }), el("b", {}, n), el("span", { class: "co-hex" }, hex), el("span", { class: "co-use" }, use)))));
-  body.append(coKick("Type"), el("div", { class: "mx-card co-sec co-type" },
-    el("div", {}, el("span", { class: "co-small" }, "Headings · Bricolage Grotesque ExtraBold"), el("div", { class: "co-spec-d" }, "Easy to find, easy to choose")),
-    el("div", {}, el("span", { class: "co-small" }, "Text · Instrument Sans Regular, SemiBold for labels and numbers"), el("div", { class: "co-spec-t" }, "A written quote with everything included before any work starts."))));
-  body.append(coKick("Name and voice"), el("div", { class: "mx-card co-sec" }, el("ul", { class: "co-rules" }, [
-    "Always “Ardent Creative Studios” in full on anything a client or partner sees.", "“Pitch Room” is our back office. It never appears on client material, and neither do AI tools.",
-    "Clear, honest, warm but not casual: no slang, emoji or exclamation marks in client documents.", "Documents are signed only. We have no stamp.",
-    "Quotations: REF/ARD/YY/CLIENT-001. Invoices: INV/ARD/YY/001. Prices in EGP and USD."].map(t => el("li", {}, t)))));
-  body.append(coKick("Layout"), el("div", { class: "mx-card co-sec" }, el("ul", { class: "co-rules" }, [
-    "White cards with 18 px corners and no shadows, on a Mist background.", "Section headings carry a short teal bar and spaced capitals.",
-    "A teal banner for the key figure, teal ticks for what's included.", "PDFs on A4 with at least 56 px margins, fonts embedded, solid colours only."].map(t => el("li", {}, t)))));
+    el("div", { class: "co-grid" },
+      card(el("b", {}, "Space and size"), rules(["Keep clear space around the logo at least as wide as the torch.", "Never show the torch smaller than 16 px tall on screen or 6 mm in print."])),
+      card(el("b", {}, "Never"), rules(["Change the torch colours", "Stretch or squash it", "Add shadows, glows or outlines", "Put it on a busy photo", "Write the name in another font", "Use the torch without enough space"]))));
+  // 03 colour
+  body.append(coKick("03 · Colour"), el("p", { class: "co-lead" }, "Grey grounds, deep teal, white. Most of a page is grey or white; teal is used with care, so it stands out where it matters. Use only these colours. Tap one to copy its code."),
+    el("div", { class: "co-swatches" }, CO_COLOURS.map(([n, hex, rgb, use]) => el("button", { class: "co-sw", onclick: () => coCopy(hex, n + " " + hex + " copied") },
+      el("span", { class: "co-chip", style: "background:" + hex }), el("b", {}, n), el("span", { class: "co-hex" }, hex), el("span", { class: "co-use" }, "RGB " + rgb), el("span", { class: "co-use" }, use)))),
+    card(el("b", {}, "Balance on a page"), el("div", { class: "co-balance", "aria-hidden": "true" }, el("span", { style: "flex:80;background:#E9ECEF" }), el("span", { style: "flex:12;background:#2A2D31" }), el("span", { style: "flex:8;background:#0D5E63" })),
+      rules(["Mist and white, about 80%. Graphite, about 12%. Deep teal, under 10%.", "Text is Ink on light backgrounds and white on dark ones.", "Never put teal text on graphite, and never use red, orange, navy or purple in Ardent material."])));
+  // 04 type
+  const size = (what, font, px) => el("div", {}, el("span", {}, what), el("b", {}, font + " · " + px));
+  body.append(coKick("04 · Type"), card(el("h2", {}, "Two typefaces. Nothing else."), el("div", { class: "co-type" },
+    el("div", {}, el("span", { class: "co-small" }, "Headings · Bricolage Grotesque, ExtraBold (800) for headlines and titles, Bold (700) for the name in the logo. Tight letter spacing."), el("div", { class: "co-spec-d" }, "Easy to find, easy to choose")),
+    el("div", {}, el("span", { class: "co-small" }, "Text · Instrument Sans, Regular (400) for reading, SemiBold (600) and Bold (700) for labels, numbers and emphasis."), el("div", { class: "co-spec-t" }, "A written quote with everything included before any work starts."))),
+    el("div", { class: "co-kv stack" }, size("Cover headline", "Bricolage Grotesque ExtraBold", "40–62 px"), size("Page heading", "Bricolage Grotesque ExtraBold", "40 px"), size("Section and card titles", "Bricolage Grotesque ExtraBold", "18–22 px"),
+      size("Body text", "Instrument Sans Regular", "14–16 px"), size("Labels and kickers", "Instrument Sans Bold, spaced capitals", "11–13 px")),
+    el("p", { class: "co-small" }, "Both fonts are free from Google Fonts. Install them before you design anything. If they are missing, the computer swaps in another font and the document no longer looks like Ardent.")));
+  // 05 background and details
+  body.append(coKick("05 · Background and details"), card(el("h2", {}, "The map and the details."),
+    boxes([["Dark contour with the scan", "Covers and headers: Graphite with faint white map lines, lit in teal and white by a soft band on one side. Keep text on the calm side."], ["Light contour", "Inside pages: Mist with very faint lines, so text stays easy to read. It is the same map as on our website."],
+      ["Kicker", "A short teal bar and spaced capitals above every page heading."], ["Cards", "White, rounded corners (18 px), no shadows, on the Mist background."],
+      ["Teal banner", "For the one thing that matters most on a page, like a total."], ["Checks", "Teal ticks for what is included. A dash for what is not."]])),
+    card(el("b", {}, "Making files"), rules(["Pages are A4, with at least 56 px of margin. Export PDFs with the fonts embedded.", "Use solid colours only in PDFs. See-through effects can turn whole pages pink in some viewers.",
+      "Start from our templates: company profile, price list, quotations and invoices.", "Not sure? Ask before you send. One Ardent, every time."])));
+  body.append(coKick("Files"), coFileList(["brand", "profile", "priceBlank", "example"]));
 }
 
 /* ---------- our details: contact, bank and the PDF links ---------- */
 const CO_FIELDS = [["Contact", [["whatsapp", "WhatsApp", "+20 …"], ["email", "Email", ""], ["website", "Website", ""], ["instagram", "Instagram", "@…"]]],
   ["Signing", [["sign", "Name that signs quotations", ""]]],
   ["Payment details for invoices", [["bank", "Bank", ""], ["accname", "Account name", ""], ["accno", "Account number", ""], ["iban", "IBAN or SWIFT", ""], ["instapay", "InstaPay", ""]]]];
-const CO_LINKS = [["profile", "Company profile PDF"], ["priceEGP", "Price list PDF, EGP"], ["priceUSD", "Price list PDF, USD"], ["brand", "Brand guidelines PDF"]];
+const CO_LINKS = [["profile", "Company profile PDF"], ["priceEGP", "Price list PDF, EGP"], ["priceUSD", "Price list PDF, USD"], ["brand", "Brand guidelines PDF"], ["priceBlank", "Blank price list PDF"], ["example", "Example quotation PDF"]];
 function coDetailsPage(body) {
   const edit = canMakeDocs();
   body.append(el("p", { class: "co-lead" }, edit ? "These go on every quotation and invoice. Leave one empty to keep it off the page." : "These go on every quotation and invoice. Planners can change them."));
@@ -310,7 +399,7 @@ function coDetailsPage(body) {
     el("input", { id, name: id, value: val || "", placeholder: ph || "", type: type || "text", disabled: !edit, autocomplete: "off" }));
   for (const [h, fs] of CO_FIELDS) form.append(el("fieldset", { class: "mx-card co-fs" }, el("legend", {}, h), fs.map(([k, l, ph]) => inp("cd-" + k, l, coDetails[k], ph))));
   form.append(el("fieldset", { class: "mx-card co-fs" }, el("legend", {}, "The official PDFs"),
-    el("span", { class: "co-small" }, "Paste a share link (Google Drive or similar) so anyone on the team can open and send them."),
+    el("span", { class: "co-small" }, "The PDFs are already in Pitch Room (see Files on the Company page). Only paste a link here to use a newer version from Google Drive instead. Leave it empty to keep the built-in file."),
     CO_LINKS.map(([k, l]) => inp("cl-" + k, l, (coDetails.links || {})[k], "https://", "url"))));
   if (edit) form.append(el("button", { class: "btn primary co-save", type: "submit" }, "Save details"));
   body.append(form);
