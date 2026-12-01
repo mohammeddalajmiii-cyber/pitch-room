@@ -200,7 +200,8 @@ async function onAuth(u) {
         : `You signed in as ${u.email}, which isn't on the team list. Ask Mohammed to add exactly this email, or sign in with the account he added.`;
     } else status("Can't reach the board. Check your connection.", true);
   };
-  unsubs.push(onSnapshot(collection(db, "ideas"), s => { ideas = s.docs.map(d => ({ id: d.id, ...d.data() })); live = true; status(""); renderSoon() }, denied));
+  // a project changing doesn't change the messages of an open chat, so it doesn't redraw them (only the Ideas chat shows projects)
+  unsubs.push(onSnapshot(collection(db, "ideas"), s => { ideas = s.docs.map(d => ({ id: d.id, ...d.data() })); live = true; status(""); renderSoon(route().view === "chat" && chatKey() !== "ideas" ? QUIET : undefined) }, denied));
   unsubs.push(onSnapshot(doc(db, "meta", "focus"), s => { const d = s.exists() ? s.data() : {}; focusId = d.projectId || null; activeMap = d.active || {}; renderSoon() }, () => {}));
   unsubs.push(onSnapshot(query(collection(db, "chat"), orderBy("at"), limitToLast(300)), s => {
     const before = chat.length ? chat[chat.length - 1].at : 0;
@@ -1062,7 +1063,9 @@ const upcomingMeets = p => meetsOf(p).filter(meetUpcoming).sort((a, b) => meetSt
 const pastMeets = p => meetsOf(p).filter(m => !meetUpcoming(m)).sort((a, b) => (b.date || "").localeCompare(a.date || "") || (b.at || 0) - (a.at || 0));
 const daysTo = d => Math.round((new Date(d + "T12:00") - new Date(todayStr() + "T12:00")) / 864e5);
 const time12 = t => { const [h, mm] = String(t).split(":").map(Number); return `${(h % 12) || 12}:${String(mm || 0).padStart(2, "0")} ${h < 12 ? "AM" : "PM"}` };
-const weekday = (d, long) => new Date(d + "T12:00").toLocaleDateString("en-GB", { weekday: long ? "long" : "short" });
+// made once: a new date format for every meeting on every redraw was slow
+const wdShort = new Intl.DateTimeFormat("en-GB", { weekday: "short" }), wdLong = new Intl.DateTimeFormat("en-GB", { weekday: "long" }), monShort = new Intl.DateTimeFormat("en-GB", { month: "short" });
+const weekday = (d, long) => (long ? wdLong : wdShort).format(new Date(d + "T12:00"));
 // "Saturday morning", "Saturday · 10:00 AM", "Today · 10:00 AM"
 function meetWhen(m) {
   const n = daysTo(m.date), day = n === 0 ? "Today" : n === 1 ? "Tomorrow" : n > 1 && n < 7 ? weekday(m.date, true) : `${weekday(m.date)} ${fmtDate(m.date)}`;
@@ -1119,7 +1122,7 @@ function projTabsBar(p, cur) {
   return el("nav", { class: "ptabs", "aria-label": "Project" }, tabs);
 }
 const meetDateBox = (m, big) => { const d = new Date(m.date + "T12:00");
-  return el("span", { class: "mt-date" + (big ? " big" : ""), "aria-hidden": "true" }, el("small", {}, weekday(m.date).toUpperCase()), el("b", {}, String(d.getDate())), big ? el("small", {}, d.toLocaleDateString("en-GB", { month: "short" }).toUpperCase()) : null) };
+  return el("span", { class: "mt-date" + (big ? " big" : ""), "aria-hidden": "true" }, el("small", {}, weekday(m.date).toUpperCase()), el("b", {}, String(d.getDate())), big ? el("small", {}, monShort.format(d).toUpperCase()) : null) };
 function nextMeetStrip(p, m) {
   const n = daysTo(m.date), ppl = meetPeople(p, m).filter(x => x.guest);
   return el("a", { class: "mt-strip", href: "#part-notes-" + p.id, onclick: () => { meetDraft = null; meetNotes = null } }, meetDateBox(m),

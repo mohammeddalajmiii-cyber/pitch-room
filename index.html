@@ -16,7 +16,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:image" content="https://mohammeddalajmiii-cyber.github.io/the-office-/og.png?v=4">
 <meta name="apple-mobile-web-app-title" content="Pitch Room">
-<meta name="build" content="20261201123631">
+<meta name="build" content="20261201152809">
 <link rel="manifest" href="manifest.json?v=5">
 <link rel="icon" href="favicon.ico" sizes="48x48">
 <link rel="icon" href="torch-32.png" type="image/png" sizes="32x32">
@@ -42,7 +42,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://firestore.googleapis.com">
-<link rel="modulepreload" href="assets/app-20261201123631.js">
+<link rel="modulepreload" href="assets/app-20261201152809.js">
 <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js">
 <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js">
 <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js">
@@ -571,6 +571,7 @@ button.planner.invbtn:hover{border-color:var(--accent)}
 #sky{position:fixed;inset:0;z-index:-2;pointer-events:none;background:var(--sky)}
 
 #stars{position:fixed;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none;will-change:contents}
+.bg-lite .topbar{backdrop-filter:none;-webkit-backdrop-filter:none;background:var(--notch)}
 .alerts,.tdetail,.lightbox .lb-bar .btn{background:var(--solid)}
 .chatlog{background:var(--chatbg)}
 input,select,textarea{background-color:var(--field)}
@@ -2840,18 +2841,24 @@ body.sheet-open{overflow:hidden}
       });
       x.restore();
     }
+    // It watches its own speed. When a frame takes too long on this device it draws less often (half, then a quarter),
+    // and if that's still too slow it stops moving and keeps the map still, so the page never waits for it.
+    var cost = 0, lvl = 0, budget = 12, slowest = 1;
     // its own clock only moves while it's drawing, so after a pause the scan carries on from where it stopped
     function frame(t) {
       if (!running) return;
       var dt = Math.min(t - prevT, 100); prevT = t;
-      if (!hidden && !held) { clock += dt; if (clock - lastF >= (W < 700 ? 40 : 30)) { lastF = clock; draw(clock) } }
+      if (!hidden && !held) { clock += dt; if (clock - lastF >= (W < 700 ? 40 : 30) * [1, 2, 4][lvl] * slowest) { lastF = clock;
+        var s0 = performance.now(); draw(clock); var took = performance.now() - s0; cost = cost ? cost * .8 + took * .2 : took;
+        if (cost > budget) { lvl++; cost = 0; if (lvl > 2) { running = false; still(); return } } } }
       raf(frame);
     }
     function still() { segsC = null; x.clearRect(0, 0, W, H); base(map(clock)) }
     return {
       size: function (w, h, d) { W = w; H = h; D = d; c.width = Math.round(W * D); c.height = Math.round(H * D); x.setTransform(D, 0, 0, D, 0, 0); segsAt = -1e9; running ? draw(clock) : still() },
       colours: function (col, lt) { C = col; light = lt; running ? draw(clock) : still() },
-      start: function () { if (running) return; running = true; prevT = performance.now(); raf(frame) },
+      start: function () { if (running) return; if (lvl > 2) { still(); return } running = true; prevT = performance.now(); raf(frame) },
+      speed: function (b, s) { budget = b; slowest = s },
       stop: function () { running = false; still() },
       hide: function (h) { hidden = h },
       hold: function (h) { held = h }
@@ -2872,7 +2879,10 @@ body.sheet-open{overflow:hidden}
       : { base: [255, 255, 255], lead: mix(.45), mid: [255, 255, 255], trail: mix(.68) };
     return [C, light];
   }
-  function dims() { return [innerWidth, innerHeight, Math.min(devicePixelRatio || 1, innerWidth < 700 ? 1.5 : 2)] }
+  // The lines are faint and soft, so they're drawn at a lower sharpness than the text: a quarter of the pixels on a
+  // Retina screen, for the same look. On the page itself (older browsers) they're drawn at 1x.
+  var inWorker = false;
+  function dims() { return [innerWidth, innerHeight, inWorker ? Math.min(devicePixelRatio || 1, 1.5) : 1] }
 
   // Talk to the drawing: in a background thread when the browser can, otherwise right here.
   var send;
@@ -2883,9 +2893,14 @@ body.sheet-open{overflow:hidden}
     var w = new Worker(URL.createObjectURL(new Blob([code], { type: "text/javascript" })));
     w.postMessage(["init", off], [off]);
     send = function () { w.postMessage([].slice.call(arguments)) };
+    inWorker = true;
   } catch (e) {
     var a = artist(c);
     send = function (k) { a[k].apply(null, [].slice.call(arguments, 1)) };
+    // Older browsers (like Safari on an older Mac) draw it on the page, sharing time with taps and typing:
+    // there it moves gently (about 10 times a second), stops if even that is slow, and the top bar skips its blur.
+    send("speed", 4, 3);
+    document.documentElement.classList.add("bg-lite");
   }
   send.apply(null, ["size"].concat(dims()));
   send.apply(null, ["colours"].concat(colours()));
@@ -3081,7 +3096,7 @@ body.sheet-open{overflow:hidden}
     setTimeout(function () { stuck(false) }, 20000);
   })();
 </script>
-<script type="module" src="assets/app-20261201123631.js"></script>
+<script type="module" src="assets/app-20261201152809.js"></script>
     <svg width="0" height="0" style="position:absolute" aria-hidden="true" id="nc-icons">
       <symbol id="ni-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></symbol>
       <symbol id="ni-edit" viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></symbol>
