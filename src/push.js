@@ -7,7 +7,7 @@
 
 var pushUrl = "", pushKey = null, pushOn = false, pushBusy = false, pushErr = "";
 var pushBaseline = null, pushTimer = null;
-var PUSH_KINDS = ["fin", "ready", "idea", "done", "planner", "task", "help", "note", "goal", "blk", "file", "link", "meet", "start", "news", "dm", "reply", "chat"];
+var PUSH_KINDS = ["fin", "ready", "idea", "done", "planner", "task", "help", "note", "goal", "blk", "file", "link", "meet", "meetn", "start", "news", "dm", "reply", "chat"];
 
 const pushSupported = () => "serviceWorker" in navigator && "PushManager" in window && "Notification" in window && window.isSecureContext;
 const isIOS = () => /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
@@ -179,7 +179,10 @@ function pushAlertsFor(u) {
     if (c && c.blockers) add("blk:" + p.id + ":" + me + ":" + c.at, c.at, `Is blocked in ${p.title}: ${c.blockers}`, "build-" + p.id);
     for (const f of filesOf(p)) if (f.by === me) add("file:" + f.id, f.at, `Added a file to ${p.title}: ${f.name}`, "project-" + p.id);
     for (const [lid, l] of Object.entries(p.links || {})) if (l && l.by === me) add("link:" + lid, l.at, `Added a link to ${p.title}: ${l.label || hostOf(l.url)}`, "project-" + p.id);
-    for (const [mid, m] of Object.entries(p.meetings || {})) if (m && m.by === me) add("meet:" + mid, m.at, `Added meeting notes in ${p.title}${m.title ? ": " + m.title : ""}`, "build-" + p.id);
+    for (const m of meetsOf(p)) {
+      if (m.by === me) add("meet:" + m.id, m.at, m.text && !m.notedAt ? `Added meeting notes in ${p.title}${m.title ? ": " + m.title : ""}` : `Set a meeting in ${p.title}: ${m.title || "Meeting"}${m.date ? ", " + meetWhenShort(m) : ""}`, "part-notes-" + p.id);
+      if (m.notedAt && m.notedBy === me) add("meetn:" + m.id + ":" + m.notedAt, m.notedAt, `Wrote the notes of ${m.title || "a meeting"} in ${p.title}`, "part-notes-" + p.id);
+    }
   }
   for (const [pid, a] of Object.entries(activeMap)) { const p = ideas.find(i => i.id === pid); if (p && a && a.by === me && p.status === "approved") add("start:" + pid + ":" + a.at, a.at, `We started building ${p.title}`, "build-" + pid) }
   if (!(people[u] || {}).newsOff) for (const [id, v] of Object.entries((newsDoc || {}).items || {})) if (v && v.title && v.by === me) add("news:post-" + id, v.at, `Posted: ${v.title}`, "me");

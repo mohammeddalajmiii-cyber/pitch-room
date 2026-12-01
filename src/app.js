@@ -126,7 +126,7 @@ let curHash = location.hash;
 let pendingTab = null;
 function closeForms() {
   moneyForm = null; editDeal = null; payPlanEdit = null; planDraft = null; phaseDraft = null; priceEdit = null; priceDraft = null; holdDecide = null; shareMonth = null; delMoney = null; confirmDelDeal = null;
-  newMeeting = null; editMeeting = null; delMeeting = null; meetTasks = null; editGoal = null;
+  newMeeting = null; editMeeting = null; delMeeting = null; meetTasks = null; editGoal = null; meetDraft = null; meetNotes = null; addContactFor = null; cpEmailFor = null; delContact = null;
   planEdit = null; renamingPhase = null; delPhase = null; addingLink = null; delLink = null; delFile = null; delTask = null; doneAnyway = null; waitPick = null; delNote = null; delTaskFile = null;
   confirmDone = null; confirmDelProject = null; confirmDelIdea = null; newCatFor = null; fundForm = null; goalEdit = null; subPay = null; subEdit = null; delFund = null; cvOpen = {};
 }
@@ -142,7 +142,7 @@ addEventListener("hashchange", () => {
 document.addEventListener("keydown", e => {
   if (e.key !== "Escape" || e.defaultPrevented || moreOpen || alertsOpen || searchOpen || asstOpen || document.querySelector("#lightbox:not([hidden]), dialog[open]")) return;
   if (openTask) { e.preventDefault(); closeTaskSheet(); return }
-  const anyOpen = showSettings || moneyForm || editDeal || payPlanEdit || phaseDraft || priceEdit || holdDecide || newMeeting || editMeeting || editGoal || planEdit || addingLink || confirmDone || confirmDelProject || fundForm || goalEdit || subEdit || Object.keys(cvOpen).some(k => cvOpen[k]);
+  const anyOpen = showSettings || moneyForm || editDeal || payPlanEdit || phaseDraft || priceEdit || holdDecide || newMeeting || editMeeting || meetDraft || meetNotes || editGoal || planEdit || addingLink || confirmDone || confirmDelProject || fundForm || goalEdit || subEdit || Object.keys(cvOpen).some(k => cvOpen[k]);
   if (!anyOpen) return;
   closeForms(); showSettings = null; render();
 });
@@ -473,8 +473,8 @@ function renderProjectSimple(box, p, back, ctx) {
   box.append(el("div", { class: "sp-top" }, back, el("span", { class: "spacer" }),
     p.status === "approved" ? el("button", { class: "btn small", onclick: () => { location.hash = "pc-" + p.id } }, nIc("chat"), "Open chat") : null,
     canAdd ? el("button", { class: "btn small primary", onclick: () => openAdd({ phase: sel && sel.ph.id }) }, nIc("plus"), "Add task") : null));
-  box.append(el("header", { class: "sp-head" }, el("h1", {}, p.title),
-    el("p", {}, [planners.length ? "Planner: " + planners.map(who).join(", ") : "", others.length ? "Team: " + others.map(u => cap(who(u))).join(", ") : ""].filter(Boolean).join(" · "))));
+  box.append(spHead(p), projTabsBar(p, "tasks"));
+  { const nx = upcomingMeets(p)[0]; if (nx) box.append(nextMeetStrip(p, nx)) }
   if (p.status === "completed") box.append(el("div", { class: "sp-line" }, el("span", {}, `Completed ${fmtDay(p.completedAt)}.`), planner ? el("button", { class: "btn small", onclick: () => reopenProject(p) }, "Reopen") : null));
   else if (isPaused(p)) box.append(el("div", { class: "sp-line" }, el("span", {}, "On hold. Its tasks wait until it's resumed."), planner ? el("button", { class: "btn small primary", onclick: () => resumeProject(p) }, "Resume") : null));
   // not on the team: one plain line with one button (instead of two notes saying the same thing)
@@ -502,15 +502,13 @@ function renderProjectSimple(box, p, back, ctx) {
   box.append(card);
   // everything else about the project: one short list, each opens on its own page
   const go = k => () => { openTask = null; location.hash = "part-" + k + "-" + p.id };
-  const meetings = Object.values(p.meetings || {}).filter(Boolean).length, links = linksOf(p).length + filesOf(p).length;
+  const links = linksOf(p).length + filesOf(p).length;
   const reqs = joinReqsOf(p).length;
   const row = (icon, title, value, k, attn) => el("button", { class: "setrow2", onclick: go(k) }, el("span", { class: "seticon2", "aria-hidden": "true" }, nIc(icon)),
     el("span", { class: "setrow2-name" }, title), value ? el("span", { class: "setrow2-val" + (attn ? " attn" : "") }, value) : null, el("span", { class: "chev2", "aria-hidden": "true" }, "›"));
-  box.append(el("section", { class: "setgroup sp-parts" }, el("div", { class: "setgroup-h" }, "About this project"), el("div", { class: "setlist2" },
+  // Money, the client view and meetings are tabs at the top now: this list keeps the rest
+  box.append(el("section", { class: "setgroup sp-parts" }, el("div", { class: "setgroup-h" }, "More about this project"), el("div", { class: "setlist2" },
     row("list", "Plan", st.list.length ? `${st.list.length} ${st.list.length === 1 ? "stage" : "stages"}` : "Not made yet", "plan", !st.list.length && planner),
-    row("money", "Money", "", "money"),
-    inTeam(p) ? row("users", "Client view", countNew(p.id) ? "New" : "", "client", !!countNew(p.id)) : null,
-    row("note", "Notes and meetings", meetings ? String(meetings) : "", "notes"),
     row("file", "Files and links", links ? String(links) : "", "files"),
     row("users", "Team", reqs && planner ? `${reqs} asked to join` : `${team.length} ${team.length === 1 ? "person" : "people"}`, "team", !!(reqs && planner)),
     planner || ctx.joined ? row("gear", "Settings", p.status === "completed" ? "Completed" : isPaused(p) ? "On hold" : "", "settings") : null)));
@@ -520,6 +518,18 @@ function renderProjectSimple(box, p, back, ctx) {
 let projPage = {}, projLastId = null;
 const PROJ_PARTS = { plan: "Plan", money: "Money", client: "Client view", notes: "Notes and meetings", files: "Files and links", team: "Team", settings: "Settings", week: "This week" };
 function renderProjectPart(box, p, part, ctx) {
+  // Meetings, Money and Client are tabs of the project: same top, same tab bar, then the tab's page
+  if (PTAB_PARTS[part]) {
+    const back = el("button", { class: "pp-back", onclick: () => { location.hash = p.status === "completed" ? "projects-done" : "projects" } }, nIc("back"), "Projects");
+    box.append(el("div", { class: "sp-top" }, back, el("span", { class: "spacer" }),
+      p.status === "approved" ? el("button", { class: "btn small", onclick: () => { location.hash = "pc-" + p.id } }, nIc("chat"), "Open chat") : null));
+    box.append(spHead(p), projTabsBar(p, PTAB_PARTS[part]));
+    const body = el("div", { class: "sp-part ptab-body" }); box.append(body);
+    if (part === "money") renderMoney(body, p);
+    else if (part === "client") { if (!inTeam(p)) body.append(el("div", { class: "empty" }, "The client view is run by this project's team.")); else renderShare(body, p) }
+    else renderMeetings(body, p);
+    return;
+  }
   const back = el("a", { class: "pp-back sp-backto", href: "#project-" + p.id, onclick: () => { planEdit = null } }, nIc("back"), p.title);
   box.append(el("div", { class: "sp-top" }, back), el("header", { class: "sp-head" }, el("h1", {}, PROJ_PARTS[part] || "")));
   const body = el("div", { class: "sp-part" }); box.append(body);
@@ -1039,22 +1049,202 @@ function checkinCard(p, u, c, mine) {
 
 /* meetings */
 let newMeeting = null, editMeeting = null, delMeeting = null;
-function meetingForm(p, m) {
-  const id = m ? m.id : "new";
-  const date = el("input", { type: "date", class: "mini", id: `mt-date-${id}`, value: m ? m.date : todayStr(), style: "padding:8px 10px;font-size:14px" });
-  const title = el("input", { id: `mt-title-${id}`, class: "noteinput", maxlength: "100", placeholder: "Title, e.g. Planning the first video" });
-  const text = el("textarea", { id: `mt-text-${id}`, class: "noteinput", rows: "6", maxlength: "5000", placeholder: "What did we talk about? What did we decide? Who does what next?" });
-  if (m && !title.value) { title.value = m.title || ""; text.value = m.text || "" }
-  const save = () => {
-    if (!text.value.trim() && !title.value.trim()) return toast("Write something first");
-    const mid = m ? m.id : uid();
-    const data = { date: date.value || todayStr(), title: title.value.trim(), text: text.value.trim(), by: m ? m.by : me, at: m ? m.at : Date.now() };
-    if (m) data.edited = Date.now();
-    newMeeting = null; editMeeting = null;
-    write(() => upd(p.id, { ["meetings." + mid]: data }), "Meeting notes saved");
+/* A meeting (p.meetings[id]): title, date, time ("HH:MM", or "" with a slot: morning / afternoon / evening),
+   with (team members), guests (people at the client, from p.contacts), where {kind, text}, remind {eve, hour}.
+   After it: talk, decided, steps [{text, who, task, taskId}], notedAt, notedBy. Older meetings only have text (their notes). */
+const MEET_SLOTS = { morning: ["Morning", "10:00"], afternoon: ["Afternoon", "14:00"], evening: ["Evening", "19:00"] };
+const MEET_WHERE = { person: ["In person", "The address"], phone: ["Phone call", "The phone number"], video: ["Video call", "The call link"] };
+const meetsOf = p => Object.entries((p && p.meetings) || {}).filter(([, v]) => v).map(([id, v]) => ({ id, ...v }));
+const meetHasNotes = m => !!(m.text || m.talk || m.decided || (m.steps && m.steps.length) || m.notedAt);
+const meetUpcoming = m => !!m.date && !meetHasNotes(m) && m.date >= todayStr();
+const meetStart = m => new Date(`${m.date}T${m.time || (MEET_SLOTS[m.slot] || [0, "09:00"])[1]}`).getTime();
+const upcomingMeets = p => meetsOf(p).filter(meetUpcoming).sort((a, b) => meetStart(a) - meetStart(b));
+const pastMeets = p => meetsOf(p).filter(m => !meetUpcoming(m)).sort((a, b) => (b.date || "").localeCompare(a.date || "") || (b.at || 0) - (a.at || 0));
+const daysTo = d => Math.round((new Date(d + "T12:00") - new Date(todayStr() + "T12:00")) / 864e5);
+const time12 = t => { const [h, mm] = String(t).split(":").map(Number); return `${(h % 12) || 12}:${String(mm || 0).padStart(2, "0")} ${h < 12 ? "AM" : "PM"}` };
+const weekday = (d, long) => new Date(d + "T12:00").toLocaleDateString("en-GB", { weekday: long ? "long" : "short" });
+// "Saturday morning", "Saturday · 10:00 AM", "Today · 10:00 AM"
+function meetWhen(m) {
+  const n = daysTo(m.date), day = n === 0 ? "Today" : n === 1 ? "Tomorrow" : n > 1 && n < 7 ? weekday(m.date, true) : `${weekday(m.date)} ${fmtDate(m.date)}`;
+  return m.time ? `${day} · ${time12(m.time)}` : MEET_SLOTS[m.slot] ? (n === 0 ? "This " + MEET_SLOTS[m.slot][0].toLowerCase() : n === 1 ? "Tomorrow " + MEET_SLOTS[m.slot][0].toLowerCase() : `${day} ${MEET_SLOTS[m.slot][0].toLowerCase()}`) : day;
+}
+const meetWhenShort = m => `${weekday(m.date)} ${fmtDate(m.date)}${m.time ? " · " + time12(m.time) : MEET_SLOTS[m.slot] ? " · " + MEET_SLOTS[m.slot][0].toLowerCase() : ""}`;
+const contactsOf = p => Object.entries((p && p.contacts) || {}).filter(([, v]) => v && v.name).map(([id, v]) => ({ id, ...v })).sort((a, b) => (a.at || 0) - (b.at || 0));
+const contactLabel = c => c.role ? `${c.name} · ${c.role}` : c.name;
+const meetPeople = (p, m) => [...(m.with || []).filter(u => people[u] || u === me).map(u => ({ key: u, name: u === me ? "You" : cap(firstName(u)), ini: (u === me ? "Y" : (realName(u) || "?").slice(0, 1)).toUpperCase() })),
+  ...(m.guests || []).map(id => ((p.contacts || {})[id])).filter(Boolean).map(c => ({ key: c.name, name: contactLabel(c), ini: c.name.slice(0, 1).toUpperCase(), guest: true }))];
+function gcalLink(p, m) {
+  const pad = n => String(n).padStart(2, "0"), z = d => `${d.getUTCFullYear()}${pad(d.getUTCMonth() + 1)}${pad(d.getUTCDate())}T${pad(d.getUTCHours())}${pad(d.getUTCMinutes())}00Z`;
+  let dates;
+  if (m.time) { const s = new Date(`${m.date}T${m.time}`); dates = z(s) + "/" + z(new Date(s.getTime() + 36e5)) }
+  else { const e = new Date(m.date + "T12:00"); e.setDate(e.getDate() + 1); dates = m.date.replace(/-/g, "") + "/" + ymd(e).replace(/-/g, "") }
+  const w = m.where || {}, ppl = meetPeople(p, m).map(x => x.name === "You" ? name(me) : x.name);
+  return "https://calendar.google.com/calendar/render?" + new URLSearchParams({ action: "TEMPLATE", text: (m.title || "Meeting") + (!m.time && MEET_SLOTS[m.slot] ? ` (${MEET_SLOTS[m.slot][0].toLowerCase()})` : ""),
+    dates, details: [p.title, ppl.length ? "With: " + ppl.join(", ") : "", w.kind === "video" && w.text ? "Call: " + w.text : ""].filter(Boolean).join("\n"), location: w.kind !== "video" && w.text ? w.text : "" });
+}
+// Reminders for a meeting you're in: the evening before (6 PM) and 1 hour before. Each one is shown from its time until the meeting.
+function meetReminders(p, m) {
+  if (!meetUpcoming(m)) return [];
+  const mine = (m.with || []).length ? m.with.includes(me) : inTeam(p);
+  if (!mine) return [];
+  const start = meetStart(m), now = Date.now(), r = m.remind || { eve: true, hour: true }, out = [];
+  const eve = new Date(m.date + "T18:00"); eve.setDate(eve.getDate() - 1);
+  if (r.eve !== false && now >= eve.getTime() && now < start) out.push({ key: "eve", at: eve.getTime(), text: `Tomorrow: ${m.title || "Meeting"} (${p.title}), ${meetWhen(m).replace(/^Tomorrow( · )?/, "") || "time not set"}` });
+  if (r.hour !== false && m.time && now >= start - 36e5 && now < start + 36e5) out.push({ key: "hour", at: start - 36e5, text: `In 1 hour: ${m.title || "Meeting"} (${p.title}), ${time12(m.time)}` });
+  return out;
+}
+// The alerts are worked out when something changes: this checks each minute whether a reminder's time has come
+var meetRemKeys = "";
+setInterval(() => {
+  if (!me || !ideas) return;
+  const k = ideas.filter(p => p.status === "approved").flatMap(p => meetsOf(p).flatMap(m => meetReminders(p, m).map(x => m.id + x.key))).join(",");
+  if (k !== meetRemKeys) { meetRemKeys = k; alertsCache = null; renderSoon(QUIET) }
+}, 60e3);
+
+/* the project's top and its tabs: Tasks · Meetings · Money · Client */
+const PTAB_PARTS = { notes: "meet", money: "money", client: "client" };
+function spHead(p) {
+  const team = teamOf(p), planners = plannerIds(p).filter(u => team.includes(u) || u === p.author), others = team.filter(u => !planners.includes(u));
+  const who = u => u === me ? "you" : firstName(u), client = clientOf(p);
+  return el("header", { class: "sp-head" }, el("h1", {}, p.title),
+    el("p", {}, [planners.length ? "Planner: " + planners.map(who).join(", ") : "", others.length ? "Team: " + others.map(u => cap(who(u))).join(", ") : "", client && !String(p.title || "").toLowerCase().includes(client.toLowerCase()) ? "Client: " + client : ""].filter(Boolean).join(" · ")));
+}
+function projTabsBar(p, cur) {
+  const up = upcomingMeets(p).length, nm = inTeam(p) ? +(String(countNew(p.id)).replace(/\D/g, "")) || 0 : 0;
+  const t = (k, label, hash, badge, badgeSay) => el("a", { class: "ptab", href: "#" + hash, "aria-current": cur === k ? "page" : null,
+    onclick: () => { if (cur !== k) { closeForms(); meetDraft = null; meetNotes = null; shareTab = "status"; openTask = null } } },
+    el("span", {}, label), badge ? el("span", { class: "ptab-n", "aria-label": badgeSay }, String(badge)) : null);
+  const tabs = [t("tasks", "Tasks", "project-" + p.id), t("meet", "Meetings", "part-notes-" + p.id, up, `${up} coming up`), t("money", "Money", "part-money-" + p.id),
+    inTeam(p) ? t("client", "Client", "part-client-" + p.id, nm, `${nm} new from the client`) : null].filter(Boolean);
+  return el("nav", { class: "ptabs", "aria-label": "Project" }, tabs);
+}
+const meetDateBox = (m, big) => { const d = new Date(m.date + "T12:00");
+  return el("span", { class: "mt-date" + (big ? " big" : ""), "aria-hidden": "true" }, el("small", {}, weekday(m.date).toUpperCase()), el("b", {}, String(d.getDate())), big ? el("small", {}, d.toLocaleDateString("en-GB", { month: "short" }).toUpperCase()) : null) };
+function nextMeetStrip(p, m) {
+  const n = daysTo(m.date), ppl = meetPeople(p, m).filter(x => x.guest);
+  return el("a", { class: "mt-strip", href: "#part-notes-" + p.id, onclick: () => { meetDraft = null; meetNotes = null } }, meetDateBox(m),
+    el("span", { class: "mt-strip-m" }, el("small", {}, n === 0 ? "Meeting today" : n === 1 ? "Meeting tomorrow" : `Next meeting · in ${n} days`), el("b", {}, m.title || "Meeting"),
+      el("span", {}, [meetWhen(m), ppl.length ? ppl.map(x => x.name).join(", ") : ""].filter(Boolean).join(" · "))),
+    el("span", { class: "chev2", "aria-hidden": "true" }, "›"));
+}
+
+/* the meeting form: what, day, time, who, where, reminders */
+var meetDraft = null, meetNotes = null, addContactFor = null;
+function openMeetForm(p, m) {
+  meetNotes = null; delMeeting = null;
+  meetDraft = m ? { pid: p.id, id: m.id, title: m.title || "", date: m.date || todayStr(), time: m.time || "", slot: m.slot || "", with: [...(m.with || [])], guests: [...(m.guests || [])], kind: (m.where || {}).kind || "", where: (m.where || {}).text || "", eve: (m.remind || {}).eve !== false, hour: (m.remind || {}).hour !== false }
+    : { pid: p.id, id: null, title: "", date: "", time: "", slot: "", with: [me], guests: [], kind: "", where: "", eve: true, hour: true };
+  render(); setTimeout(() => { const n = document.getElementById("md-title"); if (n) { n.focus(); try { n.scrollIntoView({ block: "center", behavior: "smooth" }) } catch { } } }, 60);
+}
+function addContactForm(p, onAdd) {
+  const nm = el("input", { id: "mc-name", class: "noteinput", maxlength: "60", placeholder: "Name", autocomplete: "off" });
+  const rl = el("input", { id: "mc-role", class: "noteinput", maxlength: "40", placeholder: "Role, e.g. Owner", autocomplete: "off" });
+  const go = () => {
+    const n = nm.value.trim(), role = rl.value.trim(); if (!n) { toast("Type their name"); nm.focus(); return }
+    const cid = uid(); nm.value = ""; rl.value = ""; addContactFor = null;
+    if (onAdd) onAdd(cid);
+    write(() => upd(p.id, { ["contacts." + cid]: { name: n, role, by: me, at: Date.now() } }), `${n} added`);
   };
-  return el("section", { class: "idea" }, el("div", { class: "row" }, el("label", { class: "tlabel", for: date.id }, "Date"), date), title, text,
-    el("div", { class: "row" }, el("span", { class: "spacer" }), el("button", { class: "btn quiet", onclick: () => { newMeeting = null; editMeeting = null; render() } }, "Cancel"), el("button", { class: "btn primary", onclick: save }, "Save")));
+  for (const i of [nm, rl]) i.addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); go() } });
+  return el("div", { class: "mc-add" }, nm, rl, el("div", { class: "row", style: "gap:6px" }, el("button", { type: "button", class: "btn small quiet", onclick: () => { addContactFor = null; render() } }, "Cancel"), el("button", { type: "button", class: "btn small primary", onclick: go }, "Add")));
+}
+function meetForm(p) {
+  const d = meetDraft, today = todayStr(), tmr = ymd(new Date(dayStart(1)));
+  const chip = (on, label, onclick, extra) => el("button", { type: "button", class: "mchip" + (on ? " on" : ""), "aria-pressed": String(!!on), onclick }, extra || null, label);
+  const set = (k, v) => () => { d[k] = v; render() };
+  const title = el("input", { id: "md-title", class: "noteinput", maxlength: "100", value: d.title, placeholder: "e.g. Meeting with the client", oninput: e => { d.title = e.target.value } });
+  const date = el("input", { id: "md-date", type: "date", class: "noteinput md-date", value: d.date && d.date !== today && d.date !== tmr ? d.date : "", min: today, "aria-label": "Pick a day", onchange: e => { d.date = e.target.value; render() } });
+  const time = el("input", { id: "md-time", type: "time", class: "noteinput md-time", value: d.time, oninput: e => { d.time = e.target.value } });
+  const team = teamOf(p), cts = contactsOf(p), client = clientOf(p);
+  const tog = (k, v) => () => { const a = d[k]; const i = a.indexOf(v); if (i < 0) a.push(v); else a.splice(i, 1); render() };
+  const ini = s => el("span", { class: "mchip-av", "aria-hidden": "true" }, s);
+  const save = () => {
+    const t = (document.getElementById("md-title") || {}).value; if (t != null) d.title = t;
+    const tm = (document.getElementById("md-time") || {}).value; if (tm != null) d.time = tm;
+    const wh = (document.getElementById("md-where") || {}).value; if (wh != null) d.where = wh;
+    if (!d.title.trim()) { toast("Say what the meeting is about"); const n = document.getElementById("md-title"); if (n) n.focus(); return }
+    if (!d.date) { toast("Pick the day"); return }
+    const old = d.id ? { ...((p.meetings || {})[d.id] || {}) } : {}, mid = d.id || uid();
+    const data = { ...old, title: d.title.trim(), date: d.date, time: d.time || "", slot: d.time ? "" : d.slot || "", with: d.with.filter(u => team.includes(u) || u === me), guests: d.guests.filter(id => (p.contacts || {})[id]),
+      where: d.kind ? { kind: d.kind, text: (d.where || "").trim() } : null, remind: { eve: !!d.eve, hour: !!d.hour }, by: old.by || me, at: old.at || Date.now() };
+    if (d.id) data.edited = Date.now();
+    meetDraft = null;
+    write(() => upd(p.id, { ["meetings." + mid]: data }), d.id ? "Meeting changed" : "Meeting saved. The team sees it here and gets a reminder");
+  };
+  const del = d.id ? (delMeeting === d.id
+    ? el("button", { type: "button", class: "linkbtn danger", onclick: () => { const id = d.id; delMeeting = null; meetDraft = null; write(() => upd(p.id, { ["meetings." + id]: DEL() }), "Meeting deleted") } }, "Tap again to delete")
+    : el("button", { type: "button", class: "linkbtn danger", onclick: () => { delMeeting = d.id; render() } }, "Delete meeting")) : null;
+  const q = (label, ...kids) => el("div", { class: "mq" }, el("span", { class: "mq-l" }, label), ...kids);
+  return el("section", { class: "mform2", "aria-label": d.id ? "Change the meeting" : "New meeting" },
+    el("div", { class: "mform2-h" }, el("h3", {}, d.id ? "Change the meeting" : "New meeting"), el("button", { type: "button", class: "mclose", "aria-label": "Close", onclick: () => { meetDraft = null; delMeeting = null; render() } }, nIc("x"))),
+    el("label", { class: "mq" }, el("span", { class: "mq-l" }, "What's it about"), title),
+    q("Day", el("div", { class: "mchips" }, chip(d.date === today, "Today", set("date", today)), chip(d.date === tmr, "Tomorrow", set("date", tmr)),
+      d.date && d.date !== today && d.date !== tmr ? chip(true, `${weekday(d.date)} ${fmtDate(d.date)}`, () => {}) : null), el("label", { class: "md-pick" }, el("span", {}, "Or pick a day"), date)),
+    q("Time", el("div", { class: "mchips three" }, Object.entries(MEET_SLOTS).map(([k, [l]]) => chip(d.slot === k && !d.time, l, () => { d.slot = k; d.time = ""; render() }))),
+      el("label", { class: "md-pick" }, el("span", {}, "Exact time, if you know it"), time)),
+    q("Who's coming", el("div", { class: "mchips" },
+      team.map(u => chip(d.with.includes(u), u === me ? "You" : cap(firstName(u)), tog("with", u), ini((u === me ? "Y" : realName(u) || "?").slice(0, 1).toUpperCase()))),
+      cts.map(c => chip(d.guests.includes(c.id), contactLabel(c), tog("guests", c.id), ini(c.name.slice(0, 1).toUpperCase())))),
+      addContactFor === "meet:" + p.id ? addContactForm(p, cid => d.guests.push(cid))
+        : el("button", { type: "button", class: "linkbtn mq-add", onclick: () => { addContactFor = "meet:" + p.id; render(); setTimeout(() => { const n = document.getElementById("mc-name"); if (n) n.focus() }, 40) } }, `+ Add someone from ${client || "the client"}`)),
+    q("Where", el("div", { class: "mchips three" }, Object.entries(MEET_WHERE).map(([k, [l]]) => chip(d.kind === k, l, () => { d.kind = d.kind === k ? "" : k; render() }))),
+      d.kind ? el("input", { id: "md-where", class: "noteinput", maxlength: "300", value: d.where, placeholder: MEET_WHERE[d.kind][1], oninput: e => { d.where = e.target.value } }) : el("span", { class: "label" }, "Optional. Pick one to add the address, number or link.")),
+    q("Remind everyone",
+      el("label", { class: "mcheck" }, el("input", { type: "checkbox", checked: d.eve, onchange: e => { d.eve = e.target.checked } }), "The evening before"),
+      el("label", { class: "mcheck" }, el("input", { type: "checkbox", checked: d.hour, onchange: e => { d.hour = e.target.checked } }), "1 hour before", el("span", { class: "label" }, " (needs an exact time)"))),
+    el("button", { type: "button", class: "btn primary mform2-save", onclick: save }, d.id ? "Save changes" : "Save meeting"),
+    el("div", { class: "row", style: "justify-content:center" }, del || el("span", { class: "label" }, "The team sees it in this project and gets a reminder.")));
+}
+
+/* notes after a meeting: what we talked about, what we decided, next steps (ticked ones become tasks) */
+function openMeetNotes(p, m) {
+  meetDraft = null;
+  const steps = (m.steps || []).map(s => ({ text: s.text || "", who: s.who || "", task: !!s.task, taskId: s.taskId || "" }));
+  meetNotes = { pid: p.id, id: m.id, talk: m.talk || m.text || "", decided: m.decided || "", steps: steps.length ? steps : [{ text: "", who: "", task: true, taskId: "" }], phase: "" };
+  render(); setTimeout(() => { const n = document.getElementById("mn-talk"); if (n) { n.focus(); try { n.scrollIntoView({ block: "center", behavior: "smooth" }) } catch { } } }, 60);
+}
+function meetNotesForm(p, m) {
+  const d = meetNotes, team = teamOf(p), phases = getPhases(p), st = stageMap(p);
+  if (!d.phase) d.phase = (st.cur && st.cur.ph.id) || (phases[0] && phases[0].id) || "";
+  const talk = el("textarea", { id: "mn-talk", class: "noteinput", rows: "4", maxlength: "5000", placeholder: "What the client asked for, in a few lines", oninput: e => { d.talk = e.target.value } }); talk.value = d.talk;
+  const dec = el("textarea", { id: "mn-dec", class: "noteinput", rows: "3", maxlength: "3000", placeholder: "The decisions, one per line", oninput: e => { d.decided = e.target.value } }); dec.value = d.decided;
+  const rows = d.steps.map((s, i) => {
+    const made = !!s.taskId;
+    return el("div", { class: "mn-step" + (made ? " made" : "") },
+      el("input", { type: "checkbox", id: "mn-ck-" + i, checked: made || s.task, disabled: made, "aria-label": "Make it a task", onchange: e => { s.task = e.target.checked; render() } }),
+      el("div", { class: "mn-step-m" },
+        el("input", { id: "mn-st-" + i, class: "noteinput", maxlength: "140", value: s.text, placeholder: "A next step", "aria-label": "Next step", disabled: made, oninput: e => { s.text = e.target.value } }),
+        made ? el("span", { class: "label" }, "Task made" + (s.who ? " for " + (s.who === me ? "you" : cap(firstName(s.who))) : ""))
+          : s.task ? el("select", { class: "mini", "aria-label": "Who does it", onchange: e => { s.who = e.target.value } }, el("option", { value: "" }, "Who does it?"), team.map(u => el("option", { value: u, selected: s.who === u }, u === me ? "You" : name(u))))
+          : el("span", { class: "label" }, "Stays a note, not a task")),
+      made ? null : el("button", { type: "button", class: "mn-x", "aria-label": "Remove this step", onclick: () => { d.steps.splice(i, 1); render() } }, nIc("x")));
+  });
+  const nNew = () => d.steps.filter(s => s.task && !s.taskId && s.text.trim()).length;
+  const save = () => {
+    for (const [i, s] of d.steps.entries()) { const n = document.getElementById("mn-st-" + i); if (n && !s.taskId) s.text = n.value }
+    const tn = document.getElementById("mn-talk"); if (tn) d.talk = tn.value; const dn = document.getElementById("mn-dec"); if (dn) d.decided = dn.value;
+    const steps = d.steps.filter(s => s.text.trim() || s.taskId), now = Date.now(), data = {}, base = "meetings." + m.id + ".";
+    if (!d.talk.trim() && !d.decided.trim() && !steps.length) { toast("Write something first"); return }
+    let n = 0;
+    const out = steps.map((s, i) => {
+      if (s.task && !s.taskId && s.text.trim()) { const tid = uid(); n++; data["tasks." + tid] = { text: s.text.trim(), phase: d.phase || "", skill: null, owner: s.who || null, assignedBy: me, assignedAt: now, done: false, order: now + i, due: null, fromMeeting: m.id }; return { text: s.text.trim(), who: s.who || "", task: true, taskId: tid } }
+      return { text: s.text.trim(), who: s.who || "", task: !!s.taskId, taskId: s.taskId || "" };
+    });
+    Object.assign(data, { [base + "talk"]: d.talk.trim(), [base + "decided"]: d.decided.trim(), [base + "steps"]: out, [base + "notedAt"]: now, [base + "notedBy"]: me });
+    if (m.text) data[base + "text"] = DEL();
+    meetNotes = null;
+    write(() => upd(p.id, data), n ? `Notes saved and ${n} task${n > 1 ? "s" : ""} added` : "Notes saved");
+  };
+  const n = nNew();
+  return el("section", { class: "mform2", "aria-label": "Meeting notes" },
+    el("div", { class: "mform2-h" }, el("div", {}, el("span", { class: "label" }, meetWhenShort(m)), el("h3", {}, m.title || "Meeting")), el("button", { type: "button", class: "mclose", "aria-label": "Close", onclick: () => { meetNotes = null; render() } }, nIc("x"))),
+    el("label", { class: "mq" }, el("span", { class: "mq-l" }, "What we talked about"), talk),
+    el("label", { class: "mq" }, el("span", { class: "mq-l" }, "What we decided"), dec),
+    el("div", { class: "mq" }, el("span", { class: "mq-l" }, "Next steps"), el("span", { class: "label" }, "Tick the ones that become tasks."), ...rows,
+      el("button", { type: "button", class: "linkbtn mq-add", onclick: () => { d.steps.push({ text: "", who: "", task: true, taskId: "" }); render(); setTimeout(() => { const x = document.getElementById("mn-st-" + (d.steps.length - 1)); if (x) x.focus() }, 40) } }, "+ Add a next step"),
+      n && phases.length > 1 ? el("label", { class: "md-pick" }, el("span", {}, "Add the tasks to"), el("select", { class: "mini", onchange: e => { d.phase = e.target.value } }, phases.map(ph => el("option", { value: ph.id, selected: d.phase === ph.id }, ph.name)))) : null),
+    el("button", { type: "button", class: "btn primary mform2-save", onclick: save }, n ? `Save notes and add ${n} task${n > 1 ? "s" : ""}` : "Save notes"),
+    el("p", { class: "label", style: "text-align:center;margin:0" }, "Only the team sees these notes. The client never does."));
 }
 // Turn the lines of meeting notes into tasks: pick the lines, the phase, and who (guessed from names in the line).
 let meetTasks = null;
@@ -1081,27 +1271,64 @@ function meetingTasksForm(p, m) {
     el("div", { class: "row" }, el("span", { class: "spacer" }), el("button", { class: "btn quiet small", onclick: () => { meetTasks = null; render() } }, "Cancel"), el("button", { class: "btn primary small", onclick: add }, "Add the ticked tasks")));
 }
 function renderMeetings(box, p) {
-  const list = Object.entries(p.meetings || {}).filter(([, v]) => v).map(([id, v]) => ({ id, ...v })).sort((a, b) => (b.date || "").localeCompare(a.date || "") || b.at - a.at);
-  box.append(el("div", { class: "row", style: "margin-bottom:12px" }, el("p", { style: "margin:0;color:var(--muted);font-size:14px;flex:1 1 220px" }, "Notes from your calls and meetups, so nobody forgets what was decided."),
-    newMeeting === p.id || !inTeam(p) ? null : el("button", { class: "btn primary", onclick: () => { newMeeting = p.id; editMeeting = null; render() } }, "New meeting notes")));
-  if (newMeeting === p.id) box.append(meetingForm(p, null));
-  if (!list.length && newMeeting !== p.id) box.append(el("div", { class: "empty" }, "No meeting notes yet."));
-  const wrap = el("div", { class: "list", style: "margin-top:12px" });
-  for (const m of list) {
-    if (editMeeting === m.id) { wrap.append(meetingForm(p, m)); continue }
-    const mine = m.by === me || canPlan(p);
-    wrap.append(el("article", { class: "idea" },
-      el("div", { class: "row" }, el("span", { class: "chip" }, fmtDay(new Date((m.date || todayStr()) + "T12:00").getTime())), el("span", { class: "spacer" }), el("span", { class: "by" }, av(m.by), name(m.by))),
-      m.title ? el("h3", {}, m.title) : null,
-      m.text ? el("div", { class: "pre" }, linkify(m.text)) : null,
+  if (meetDraft && meetDraft.pid !== p.id) meetDraft = null;
+  if (meetNotes && meetNotes.pid !== p.id) meetNotes = null;
+  const team = inTeam(p), up = upcomingMeets(p), past = pastMeets(p);
+  const kick = (t, ...extra) => el("div", { class: "ptab-h" }, el("h2", {}, el("span", { class: "kick", "aria-hidden": "true" }), t), el("span", { class: "spacer" }), ...extra);
+  if (meetDraft && !meetDraft.id) box.append(meetForm(p));
+  const icRow = (icon, ...kids) => el("div", { class: "mt-line" }, el("span", { class: "mt-ic", "aria-hidden": "true" }, nIc(icon)), el("span", {}, ...kids));
+  const peopleChips = m => { const ppl = meetPeople(p, m); return ppl.length ? icRow("users", el("span", { class: "mt-ppl" }, ppl.map(x => el("span", { class: "mt-person" + (x.guest ? " guest" : "") }, el("span", { class: "mchip-av", "aria-hidden": "true" }, x.ini), x.name)))) : null };
+  const whereLine = m => { const w = m.where || {};
+    if (w.kind && w.text) return icRow(w.kind === "video" ? "globe" : w.kind === "phone" ? "phone" : "pin", (MEET_WHERE[w.kind] || [""])[0] + ": ", /^https?:\/\//i.test(w.text) ? el("a", { href: w.text, target: "_blank", rel: "noopener noreferrer" }, hostOf(w.text) || w.text) : w.kind === "phone" ? el("a", { href: "tel:" + w.text.replace(/[^\d+]/g, "") }, w.text) : w.text);
+    if (w.kind) return icRow(w.kind === "video" ? "globe" : w.kind === "phone" ? "phone" : "pin", (MEET_WHERE[w.kind] || [""])[0]);
+    return team ? icRow("pin", el("button", { class: "linkbtn", onclick: () => openMeetForm(p, m) }, "Add a place or a call link")) : null };
+
+  /* coming up */
+  box.append(kick("Coming up", team && !meetDraft ? el("button", { class: "btn small primary", onclick: () => openMeetForm(p, null) }, nIc("plus"), "New meeting") : null));
+  if (!up.length && !(meetDraft && !meetDraft.id)) box.append(el("div", { class: "empty mt-empty" }, el("b", {}, "No meetings coming up"), el("span", {}, team ? "Set one with New meeting. Everyone in it gets a reminder." : "The team adds its meetings here.")));
+  up.forEach((m, i) => {
+    if (meetDraft && meetDraft.id === m.id) { box.append(meetForm(p)); return }
+    if (meetNotes && meetNotes.id === m.id) { box.append(meetNotesForm(p, m)); return }
+    const n = daysTo(m.date), started = n === 0 && Date.now() >= meetStart(m) - 15 * 60e3, r = m.remind || { eve: true, hour: true };
+    const rem = [r.eve !== false ? "the evening before" : "", r.hour !== false && m.time ? "1 hour before" : ""].filter(Boolean);
+    box.append(el("article", { class: "mt-card" + (i === 0 ? " first" : "") },
+      el("div", { class: "mt-top" }, meetDateBox(m, true), el("div", { class: "mt-head" },
+        el("span", { class: "mt-soon" }, n === 0 ? "Today" : n === 1 ? "Tomorrow" : `In ${n} days`),
+        el("h3", {}, m.title || "Meeting"),
+        el("span", { class: "mt-when" }, meetWhen(m), !m.time && team ? [" · ", el("button", { class: "linkbtn", onclick: () => openMeetForm(p, m) }, "Set a time")] : null))),
+      el("div", { class: "mt-lines" }, peopleChips(m), whereLine(m), rem.length ? icRow("bell", "Reminder " + rem.join(" and ")) : null),
+      el("div", { class: "mt-acts" },
+        started && team ? el("button", { class: "btn primary", onclick: () => openMeetNotes(p, m) }, "Write notes") : null,
+        el("a", { class: "btn" + (started && team ? "" : " primary"), href: gcalLink(p, m), target: "_blank", rel: "noopener noreferrer" }, nIc("cal"), "Add to my calendar"),
+        team ? el("button", { class: "btn", onclick: () => openMeetForm(p, m) }, "Change") : null)));
+  });
+
+  /* past meetings and their notes */
+  box.append(kick("Past meetings and notes"));
+  if (!past.length) box.append(el("div", { class: "empty mt-empty" }, el("b", {}, "No notes yet"), el("span", {}, "After a meeting, tap Write notes. Next steps turn into tasks in one tap.")));
+  for (const m of past) {
+    if (meetDraft && meetDraft.id === m.id) { box.append(meetForm(p)); continue }
+    if (meetNotes && meetNotes.id === m.id) { box.append(meetNotesForm(p, m)); continue }
+    const notes = meetHasNotes(m), canEdit = team && (m.by === me || canPlan(p) || m.notedBy === me || !notes);
+    const block = (t, body) => body ? el("div", { class: "mt-note" }, el("span", { class: "mq-l" }, t), el("div", { class: "pre" }, linkify(body))) : null;
+    const steps = (m.steps || []).filter(s => s && s.text);
+    box.append(el("article", { class: "mt-card past" },
+      el("div", { class: "mt-top" }, m.date ? meetDateBox(m) : null, el("div", { class: "mt-head" },
+        el("h3", {}, m.title || "Meeting"), el("span", { class: "mt-when" }, [m.date ? meetWhenShort(m) : "", notes && m.notedBy ? "notes by " + (m.notedBy === me ? "you" : cap(firstName(m.notedBy))) : m.by && m.text ? "notes by " + (m.by === me ? "you" : cap(firstName(m.by))) : ""].filter(Boolean).join(" · ")))),
+      meetPeople(p, m).length ? el("div", { class: "mt-lines" }, peopleChips(m)) : null,
+      notes ? el("div", { class: "mt-notes" }, block("What we talked about", m.talk || m.text), block("What we decided", m.decided),
+        steps.length ? el("div", { class: "mt-note" }, el("span", { class: "mq-l" }, "Next steps"), el("ul", { class: "mt-steps" }, steps.map(s => el("li", {}, el("span", {}, s.text),
+          s.taskId ? el("span", { class: "mt-tag" }, "Task" + (s.who ? " for " + (s.who === me ? "you" : cap(firstName(s.who))) : "")) : null)))) : null)
+        : el("p", { class: "label", style: "margin:0" }, "No notes yet."),
       meetTasks === m.id ? meetingTasksForm(p, m) : null,
-      mine ? el("div", { class: "row" }, canPlan(p) && m.text && meetTasks !== m.id ? el("button", { class: "btn small", onclick: () => { meetTasks = m.id; render() } }, "Make tasks from these notes") : null, el("span", { class: "spacer" }),
-        el("button", { class: "btn quiet", onclick: () => { editMeeting = m.id; newMeeting = null; render() } }, "Edit"),
+      canEdit ? el("div", { class: "mt-acts" },
+        el("button", { class: "btn" + (notes ? "" : " primary"), onclick: () => openMeetNotes(p, m) }, notes ? "Edit notes" : "Write notes"),
+        m.text && !m.steps && canPlan(p) && meetTasks !== m.id ? el("button", { class: "btn", onclick: () => { meetTasks = m.id; render() } }, "Make tasks from these notes") : null,
+        el("span", { class: "spacer" }),
         delMeeting === m.id
           ? el("button", { class: "linkbtn danger", onclick: () => { delMeeting = null; write(() => upd(p.id, { ["meetings." + m.id]: DEL() }), "Deleted") } }, "Tap again to delete")
           : el("button", { class: "linkbtn danger", onclick: () => { delMeeting = m.id; render() } }, "Delete")) : null));
   }
-  box.append(wrap);
 }
 
 /* ----- ideas ----- */
@@ -4490,8 +4717,14 @@ function buildAlerts() {
     for (const f of filesOf(p)) if (f.by !== me) add("file:" + f.id, f.at, f.by, `${name(f.by)} added a file to ${p.title}: ${f.name}`, "project-" + p.id);
     for (const [lid, l] of Object.entries(p.links || {})) if (l && l.by !== me) add("link:" + lid, l.at, l.by, `${name(l.by)} added a link to ${p.title}: ${l.label || hostOf(l.url)}`, "project-" + p.id);
     for (const [lid, e] of Object.entries(p.moneyLog || {})) if (e && e.kind === "deal" && e.by !== me) add("mlog:" + lid, e.at, e.by, `${name(e.by)} changed the deal for ${p.title}: ${e.what}`, "project-" + p.id);
-    for (const [mid, m] of Object.entries(p.meetings || {})) if (m && m.by !== me) add("meet:" + mid, m.at, m.by, `${name(m.by)} added meeting notes in ${p.title}${m.title ? ": " + m.title : ""}`, "build-" + p.id);
+    for (const m of meetsOf(p)) {
+      const go = "part-notes-" + p.id;
+      if (m.by !== me) add("meet:" + m.id, m.at, m.by, m.text && !m.notedAt ? `${name(m.by)} added meeting notes in ${p.title}${m.title ? ": " + m.title : ""}` : `${name(m.by)} set a meeting in ${p.title}: ${m.title || "Meeting"}${m.date ? ", " + meetWhenShort(m) : ""}`, go);
+      if (m.notedAt && m.notedBy && m.notedBy !== me) add("meetn:" + m.id + ":" + m.notedAt, m.notedAt, m.notedBy, `${name(m.notedBy)} wrote the notes of ${m.title || "a meeting"} in ${p.title}`, go);
+    }
   }
+  // meeting reminders: the evening before and 1 hour before, for the people in the meeting
+  for (const p of ideas) if (p.status === "approved") for (const m of meetsOf(p)) for (const x of meetReminders(p, m)) add("meetrem:" + m.id + ":" + x.key + ":" + m.date + (m.time || ""), x.at, null, x.text, "part-notes-" + p.id);
   for (const p of dealProjects()) {
     if (!canPlan(p) || p.status !== "approved") continue;
     for (const s of moneyOf(p).late) add("late:" + p.id + ":" + s.label + ":" + today, dayStart(), null, `Late payment: ${p.title}${p.money.client ? " (" + p.money.client + ")" : ""}, ${s.label.match(/^\d{4}-\d{2}$/) ? monthLabel(s.label) : s.label}`, "project-" + p.id);
@@ -5440,8 +5673,11 @@ function boardContext(p) {
     phases.forEach(ph => { L.push(`PHASE: ${ph.name}${ph.due ? " (finish by " + ph.due + ")" : ""}${ph.paused ? " (paused: its tasks are on hold)" : ""}`); tasks.filter(t => t.phase === ph.id).slice(0, 40).forEach(t => L.push(tline(t, null, p.id) + wline(p, t))) });
     const ci = (p.checkins || {})[weekKey()] || {};
     if (Object.keys(ci).length) { L.push("This week's check-ins:"); for (const [u, c] of Object.entries(ci)) L.push(`- ${realName(u)}: did "${short(c.did)}", next "${short(c.next)}"${c.blockers ? `, blocked by "${short(c.blockers)}"` : ""}`) }
-    const meets = Object.values(p.meetings || {}).filter(Boolean).sort((a, b) => (b.date || "").localeCompare(a.date || "")).slice(0, 3);
-    if (meets.length) { L.push("Latest meeting notes:"); meets.forEach(m => L.push(`- ${m.date}: ${short(m.title, 60)} — ${short(m.text, 300)}`)) }
+    const ups = upcomingMeets(p).slice(0, 3);
+    if (ups.length) { L.push("Meetings coming up:"); ups.forEach(m => L.push(`- ${meetWhenShort(m)}: ${short(m.title, 60)}${meetPeople(p, m).length ? " with " + meetPeople(p, m).map(x => x.name).join(", ") : ""}`)) }
+    const meets = pastMeets(p).filter(meetHasNotes).slice(0, 3);
+    if (meets.length) { L.push("Latest meeting notes:"); meets.forEach(m => L.push(`- ${m.date}: ${short(m.title, 60)} — ${short([m.talk || m.text, m.decided ? "Decided: " + m.decided : "", (m.steps || []).length ? "Next: " + m.steps.map(s => s.text).join("; ") : ""].filter(Boolean).join(" "), 300)}`)) }
+    if (contactsOf(p).length) L.push("People at the client: " + contactsOf(p).map(contactLabel).join(", "));
   }
   // what the team finished lately
   const recent = [];
@@ -6103,10 +6339,11 @@ function renderMoney(box, p) {
   const typeName = (DEAL_TYPES.find(x => x[0] === m.type) || DEAL_TYPES[0])[1];
   const cur = r.currency, f = v => fmtCur(v, cur);
 
-  /* summary: three plain numbers and one sentence */
-  const sum = el("section", { class: "idea money-sum" },
-    el("div", { class: "row", style: "gap:6px" }, el("span", { class: "chip" }, typeName), el("span", { class: "mstat " + stCls }, st), m.client ? el("span", { class: "label" }, "Client: " + m.client) : null,
-      el("span", { class: "spacer" }), can ? el("button", { class: "btn small quiet", onclick: () => { editDeal = p.id; render() } }, "Edit deal") : null));
+  /* the top: where the money stands in one plain sentence, then three numbers */
+  const sum = el("section", { class: "idea money-sum mhero" },
+    el("div", { class: "row", style: "gap:6px" }, el("span", { class: "chip" }, typeName), el("span", { class: "mstat " + stCls }, st),
+      el("span", { class: "spacer" }), can ? el("button", { class: "btn small quiet", onclick: () => { editDeal = p.id; render() } }, "Edit deal") : null),
+    el("p", { class: "mhero-say" }, moneySentence(p, r)));
   const tile = (label, value, cls, sub) => el("div", { class: "mtile" + (cls ? " " + cls : "") }, el("span", {}, label), el("b", {}, value), sub ? el("small", {}, sub) : null);
   if (m.type === "monthly") {
     const owedNow = r.schedule.filter(s => s.status === "late" || s.status === "due").reduce((a, s) => a + Math.max(0, s.expected - s.received), 0);
@@ -6124,19 +6361,7 @@ function renderMoney(box, p) {
       el("div", { class: "track", role: "progressbar", "aria-valuemin": "0", "aria-valuemax": "100", "aria-valuenow": r.expected ? Math.min(100, Math.round(r.received / r.expected * 100)) : 0, "aria-label": "Paid so far" },
         el("div", { class: "fill", style: `width:${r.expected ? Math.min(100, Math.round(r.received / r.expected * 100)) : 0}%` })));
   }
-  sum.append(el("p", { class: "msay" }, moneySentence(p, r)));
-  // monthly and paid-over-months deals: the month-by-month list
-  if (m.type !== "one" && r.schedule.length) {
-    const sch = el("div", { class: "schedule" });
-    for (const s of r.schedule.slice(-8)) sch.append(el("div", { class: "sched " + s.status },
-      el("span", { class: "sched-l" }, s.label.match(/^\d{4}-\d{2}$/) ? monthLabel(s.label) : s.label + (m.type === "installments" ? " · " + monthLabel(s.month) : "")),
-      el("span", {}, s.status === "paid" ? "✓ " + f(s.received) : s.received ? `${f(s.received)} of ${f(s.expected)}` : f(s.expected)),
-      el("span", { class: "sched-s" }, { paid: "Paid", late: "Late", due: "Due", upcoming: "Next" }[s.status]),
-      can && m.type === "monthly" && s.label.match(/^\d{4}-\d{2}$/) ? el("button", { class: "linkbtn", onclick: () => { shareMonth = p.id + ":" + s.month; render() } }, "Who worked?") : null));
-    sum.append(sch);
-  }
   box.append(sum);
-  if (shareMonth && shareMonth.startsWith(p.id + ":")) box.append(monthShareForm(p, shareMonth.split(":")[1]));
 
   /* the main thing to do: money in (right under the numbers) */
   if (can) {
@@ -6147,6 +6372,27 @@ function renderMoney(box, p) {
       m.adBudget ? el("button", { class: "btn small", onclick: () => { moneyForm = { pid: p.id, kind: "ads" }; render() } }, "+ Ad money") : null));
     else box.append(moneyForm.kind === "pay" ? moneyInForm(p, r) : moneyEntryForm(p, r));
   }
+
+  /* the payments, in order (a payment plan, months, or installments) */
+  if ((r.schedule || []).length) {
+    const sch = el("div", { class: "schedule" });
+    for (const s of m.type === "monthly" ? r.schedule.slice(-8) : r.schedule) sch.append(el("div", { class: "sched " + s.status },
+      el("span", { class: "sched-l" }, s.label.match(/^\d{4}-\d{2}$/) ? monthLabel(s.label) : s.label + (m.type === "installments" ? " · " + monthLabel(s.month) : s.date && s.status !== "paid" ? " · " + fmtDate(s.date) : "")),
+      el("span", {}, s.status === "paid" ? "✓ " + f(s.received) : s.received ? `${f(s.received)} of ${f(s.expected)}` : f(s.expected)),
+      el("span", { class: "sched-s" }, { paid: "Paid", late: "Late", due: "Due", upcoming: "Next" }[s.status] || ""),
+      can && m.type === "monthly" && s.label.match(/^\d{4}-\d{2}$/) ? el("button", { class: "linkbtn", onclick: () => { shareMonth = p.id + ":" + s.month; render() } }, "Who worked?") : null));
+    box.append(el("div", { class: "ptab-h" }, el("h2", {}, el("span", { class: "kick", "aria-hidden": "true" }), "Payments")), el("section", { class: "idea mpay" }, sch));
+  }
+  if (shareMonth && shareMonth.startsWith(p.id + ":")) box.append(monthShareForm(p, shareMonth.split(":")[1]));
+
+  /* who gets what so far: one line per person, and the team fund */
+  { const ppl = Object.entries(r.people).filter(([, v]) => v.earned || v.back).sort((a, b) => (b[1].earned + b[1].back) - (a[1].earned + a[1].back));
+    if (ppl.length || r.fund > 0) box.append(el("div", { class: "ptab-h" }, el("h2", {}, el("span", { class: "kick", "aria-hidden": "true" }), "Who gets what so far"), el("span", { class: "spacer" }), el("span", { class: "label" }, "In EGP")),
+      el("section", { class: "idea mwho" },
+        ppl.map(([u, v]) => el("div", { class: "mwho-row" }, av(u), el("span", { class: "mwho-n" }, el("b", {}, name(u)),
+          v.balance > 0 ? el("small", {}, `${fmtEGP(v.balance)} still to hand over`) : v.paid ? el("small", {}, "All handed over") : null), el("b", { class: "mwho-v" }, fmtN(v.earned + v.back)))),
+        r.fund > 0 ? el("div", { class: "mwho-row" }, el("span", { class: "mwho-fund", "aria-hidden": "true" }, rulesNow().fundPct + "%"), el("span", { class: "mwho-n" }, el("b", {}, "Team fund"), el("small", {}, "Office and subscriptions")), el("b", { class: "mwho-v" }, fmtN(r.fund))) : null),
+      el("p", { class: "label mwho-note" }, (r.byPoints ? "Points count once a task is done and checked. " : "") + "Your total across all projects is on the Money page.")) }
 
   /* warnings */
   const warn = [];
@@ -6174,7 +6420,7 @@ function renderMoney(box, p) {
   const rest = el("div", { class: "mo-rest" });
   const moreOpen2 = moneyMoreOpen === p.id || priceEdit === p.id;
   box.append(el("button", { class: "tmore mo-more", "aria-expanded": String(moreOpen2), onclick: () => { moneyMoreOpen = moreOpen2 ? null : p.id; render() } },
-    el("span", {}, moreOpen2 ? "Fewer money details" : "More money details"), el("span", { class: "chev2", "aria-hidden": "true" }, moreOpen2 ? "⌃" : "⌄")));
+    el("span", {}, moreOpen2 ? "Hide the details" : "How it's worked out, and the history"), el("span", { class: "chev2", "aria-hidden": "true" }, moreOpen2 ? "⌃" : "⌄")));
   if (moreOpen2) box.append(rest);
   if (warn.length > 1) rest.append(el("div", { class: "notice", style: "margin:0 0 12px" }, warn.slice(1).map(w => el("div", {}, w))));
 
@@ -7777,7 +8023,7 @@ function searchResults(q) {
       if (has(t.text)) push("Task", t.text, p.title + (t.owner ? " · " + name(t.owner) : ""), taskLink(p, t));
       for (const x of Object.values(t.notes || {})) if (x && has(x.text)) push("Task note", x.text.slice(0, 90), `${t.text} · ${p.title}`, taskLink(p, t));
     }
-    for (const [mid, m] of Object.entries(p.meetings || {})) if (m && (has(m.title) || has(m.text))) push("Meeting", m.title || (m.text || "").slice(0, 60), p.title, "project-" + p.id, () => { projTab = "meet" });
+    for (const [mid, m] of Object.entries(p.meetings || {})) if (m && (has(m.title) || has(m.text) || has(m.talk) || has(m.decided))) push("Meeting", m.title || (m.text || m.talk || "").slice(0, 60), p.title, "part-notes-" + p.id, () => {});
     for (const f of filesOf(p)) if (has(f.name)) push("File", f.name, p.title, "project-" + p.id);
     for (const l of linksOf(p)) if (has(l.label) || has(l.url)) push("Link", l.label || hostOf(l.url), p.title, "project-" + p.id);
   }
