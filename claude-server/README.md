@@ -24,7 +24,7 @@ Lets each team member add Pitch Room to their own Claude. They can then ask Clau
 | `get_overview` | Your open tasks, tasks waiting for your check, private to-dos, projects and ideas in the vote |
 | `get_project` | One project in full: team, planners, phases, tasks |
 | `add_tasks` | Add tasks (and new phases). Each one gets the usual planner check |
-| `update_task` | Rename, due date, assign, size (planners), high priority, checklist step, note, start / done / confirm / send back |
+| `update_task` | Rename, due date, assign, size (planners), high priority, checklist step, note, start / done / confirm / send back / undo send back |
 | `add_private_todo` | A to-do only you see |
 | `delete_task`, `post_in_project_chat`, `pitch_idea` | These show a preview first and only happen after you say yes |
 

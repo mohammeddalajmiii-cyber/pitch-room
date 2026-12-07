@@ -558,7 +558,9 @@ async function updateTask(u, B, a) {
         // like "Needs changes" on the site: back to them with a note saying what to fix
         const why = String(a.note || "").trim();
         need(why, "Say in note what needs to change, so they know what to fix.");
-        Object.assign(sets, { [t.path + ".status"]: "doing", [t.path + ".changes"]: { by: B.me, at: now, text: clip(why, 1000) }, [`${t.path}.notes.${uid()}`]: { by: B.me, text: "Needs changes: " + clip(why, 1000), at: now } });
+        // "prev" and "note" remember what the task looked like before, so this can be undone (status: undo_send_back)
+        const nid = uid();
+        Object.assign(sets, { [t.path + ".status"]: "doing", [t.path + ".changes"]: { by: B.me, at: now, text: clip(why, 1000), note: nid, prev: { by: t.review.by || null, at: t.review.at || now } }, [`${t.path}.notes.${nid}`]: { by: B.me, text: "Needs changes: " + clip(why, 1000), at: now } });
         dels.push(t.path + ".review"); noteUsed = true;
         did.push(`sent back to ${t.review.by ? firstOf(B, t.review.by) : "them"} with your note`);
       } else if (inCheck(t) && t.review.by === B.me) { dels.push(t.path + ".review"); did.push("taken back, in progress again") }
@@ -566,12 +568,26 @@ async function updateTask(u, B, a) {
         need(work, notMine);
         Object.assign(sets, { [t.path + ".done"]: false, [t.path + ".status"]: "doing" }); dels.push(t.path + ".doneBy", t.path + ".doneAt", t.path + ".checked"); did.push("reopened");
       } else throw userErr("That task isn't finished or waiting for a check.");
+    } else if (st === "undo_send_back" || st === "undo" || st === "unsend_back") {
+      // Undo a send-back: back to finished and waiting for its check, and the note saying what to fix is
+      // deleted for the whole team. Only whoever sent it back, or a planner, and only while it's not ticked again.
+      const c = t.changes || {};
+      need(c.text, "That task wasn't sent back, so there's nothing to undo.");
+      need(!t.done && !inCheck(t), "It's already been ticked again, so there's nothing to undo.");
+      need(canPlan(B, p) || c.by === B.me, `Only ${firstOf(B, c.by)} (who sent it back) or a planner of ${p.title} can undo it.`);
+      const prev = c.prev || {}, notes = Object.entries(t.notes || {});
+      // send-backs made before this could be undone kept no "prev": the task goes back to whoever it's on
+      const by = prev.by || assignees(t)[0] || B.me;
+      const nid = c.note || (notes.find(([, n]) => n && n.by === c.by && n.at === c.at) || notes.find(([, n]) => n && n.text === "Needs changes: " + c.text) || [])[0];
+      Object.assign(sets, { [t.path + ".review"]: { by, at: prev.at || c.at }, [t.path + ".status"]: "doing" });
+      dels.push(t.path + ".changes"); if (nid) dels.push(`${t.path}.notes.${nid}`);
+      did.push(`send-back undone: it's finished and waiting for a check again${nid ? ", and the note is deleted for everyone" : ""}`);
     } else if (st === "not_started") {
       need(work, notMine);
       if (t.done) { sets[t.path + ".done"] = false; dels.push(t.path + ".doneBy", t.path + ".doneAt", t.path + ".checked") }
       if (t.review) dels.push(t.path + ".review");
       sets[t.path + ".status"] = null; did.push("back to not started");
-    } else throw userErr("status is one of: start, done, confirm (a planner checks it), send_back, not_started");
+    } else throw userErr("status is one of: start, done, confirm (a planner checks it), send_back, undo_send_back, not_started");
   }
   if (!noteUsed && a.note != null && String(a.note).trim()) { sets[`${t.path}.notes.${uid()}`] = { by: B.me, text: clip(a.note, 1000), at: now }; did.push("note added") }
   if (!Object.keys(sets).length && !dels.length) throw userErr("Nothing to change. Say what to change: text, due, assignee, size, high_priority, status, add_step or note.");
@@ -627,10 +643,10 @@ const TOOLS = [
     inputSchema: { type: "object", required: ["project", "tasks"], properties: { project: projectArg, tasks: { type: "array", maxItems: 40, items: { type: "object", required: ["text"], properties: {
       text: { type: "string", description: "Short task name" }, phase: { type: "string", description: "Phase name; leave empty for the first phase" }, assignee: { type: "string", description: "First name of someone on the project's team, or me" },
       due: { type: "string", description: "YYYY-MM-DD" }, size: { type: "string", enum: ["S", "M", "L", "XL"], description: "Only for planners" }, high_priority: { type: "boolean" } } } } } } },
-  { name: "update_task", title: "Change a task", description: "Change one task: rename it, set or clear its due date, give it to someone, set its size (planners), switch high priority, add a checklist step or a note, or move it: start, done (sends it for a check), confirm (a planner checks a finished task), send_back (a planner sends a checked task back, with a note saying what to fix; or reopens a done task), not_started.", annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
+  { name: "update_task", title: "Change a task", description: "Change one task: rename it, set or clear its due date, give it to someone, set its size (planners), switch high priority, add a checklist step or a note, or move it: start, done (sends it for a check), confirm (a planner checks a finished task), send_back (a planner sends a checked task back, with a note saying what to fix; or reopens a done task), undo_send_back (undoes a send-back: the task waits for its check again and the note about what to fix is deleted for everyone), not_started.", annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
     inputSchema: { type: "object", required: ["project", "task"], properties: { project: projectArg, task: taskArg, text: { type: "string", description: "New name" }, due: { type: "string", description: "YYYY-MM-DD, or none to clear it" },
       assignee: { type: "string", description: "First name, me, or nobody" }, size: { type: "string", enum: ["S", "M", "L", "XL"] }, high_priority: { type: "boolean" },
-      status: { type: "string", enum: ["start", "done", "confirm", "send_back", "not_started"] }, add_step: { type: "string", description: "A checklist step to add" }, note: { type: "string", description: "A note on the task for the team, in your name" } } } },
+      status: { type: "string", enum: ["start", "done", "confirm", "send_back", "undo_send_back", "not_started"] }, add_step: { type: "string", description: "A checklist step to add" }, note: { type: "string", description: "A note on the task for the team, in your name" } } } },
   { name: "add_private_todo", title: "Add a private to-do", description: "A to-do only you can see, not part of any project.", inputSchema: { type: "object", required: ["text"], properties: { text: { type: "string" }, due: { type: "string", description: "YYYY-MM-DD" } } }, annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: false } },
   { name: "delete_task", title: "Delete a task", description: "Delete a task (planners, or the task's owner). Needs the person's yes: first call without confirm to get a preview.", inputSchema: { type: "object", required: ["project", "task"], properties: { project: projectArg, task: taskArg, confirm: { type: "boolean", description: "true only after the person said yes to the preview" } } }, annotations: { readOnlyHint: false, destructiveHint: true, openWorldHint: false } },
   { name: "post_in_project_chat", title: "Post in a project chat", description: "Post a message in a project's chat in your name. Needs the person's yes: first call without confirm to get a preview.", inputSchema: { type: "object", required: ["project", "text"], properties: { project: projectArg, text: { type: "string" }, confirm: { type: "boolean", description: "true only after the person said yes to the preview" } } }, annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: false } },

@@ -2143,9 +2143,25 @@ function askChanges(p, t, text) {
   text = String(text || "").trim();
   if (!text) { toast("Say what needs to change, so they know what to fix"); return }
   changesFor = null;
-  const now = Date.now(), who = t.review.by;
-  write(() => upd(p.id, { [t.path + ".review"]: DEL(), [t.path + ".status"]: "doing", [t.path + ".changes"]: { by: me, at: now, text }, [`${t.path}.notes.${uid()}`]: { by: me, text: "Needs changes: " + text, at: now } }),
+  const now = Date.now(), who = t.review.by, nid = uid();
+  // "prev" and "note" remember what the task looked like before, so the send-back can be undone exactly
+  write(() => upd(p.id, { [t.path + ".review"]: DEL(), [t.path + ".status"]: "doing", [t.path + ".changes"]: { by: me, at: now, text, note: nid, prev: { by: who || null, at: t.review.at || now } }, [`${t.path}.notes.${nid}`]: { by: me, text: "Needs changes: " + text, at: now } }),
     `Sent back to ${who ? firstName(who) : "them"} with your note`);
+}
+/* Undo a send-back. The task goes back to finished and waiting for its check, as if it was never sent back,
+   and the note that said what to fix is deleted for the whole team. Whoever sent it back can undo it, and so
+   can a planner. It stops being possible once the task is ticked again, because then there's nothing to undo. */
+const canUndoChanges = (p, t) => !t.done && !inCheck(t) && !!(t.changes && t.changes.text) && inTeam(p) && (t.changes.by === me || canPlan(p));
+function undoChanges(p, t) {
+  if (!canUndoChanges(p, t)) return;
+  const c = t.changes, prev = c.prev || {}, notes = Object.entries(t.notes || {});
+  // send-backs made before this could be undone kept no "prev": the task goes back to whoever it's on
+  const by = prev.by || assignees(t)[0] || me;
+  const nid = c.note || (notes.find(([, n]) => n && n.by === c.by && n.at === c.at) || notes.find(([, n]) => n && n.text === "Needs changes: " + c.text) || [])[0];
+  const d = { [t.path + ".changes"]: DEL(), [t.path + ".review"]: { by, at: prev.at || c.at }, [t.path + ".status"]: "doing" };
+  if (nid) d[`${t.path}.notes.${nid}`] = DEL();
+  changesFor = null;
+  write(() => upd(p.id, d), `Send-back undone. It's finished and waiting for a check again${nid ? ", and the note is gone for everyone" : ""}`);
 }
 function takeBackCheck(p, t) {
   write(() => upd(p.id, { [t.path + ".review"]: DEL() }), "Taken back. It's in progress again");
@@ -2159,7 +2175,8 @@ function checkChips(p, t, key) {
        el("button", { class: "btn small primary", onclick: () => approveCheck(p, t, key) }, "Looks good"),
        el("button", { class: "btn small", onclick: () => { changesFor = key; openTask = key; render(); setTimeout(() => { const n = document.getElementById("chg-" + key); if (n) n.focus() }, 0) } }, "Needs changes")]
     : [el("span", { class: "checkchip" }, nIc("search", "sm"), `Waiting for ${t.checker === PLANNERS && t.review.by === me && canPlan(p) ? "another planner" : checkWho(t)} to check`)];
-  if (t.changes && t.changes.text) return [el("span", { class: "changechip", title: t.changes.text }, `↩ ${firstName(t.changes.by)} asked for changes`)];
+  if (t.changes && t.changes.text) return [el("span", { class: "changechip", title: t.changes.text }, `↩ ${firstName(t.changes.by)} asked for changes`),
+    canUndoChanges(p, t) ? el("button", { class: "btn small", title: "Take the send-back back and delete the note for everyone", onclick: () => undoChanges(p, t) }, "Undo") : null];
   return [el("span", { class: "label", style: "text-transform:none;letter-spacing:0", title: `${checkerFull(t)} checks this before it counts as done` }, nIc("search", "sm"), "Checked by " + (t.checker === PLANNERS ? "any planner" : checkWho(t)))];
 }
 // Inside an open task: who checks it, and the check itself
@@ -2187,7 +2204,9 @@ function checkField(p, t, key, field, set) {
           el("button", { class: "btn small quiet", onclick: () => { changesFor = null; render() } }, "Cancel"))));
       } else kids.push(el("button", { class: "btn small", onclick: () => { changesFor = key; render(); setTimeout(() => { const n = document.getElementById("chg-" + key); if (n) n.focus() }, 0) } }, "Needs changes"));
     } else if (can) kids.push(el("button", { class: "linkbtn", onclick: () => takeBackCheck(p, t) }, "Take it back"));
-  } else if (!t.done && t.changes && t.changes.text) kids.push(el("div", { class: "changeline" }, `${name(t.changes.by)} asked for changes ${ago(t.changes.at)}: `, el("b", {}, t.changes.text), ". Tick it again when it's fixed."));
+  } else if (!t.done && t.changes && t.changes.text) kids.push(el("div", { class: "changeline" }, `${name(t.changes.by)} asked for changes ${ago(t.changes.at)}: `, el("b", {}, t.changes.text), ". Tick it again when it's fixed.",
+    canUndoChanges(p, t) ? el("button", { class: "btn small", style: "margin-left:8px", onclick: () => undoChanges(p, t) }, t.changes.by === me ? "Undo my send-back" : "Undo the send-back") : null,
+    canUndoChanges(p, t) ? el("div", { class: "label", style: "text-transform:none;letter-spacing:0;margin-top:4px" }, "Undo puts it back to waiting for a check and deletes the note for the whole team.") : null));
   else if (t.done && t.checked) kids.push(el("span", { class: "label ok", style: "text-transform:none;letter-spacing:0" }, nIc("check", "sm"), `Checked by ${t.checked.by === me ? "you" : name(t.checked.by)} ${ago(t.checked.at)}`));
   return field("Checked by", ...kids);
 }
