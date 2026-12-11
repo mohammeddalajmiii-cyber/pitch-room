@@ -1,10 +1,10 @@
 // Firebase is loaded in the background so the page can draw right away from the last saved copy.
 const FB = "https://www.gstatic.com/firebasejs/10.12.2/";
-let auth, db, GoogleAuthProvider, signInWithPopup, signOut, collection, doc, onSnapshot, setDoc, updateDoc, deleteDoc, deleteField, query, orderBy, limitToLast, getDoc, getDocs, Bytes, where, writeBatch;
+let auth, db, GoogleAuthProvider, signInWithPopup, signInWithCredential, signOut, collection, doc, onSnapshot, setDoc, updateDoc, deleteDoc, deleteField, query, orderBy, limitToLast, getDoc, getDocs, Bytes, where, writeBatch;
 const fbReady = (async () => {
   const [appM, authM, fsM] = await Promise.all([import(FB + "firebase-app.js"), import(FB + "firebase-auth.js"), import(FB + "firebase-firestore.js")]);
   const fb = appM.initializeApp(firebaseConfig);
-  ({ GoogleAuthProvider, signInWithPopup, signOut } = authM);
+  ({ GoogleAuthProvider, signInWithPopup, signInWithCredential, signOut } = authM);
   ({ collection, doc, onSnapshot, setDoc, updateDoc, deleteDoc, deleteField, query, orderBy, limitToLast, getDoc, getDocs, Bytes, where, writeBatch } = fsM);
   auth = authM.getAuth(fb);
   db = fsM.initializeFirestore(fb, { localCache: fsM.persistentLocalCache({ tabManager: fsM.persistentMultipleTabManager() }) });
@@ -149,11 +149,25 @@ document.addEventListener("keydown", e => {
 
 /* ---------- auth & data ---------- */
 
+// Google doesn't allow its sign-in page inside apps, so the Pitch Room phone app asks the phone's own
+// Google sign-in for a token and hands it to Firebase. These client IDs are public, not secrets.
+const GOOGLE_WEB_CLIENT = "44921657846-n99f4qu8hmbs9c24l59rh4sul1nfs6nv.apps.googleusercontent.com";
+const GOOGLE_IOS_CLIENT = "";   // the iPhone client ID, added once the iOS app is registered in Firebase
+const nativeLogin = () => isNativeApp() && window.Capacitor.Plugins && window.Capacitor.Plugins.SocialLogin;
+async function nativeGoogleSignIn() {
+  const SL = nativeLogin(), ios = window.Capacitor.getPlatform() === "ios";
+  if (ios && !GOOGLE_IOS_CLIENT) throw new Error("ios-not-set-up");
+  await SL.initialize({ google: ios ? { iOSClientId: GOOGLE_IOS_CLIENT, iOSServerClientId: GOOGLE_WEB_CLIENT, mode: "online" } : { webClientId: GOOGLE_WEB_CLIENT, mode: "online", skipAuthOnlyAuthorizationAfterSignIn: true } });
+  const r = await SL.login({ provider: "google", options: { scopes: ["email", "profile"] } });
+  const idToken = r && r.result && r.result.idToken;
+  if (!idToken) throw new Error("no-token");
+  await signInWithCredential(auth, GoogleAuthProvider.credential(idToken));
+}
 $("#signin").onclick = async () => {
-  try { await fbReady; await signInWithPopup(auth, new GoogleAuthProvider()) }
-  catch (e) { $("#gate-msg").textContent = "Sign-in didn't finish. Try again, and allow pop-ups for this site if your browser blocked one." }
+  try { await fbReady; if (nativeLogin()) await nativeGoogleSignIn(); else await signInWithPopup(auth, new GoogleAuthProvider()) }
+  catch (e) { $("#gate-msg").textContent = nativeLogin() ? "Sign-in didn't finish. Try again. If it keeps failing, tell " + ADMIN_NAME + "." : "Sign-in didn't finish. Try again, and allow pop-ups for this site if your browser blocked one." }
 };
-async function doSignOut() { await fbReady; clearCache(); try { await pushForget() } catch { } await signOut(auth) }
+async function doSignOut() { await fbReady; clearCache(); try { await pushForget() } catch { } if (nativeLogin()) { try { await nativeLogin().logout({ provider: "google" }) } catch { } } await signOut(auth) }
 
 let isAdmin = false;
 let ideas = [], focusId = null, me = null, people = {}, unsubs = [];

@@ -11,7 +11,9 @@ var PUSH_KINDS = ["fin", "ready", "idea", "done", "planner", "task", "help", "no
 
 const pushSupported = () => "serviceWorker" in navigator && "PushManager" in window && "Notification" in window && window.isSecureContext;
 const isIOS = () => /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
-const isHomeScreenApp = () => navigator.standalone === true || (window.matchMedia && matchMedia("(display-mode: standalone)").matches);
+// true inside the Pitch Room phone app (Android or iPhone), which opens this same site
+const isNativeApp = () => { try { return !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform()) } catch { return false } };
+const isHomeScreenApp = () => isNativeApp() || navigator.standalone === true || (window.matchMedia && matchMedia("(display-mode: standalone)").matches);
 function pushDeviceId() {
   try { let id = localStorage.getItem("pushDevice"); if (!id) { id = Math.random().toString(36).slice(2, 12); localStorage.setItem("pushDevice", id) } return id }
   catch { return "device" }
@@ -430,8 +432,8 @@ function pushSettings() {
     srv === "ok" ? "Working. It rings phones and computers when the site is closed." : srv === "checking" || !srv ? "Checking…" : srv === "none" ? (isAdmin ? "Not set up yet. It's free and takes 5 minutes: see Set up the alert server below." : `Not set up yet. ${ADMIN_NAME} sets it up once for everyone.`)
       : srv === "nokey" ? (isAdmin ? "The server has no key. Copy the server code again (step 3 below) and deploy it." : `The server needs fixing. Tell ${ADMIN_NAME}.`) : "Not answering right now. Check your internet, then try again.",
     srv === "down" ? el("button", { class: "btn small", onclick: () => { pushServerState = ""; render() } }, "Check again") : null));
-  list.append(check(pushSupported() ? true : false, "This " + (kind === "ios" ? (isHomeScreenApp() ? "Home Screen app" : "browser") : "browser"),
-    pushSupported() ? browserName() + " can get alerts." : iosNeedsApp ? "On iPhone, alerts only work from the Home Screen app. Follow the iPhone steps below." : "This browser can't get alerts. Use Chrome or Edge (or Safari on iPhone and Mac)."));
+  list.append(check(pushSupported() ? true : false, isNativeApp() ? "This app" : "This " + (kind === "ios" ? (isHomeScreenApp() ? "Home Screen app" : "browser") : "browser"),
+    pushSupported() ? browserName() + " can get alerts." : isNativeApp() ? "The Pitch Room app can't get alerts yet. For alerts, add Pitch Room to your Home Screen from Chrome (Android) or Safari (iPhone)." : iosNeedsApp ? "On iPhone, alerts only work from the Home Screen app. Follow the iPhone steps below." : "This browser can't get alerts. Use Chrome or Edge (or Safari on iPhone and Mac)."));
   list.append(check(perm === "granted" ? true : perm === "denied" ? false : null, "Permission",
     perm === "granted" ? "Allowed." : perm === "denied" ? "Blocked. See Blocked by mistake below to allow it again." : "Not asked yet. Tap Turn on and choose Allow."));
   const devs = Object.keys((people[me] || {}).pushSubs || {}).length;

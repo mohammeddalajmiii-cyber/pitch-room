@@ -1,0 +1,20 @@
+{
+  "name": "pitch-room-app",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Pitch Room as a private phone app for Android and iPhone. The app opens the live Pitch Room site, so site updates reach it without a new build.",
+  "scripts": {
+    "sync": "cap sync",
+    "icons": "capacitor-assets generate --iconBackgroundColor '#0D5E63' --iconBackgroundColorDark '#0D5E63' --splashBackgroundColor '#2A2D31' --splashBackgroundColorDark '#2A2D31'"
+  },
+  "dependencies": {
+    "@capacitor/android": "^8.6.3",
+    "@capacitor/core": "^8.6.3",
+    "@capacitor/ios": "^8.6.3",
+    "@capgo/capacitor-social-login": "^8.7.13"
+  },
+  "devDependencies": {
+    "@capacitor/assets": "^3.0.5",
+    "@capacitor/cli": "^8.6.3"
+  }
+}
