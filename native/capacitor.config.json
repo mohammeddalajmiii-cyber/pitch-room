@@ -1,0 +1,32 @@
+{
+  "appId": "com.ardentcreativestudios.pitchroom",
+  "appName": "Pitch Room",
+  "webDir": "www",
+  "backgroundColor": "#2A2D31",
+  "server": {
+    "url": "https://mohammeddalajmiii-cyber.github.io/pitch-room/",
+    "errorPath": "offline.html"
+  },
+  "android": {
+    "backgroundColor": "#2A2D31"
+  },
+  "ios": {
+    "backgroundColor": "#2A2D31",
+    "contentInset": "never"
+  },
+  "plugins": {
+    "SocialLogin": {
+      "providers": {
+        "google": true,
+        "facebook": false,
+        "apple": false,
+        "twitter": false
+      },
+      "logLevel": 1
+    },
+    "Keyboard": {
+      "resize": "native",
+      "autoBackdropColor": "dom"
+    }
+  }
+}
