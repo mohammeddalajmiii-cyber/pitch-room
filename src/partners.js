@@ -344,6 +344,7 @@ function renderPartnerGroupTeam(box, gid) {
     const em = el("input", { class: "noteinput", id: "pgadd-email-" + gid, type: "email", inputmode: "email", maxlength: "120", placeholder: "Their Google email", autocomplete: "off" });
     const nm = el("input", { class: "noteinput", id: "pgadd-name-" + gid, maxlength: "60", placeholder: "Their name" });
     const addP = () => {
+      if (partnerAdminOnly()) return;
       const e = lower(em.value), n = nm.value.trim();
       if (!emailOk(e)) { toast("That doesn't look like an email address"); em.focus(); return }
       const has = roleOf(e);
@@ -355,7 +356,7 @@ function renderPartnerGroupTeam(box, gid) {
         cur ? `${n || cur.name || e} moved to ${g.name}` : `${n || e} is a partner in ${g.name}. Send them the link`);
     };
     [em, nm].forEach(i => i.addEventListener("keydown", ev => { if (ev.key === "Enter") { ev.preventDefault(); addP() } }));
-    box.append(el("div", { class: "idea", style: "margin-top:12px;gap:8px" }, el("h3", {}, "Add a partner"),
+    if (isAdmin) box.append(el("div", { class: "idea", style: "margin-top:12px;gap:8px" }, el("h3", {}, "Add a partner"),
       el("div", { class: "onelead" }, nm, em),
       el("div", { class: "row" }, el("span", { class: "label", style: "flex:1 1 200px;text-transform:none;letter-spacing:0" }, "They sign in with Google using exactly this email, on the same link as you."), el("button", { class: "btn primary", onclick: addP }, "Add partner")),
       el("div", { class: "row" }, el("code", { class: "plink" }, SITE_LINK), el("span", { class: "spacer" }),
@@ -551,7 +552,7 @@ function renderPartnersHub(box) {
     el("span", { class: "ph-sub" }, "People in Egypt and around the world who bring us clients."), el("span", { class: "spacer" }),
     el("div", { class: "ph-acts" },
       el("button", { class: "btn", disabled: !pGroups.length, onclick: () => phSheetNumbers({}) }, nIc("plus"), "Add numbers"),
-      el("button", { class: "btn primary", onclick: () => phSheetPartner({}) }, nIc("plus"), "Add a partner"))));
+      isAdmin ? el("button", { class: "btn primary", onclick: () => phSheetPartner({}) }, nIc("plus"), "Add a partner") : null)));
   if (pErr === "rules") { box.append(rulesCard(true)); return }
   if (pErr === "network") box.append(el("p", { class: "status warn" }, "Can't reach the partner area. Check your connection."));
   if (!pLoaded) { box.append(el("div", { class: "empty" }, "Loading…")); return }
@@ -765,12 +766,16 @@ function phSheetNumbers({ gid, to }) {
     draw();
   });
 }
+// Adding a partner, or moving one to another group, is the admin's decision (the database rules agree).
+// Anyone on the team can still remove a partner, which only ever takes access away.
+const partnerAdminOnly = () => { if (isAdmin) return false; toast(`Only ${ADMIN_NAME} can add a partner or move one to another group`, 4500); return true };
 function phSheetPartner({ gid }) {
   phSheet("Add a partner", (card, close) => {
     const pick = phCountrySelect(gid || phGid || (pGroups[0] || {}).id);
     const nm = el("input", { class: "noteinput", maxlength: "60", placeholder: "Their name" }), em = el("input", { class: "noteinput", type: "email", inputmode: "email", maxlength: "120", placeholder: "Their Google email", autocomplete: "off" });
     const add = el("button", { class: "btn primary" }, "Add partner");
     add.onclick = async () => {
+      if (partnerAdminOnly()) return;
       const e = lower(em.value), n = nm.value.trim();
       if (!emailOk(e)) { toast("That doesn't look like an email address"); em.focus(); return }
       const has = roleOf(e); if (has === "team" || has === "client") { toast(`${e} is already a ${ROLE_NAME[has].toLowerCase()}`); return }

@@ -286,7 +286,7 @@ function coPriceGlance() {
 }
 function coContactList() {
   const rows = [["WhatsApp", coDetails.whatsapp], ["Email", coDetails.email], ["Website", coDetails.website], ["Instagram", coDetails.instagram]].filter(x => x[1]);
-  if (!rows.length) return el("p", { class: "co-small" }, canMakeDocs() ? el("span", {}, "No contact details yet. ", el("a", { href: "#company-details" }, "Add them")) : "No contact details yet.");
+  if (!rows.length) return el("p", { class: "co-small" }, isAdmin ? el("span", {}, "No contact details yet. ", el("a", { href: "#company-details" }, "Add them")) : "No contact details yet.");
   return el("div", { class: "co-kv" }, rows.map(([k, v]) => el("div", {}, el("span", {}, k), el("b", {}, v))));
 }
 
@@ -386,8 +386,9 @@ const CO_FIELDS = [["Contact", [["whatsapp", "WhatsApp", "+20 …"], ["email", "
   ["Payment details for invoices", [["bank", "Bank", ""], ["accname", "Account name", ""], ["accno", "Account number", ""], ["iban", "IBAN or SWIFT", ""], ["instapay", "InstaPay", ""]]]];
 const CO_LINKS = [["profile", "Company profile PDF"], ["priceEGP", "Price list PDF, EGP"], ["priceUSD", "Price list PDF, USD"], ["brand", "Brand guidelines PDF"], ["priceBlank", "Blank price list PDF"], ["example", "Example quotation PDF"]];
 function coDetailsPage(body) {
-  const edit = canMakeDocs();
-  body.append(el("p", { class: "co-lead" }, edit ? "These go on every quotation and invoice. Leave one empty to keep it off the page." : "These go on every quotation and invoice. Planners can change them."));
+  // the bank details print on every invoice, so only the admin changes them (the database rules agree)
+  const edit = isAdmin;
+  body.append(el("p", { class: "co-lead" }, edit ? "These go on every quotation and invoice. Leave one empty to keep it off the page." : `These go on every quotation and invoice. Only ${ADMIN_NAME} can change them.`));
   const form = el("form", { class: "co-form", onsubmit: e => {
     e.preventDefault(); if (!edit) return;
     const data = {}, links = {};
@@ -515,7 +516,7 @@ function renderCoEditor(box, r) {
       el("textarea", { id: "co-terms", "data-nokeep": true, rows: 8, value: s.terms, "aria-label": "Terms", oninput: e => { s.terms = e.target.value; s.termsEdited = true; changed() } }))
       : txt("co-paynote", "Payment note", () => s.payNote, v => { s.payNote = v; s.payEdited = true }, { area: 1, rows: 3 }),
     txt("co-notes", "Notes", () => s.notes, v => s.notes = v, { area: 1, rows: 2, ph: "Optional" }));
-  if (s.id) more.append(el("button", { type: "button", class: "linkdel co-del", onclick: e => {
+  if (s.id && isAdmin) more.append(el("button", { type: "button", class: "linkdel co-del", onclick: e => {
     if (!e.currentTarget.classList.contains("sure")) { e.currentTarget.classList.add("sure"); e.currentTarget.textContent = "Delete " + (s.number || "it") + "? Tap again"; return }
     const id = s.id, keep = coDocs[id], kind = coKind(s.type);
     coEd = null; location.hash = "company";

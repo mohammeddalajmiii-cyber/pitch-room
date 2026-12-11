@@ -76,12 +76,19 @@ service cloud.firestore {
         allow delete: if isTeam() && (resource.data.by == request.auth.uid || isAdmin());
       }
     }
-    // the team list, the money rules and the fund's money are the admin's; anyone on the team can add and research goals
+    // the team list, the money rules and the fund's money are the admin's; anyone on the team can add and research goals.
+    // Also the admin's: our details and bank account (printed on every invoice), the alert server's address,
+    // and the team news.
+    // Quotations and invoices (cdocs): anyone on the team can add and change them; only the admin deletes one.
+    function adminMeta(name) { return name in ["team", "money", "fund", "company", "push", "news", "cdocs"]; }
     match /meta/{name} {
       allow read: if isTeam();
-      allow write: if isAdmin() || (isTeam() && !(name in ["team", "money", "fund"]));
+      allow write: if isAdmin() || (isTeam() && !adminMeta(name));
       allow create: if isTeam() && name == "fund" && request.resource.data.keys().hasOnly(["goals"]);
       allow update: if isTeam() && name == "fund" && request.resource.data.diff(resource.data).affectedKeys().hasOnly(["goals"]);
+      allow create: if isTeam() && name == "cdocs" && request.resource.data.keys().hasOnly(["items"]);
+      allow update: if isTeam() && name == "cdocs" && request.resource.data.diff(resource.data).affectedKeys().hasOnly(["items"])
+        && request.resource.data.get("items", {}).keys().hasAll(resource.data.get("items", {}).keys());
     }
     match /users/{uid} {
       allow read: if isTeam();
@@ -107,9 +114,11 @@ service cloud.firestore {
     }
 
     // ---------- partners (lead finders): only their own group ----------
+    // adding a partner or moving one to another group is the admin's; anyone on the team can remove one
     match /pmembers/{email} {
       allow read: if isTeam() || (signedIn() && myEmail() == email);
-      allow write: if isTeam();
+      allow write: if isAdmin();
+      allow delete: if isTeam();
       allow update: if isPartner() && myEmail() == email
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(["uid", "photo", "seenAt"]);
     }

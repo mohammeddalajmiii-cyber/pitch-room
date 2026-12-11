@@ -159,7 +159,7 @@ function renderShare(box, p) {
       el("p", { class: "label cv-note" }, "The same people show up when you set a meeting."));
     if (!cp) return;
     const sh = cvShow(cp), live = { ...cp, ...clientLive(p, cp) }, open = cvOpen[p.id] || "";
-    const setShow = (k, v) => saveCP(p, { show: { ...sh, [k]: v }, ...(k === "pay" ? { showPay: v } : {}) }, v ? "The client sees it now" : "Hidden from the client");
+    const setShow = (k, v) => saveCP(p, { show: { ...sh, [k]: v }, ...(k === "pay" ? { showPay: v, ...(v ? {} : { pay: null }) } : {}) }, v ? "The client sees it now" : "Hidden from the client");
     const toggle = k => { cvOpen[p.id] = open === k ? "" : k; render() };
 
     /* 3. what they see: one line each, a switch to hide it, open a line to change it */
@@ -376,6 +376,7 @@ function accessSection() {
     if (has === "team" || (has && has !== accessRole)) { toast(`${e} is already a ${ROLE_NAME[has].toLowerCase()}. Remove them there first`); return }
     if (accessRole === "team") { em.value = ""; nm.value = ""; saveTeam([...teamEmails(), e], `${e} is on the team and can sign in`); return }
     if (accessRole === "partner") {
+      if (partnerAdminOnly()) return;
       if (!accessGid) { toast("Make a partner group first in the Partners tab"); return }
       em.value = ""; nm.value = "";
       write(() => setDoc(doc(db, "pmembers", e), { email: e, name: n || e.split("@")[0], gid: accessGid, active: true, addedBy: me, addedAt: Date.now() }, { merge: true }), `${n || e} is a partner in ${groupName(accessGid)}`);
@@ -476,6 +477,10 @@ function syncClientPay() {
     for (const cp of cProjects) {
       const p = ideas.find(i => i.id === cp.id); if (!p || !inTeam(p) || p.status === "removed") continue;
       const live = clientLive(p, cp), data = {};
+      // Clients (and partners on the project) can read their whole record, so a part that's switched off
+      // must not be in it at all: hiding it on screen isn't enough. The work list is never shown to them.
+      if (!cvShow(cp).pay) live.pay = null;
+      live.work = null;
       for (const [k, v] of Object.entries(live)) if (JSON.stringify(v == null ? null : v) !== JSON.stringify(cp[k] == null ? null : cp[k])) data[k] = v == null ? null : v;
       if (Object.keys(data).length) { if (data.title || data.progress != null || data.stage != null || data.work) data.updatedAt = Date.now(); setDoc(doc(db, "cprojects", cp.id), data, { merge: true }).catch(() => {}) }
     }
