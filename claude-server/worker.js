@@ -16,7 +16,7 @@
 // "Copy server code" button does that). Never commit that copy: whoever holds the secret could forge sign-ins.
 // You can also leave SECRET as null and add a Secret named SECRET in the Worker's Settings › Variables and Secrets.
 const SECRET = null;
-const SITE = "https://mohammeddalajmiii-cyber.github.io/the-office-/";
+const SITE = "https://mohammeddalajmiii-cyber.github.io/pitch-room/";
 const API_KEY = "AIzaSyCkf1FDjKWwsliO-bUEptyy82FTDSlQRFU";   // the site's public Firebase web key (firebase-config.js)
 const FS = "https://firestore.googleapis.com/v1/projects/the-office-ab723/databases/(default)/documents";
 const VERSION = "1.0";

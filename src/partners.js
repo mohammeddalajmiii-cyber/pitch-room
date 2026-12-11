@@ -4,7 +4,7 @@
    The team gets a Partners tab to make groups, add people, hand out numbers and read updates.
    The real lock is the database rules in PARTNER_RULES: the site only hides what the rules already block. */
 
-const SITE_LINK = "https://mohammeddalajmiii-cyber.github.io/the-office-/";
+const SITE_LINK = "https://mohammeddalajmiii-cyber.github.io/pitch-room/";
 
 const LEAD_ST = [
   ["new", "New"], ["noanswer", "No answer"], ["callback", "Call back"],

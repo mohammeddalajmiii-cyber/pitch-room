@@ -316,7 +316,7 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.addEventListener("mess
 // Settings: a guided setup for alerts on this device, with fixes for the usual problems and
 // copy buttons for anything that has to be pasted. The admin also gets the one-time server setup.
 var pushServerState = "", pushGuide = null, pushFix = null, pushCodeBusy = false;
-const SETUP_LINK = "https://mohammeddalajmiii-cyber.github.io/the-office-/";
+const SETUP_LINK = "https://mohammeddalajmiii-cyber.github.io/pitch-room/";
 const devKind = () => { const ua = navigator.userAgent;
   if (isIOS()) return "ios"; if (/Android/i.test(ua)) return "android";
   if (/Macintosh/.test(ua) && /Safari/.test(ua) && !/Chrome|Chromium|Edg|Firefox/.test(ua)) return "macsafari";

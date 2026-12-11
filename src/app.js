@@ -5126,7 +5126,7 @@ function ensureTeamDoc() {
   setDoc(doc(db, "meta", "team"), { emails: STARTING_TEAM, updatedAt: Date.now(), updatedBy: me }).catch(() => {});
 }
 /* ----- creators: team members who can also change Pitch Room itself (its code on GitHub) ----- */
-const REPO = "mohammeddalajmiii-cyber/the-office-", REPO_URL = "https://github.com/" + REPO;
+const REPO = "mohammeddalajmiii-cyber/pitch-room", REPO_URL = "https://github.com/" + REPO;
 const creatorsMap = () => (teamDoc && teamDoc.creators) || {};
 const isCreatorEmail = e => !!e && (ADMINS.includes(e) || !!creatorsMap()[e]);
 const emailOfUid = u => ((people[u] || {}).email || "").toLowerCase();
