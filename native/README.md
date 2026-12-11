@@ -14,6 +14,8 @@ Built with Capacitor 8. Nothing here is listed in any app store, and nothing her
 - **Alerts:** don't work inside the app yet. Phone apps need their own alert system (Firebase Cloud
   Messaging), and on iPhone that also needs a paid Apple account. People who want alerts can keep
   using Pitch Room from the Home Screen (Chrome on Android, Safari on iPhone), where alerts work today.
+- **Keyboard on iPhone:** the app hides the bar with arrows and a check mark that iPhone shows above the
+  keyboard. A website or Home Screen web app can't hide it; only an app can.
 - **Offline:** if the phone has no internet when the app opens, it shows a "can't connect" page with
   a Try again button.
 
