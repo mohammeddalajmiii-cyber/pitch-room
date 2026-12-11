@@ -1,0 +1,16 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Pitch Room keyboard test a</title>
+<style>
+html,body{margin:0;height:100%;background:#E9ECEF;color:#22262B;font-family:-apple-system,system-ui,sans-serif}
+main{padding:24px 18px}
+h1{font-size:20px;margin:0 0 8px}
+p{margin:0 0 18px;color:#4a5058;line-height:1.45}
+.bar{position:fixed;left:0;right:0;bottom:0;background:#fff;padding:10px 12px calc(10px + env(safe-area-inset-bottom));border-top:1px solid #d9dde1}
+#box{display:block;width:100%;box-sizing:border-box;min-height:44px;max-height:120px;overflow:auto;border:0;border-radius:18px;background:#F1F3F5;padding:11px 16px;font:16px/1.4 -apple-system,system-ui,sans-serif;color:#22262B;outline:none;resize:none;-webkit-user-select:text;user-select:text}
+#box:empty:before{content:attr(data-ph);color:#9aa1a8}
+</style></head>
+<body><main><h1>Test A: a normal message box</h1><p>Tap the box at the bottom. Then check: does the bar with the arrows and the check mark show above the keyboard?</p></main>
+<div class="bar"><textarea id="box" rows="1" placeholder="Type here"></textarea></div></body></html>
