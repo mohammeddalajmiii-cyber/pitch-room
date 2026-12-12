@@ -45,9 +45,9 @@ keep.add(Path(name).name)
 for f in files:
     if f.name not in keep: f.unlink()
 page = page.replace("__BUILD_ID__", build_id)
-# A redesign test version: the same site with src/redesign.css on top (REDESIGN=1). The normal build never includes it.
+# The brand look (src/redesign.css) sits on top of the page's own styles. CLASSIC=1 builds the older look without it.
 import os
-if os.environ.get("REDESIGN"):
+if not os.environ.get("CLASSIC"):
     css = (root / "src/redesign.css").read_text()
     assert page.count("</head>") == 1
     page = page.replace("</head>", "<style id=\"redesign\">\n" + css + "\n</style>\n</head>")
