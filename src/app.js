@@ -335,7 +335,16 @@ const googleName = id => (people[id] || {}).name || "";
 const realName = id => { const p = people[id] || {}; return nicks[id] || p.nick || p.name || "" };
 const name = id => id === me ? "You" : (realName(id) || "A friend");
 const firstName = id => id === me ? "you" : ((realName(id) || "a friend").split(" ")[0]);
-const photoOf = id => { const p = people[id] || {}; return p.pic || p.photo || AV };
+// No photo yet: their initials on soft teal, so people can tell each other apart at a glance
+const initialsCache = new Map();
+const initialsAv = id => {
+  const n = String((typeof realName === "function" && realName(id)) || (people[id] || {}).name || "").trim();
+  const ini = (n.split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0]).join("") || "?").toUpperCase().replace(/[<>&"']/g, "");
+  let v = initialsCache.get(ini);
+  if (!v) { v = "data:image/svg+xml," + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40"><circle cx="20" cy="20" r="20" fill="#DDECEC"/><text x="20" y="25.5" text-anchor="middle" font-family="Instrument Sans,Helvetica,Arial,sans-serif" font-size="15" font-weight="700" fill="#0D5E63">${ini}</text></svg>`); initialsCache.set(ini, v) }
+  return v;
+};
+const photoOf = id => { const p = people[id] || {}; return p.pic || p.photo || (id ? initialsAv(id) : AV) };
 const av = id => el("img", { class: "av", src: photoOf(id), alt: name(id), title: name(id), referrerpolicy: "no-referrer" });
 const tally = i => { let k = 0, d = 0; for (const v of Object.values(i.votes || {})) { if (v === "keep") k++; else if (v === "drop") d++ } return { k, d } };
 const voters = (i, kind) => Object.entries(i.votes || {}).filter(([, v]) => v === kind).map(([u]) => u);
