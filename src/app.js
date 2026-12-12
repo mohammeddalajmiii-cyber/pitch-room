@@ -5040,7 +5040,7 @@ function needCard(y, today) {
 }
 /* ----- Me: the approved sample. Hello, the 3 things that need you today, your projects, your notepad. ----- */
 // Everything else (the rest of today, coming up, waiting) sits behind "All my tasks", one tap away.
-let meAll = false;
+let meAll = false, meNeedsAll = false;
 function renderMe() {
   const box = $("#me"); box.replaceChildren();
   const prof = people[me] || {}, fullName = realName(me) || (myProfile && myProfile.name) || "";
@@ -5072,11 +5072,12 @@ function renderMe() {
   const items = needsToday(all, today);
   const urgent = items.filter(y => y.score >= 50);
   const pool = urgent.length ? urgent : items;
-  const top = pool.slice(0, 3);
+  const top = pool.slice(0, meNeedsAll ? 12 : 3);
   const kicker = (t, extra) => el("div", { class: "mx-k" }, el("span", {}, t), extra || null);
   colA.append(kicker(urgent.length ? "Needs you today" : "Up next"));
   if (!top.length) colA.append(el("div", { class: "mx-card mx-empty" }, el("b", {}, "All clear"), el("span", {}, "Nothing is waiting on you. Tap + to add something.")));
   for (const y of top) colA.append(needCard(y, today));
+  if (pool.length > 3) colA.append(el("button", { class: "linkbtn", style: "justify-self:start;margin:2px 4px 0", onclick: () => { meNeedsAll = !meNeedsAll; render() } }, meNeedsAll ? "Show the top 3" : `${pool.length - 3} more ${pool.length - 3 === 1 ? "thing needs" : "things need"} you`));
   if (top.some(y => y.kind === "task")) colA.append(el("p", { class: "mx-hint" }, "Tap the circle when it's done. If it needs a check, your planner gets it."));
 
   // all my tasks: one button, opens the full list
