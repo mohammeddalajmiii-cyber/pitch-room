@@ -4872,6 +4872,83 @@ function meSetupLine() {
     el("button", { class: "btn small", onclick: next[2] }, "Go"),
     el("button", { class: "me2-x", "aria-label": "Hide setup", title: "Hide", onclick: () => write(() => setDoc(doc(db, "users", me), { welcomeHidden: true }, { merge: true })) }, meIc(ME_IC.x)));
 }
+/* ----- what needs me: one ranked list for "Needs you today" ----- */
+// Each item: { kind, score, why, ... }. A score of 50 or more means today. The reason is shown on the card.
+const daysSince = d => Math.max(0, Math.round((new Date(todayStr() + "T00:00") - new Date(d + "T00:00")) / 864e5));
+let needsMemo = { k: null, v: [] };
+function needsToday(all, today) {
+  const k = [ideas, people, personal, me, today, moneyRules, all.length];
+  if (needsMemo.k && needsMemo.k.length === k.length && needsMemo.k.every((x, i) => x === k[i])) return needsMemo.v;
+  const out = [];
+  for (const x of all) {
+    const t = x.t; if (t.done) continue;
+    if (x.check) { const since = (t.review && t.review.at) || 0, d = since ? Math.floor((Date.now() - since) / 864e5) : 0;
+      out.push({ kind: "check", x, score: 88 + Math.min(10, d * 2), why: since ? `waiting for your check ${ago(since)}` : "waiting for your check" }); continue }
+    if (!x.personal && (isBlocked(x.p, x.t) || inCheck(t))) continue;
+    let score = 0, why = "";
+    const late = t.due && t.due < today, others = x.personal ? [] : [...new Set(waitingOn(x.p, t).filter(w => !w.done).flatMap(assignees))].filter(u => u !== me);
+    if (late) { const d = daysSince(t.due); score = 100 + Math.min(20, d); why = `was due ${fmtDate(t.due)}` + (d > 1 ? `, ${d} days ago` : "") }
+    else if (t.due === today) { score = 80; why = "due today" }
+    else if (t.status === "doing") { score = 60; why = "in progress" }
+    else if (t.due && t.due === plusDays(1)) { score = 52; why = "due tomorrow" }
+    if (others.length) { score += 25; why = (why ? why + " · " : "") + `${others.map(firstName).join(" and ")} ${others.length > 1 ? "are" : "is"} waiting on it` }
+    if (t.priority === "urgent") score += 25; else if (t.priority === "high") score += 15;
+    if (!why) why = t.due ? "due " + fmtDate(t.due) : "";
+    out.push({ kind: "task", x, score: score - prioRank(x.p) * 2, why });
+  }
+  for (const p of ideas) {
+    if (p.status === "approved" && !isPaused(p)) {
+      // sizes waiting for my "agree": silence agrees after a day
+      for (const t of tasksOf(p)) if (needsMySize(p, t)) {
+        const left = Math.max(0, (t.sizeAt || 0) + 864e5 - Date.now()), h = Math.ceil(left / 36e5);
+        out.push({ kind: "size", p, t, score: left < 6 * 36e5 ? 70 : 55, why: `${t.size} · ${ptsText(sizePts(t.size))}. It counts as agreed in ${h} hour${h === 1 ? "" : "s"}` });
+      }
+      if (canPlan(p)) {
+        // late client payments
+        if (p.money) { const r = moneyOf(p); if (r.late.length) out.push({ kind: "pay", p, score: 85, why: `${r.late.length === 1 ? "1 payment is" : r.late.length + " payments are"} late` + (p.money.client ? ` from ${p.money.client}` : "") }) }
+        // open tasks without a size earn no points
+        if (!p.money || p.money.split === "points" || !p.money.split) {
+          const un = tasksOf(p).filter(t => !t.done && !t.size && !taskHeld(p, t)).length;
+          if (un) out.push({ kind: "unsized", p, score: un >= 5 ? 45 : 30, why: `${un} open task${un === 1 ? " has" : "s have"} no size, so ${un === 1 ? "it earns" : "they earn"} no points yet` });
+        }
+      }
+    }
+    if (p.status === "voting" && p.author === me && ideaState(p).won) out.push({ kind: "idea", p, score: 75, why: "Keep won the vote. Only you can turn it into a project" });
+  }
+  const toVote = ideas.filter(i => needsMyVote(i));
+  if (toVote.length) out.push({ kind: "vote", n: toVote.length, score: 35, why: toVote.length === 1 ? `“${toVote[0].title}” is waiting for your vote` : `${toVote.length} ideas are waiting for your vote` });
+  out.sort((a, b) => b.score - a.score || ((a.x && a.x.t.due) || "9999").localeCompare((b.x && b.x.t.due) || "9999"));
+  needsMemo = { k, v: out };
+  return out;
+}
+function needCard(y, today) {
+  if (y.kind === "task") {
+    const x = y.x, t = x.t, sz = !x.personal && t.size ? sizeOf(t.size) : null, hi = t.priority === "high" || t.priority === "urgent";
+    const finish = () => {
+      if (!x.personal) return toggleDone(x.p, t, true, null);
+      const ref = doc(db, "private", me, "tasks", t.id);
+      write(() => setDoc(ref, { done: true, doneAt: Date.now() }, { merge: true })).then(ok => { if (ok) toastAction("Done", "Undo", () => write(() => setDoc(ref, { done: false, doneAt: null }, { merge: true })), 7000) });
+    };
+    const meta = [x.personal ? "Just for you" : x.p.title, sz ? `${sz.id} · ${ptsText(sz.pts)}` : "", y.why].filter(Boolean).join(" · ");
+    return el("div", { class: "mx-card mx-task" + (t.due && t.due < today ? " mx-late" : "") },
+      el("button", { class: "mx-tick", "aria-label": `Mark “${t.text}” as done`, title: "Mark as done", onclick: e => { e.currentTarget.classList.add("on"); e.currentTarget.disabled = true; setTimeout(finish, 180) } }, meIc(ME_IC.tick)),
+      x.personal ? el("span", { class: "mx-tt" }, el("b", {}, t.text), el("span", {}, meta))
+        : el("button", { class: "mx-tt", onclick: () => { location.hash = taskLink(x.p, t) } }, el("b", {}, t.text), el("span", {}, meta)),
+      hi ? el("span", { class: "mx-hi" }, "High") : null);
+  }
+  const card = (letter, title, sub, btn, go) => el("div", { class: "mx-card mx-task" },
+    el("span", { class: "mx-av", "aria-hidden": "true" }, letter),
+    el("button", { class: "mx-tt", onclick: () => { location.hash = go } }, el("b", {}, title), el("span", {}, sub)),
+    el("button", { class: "btn small primary", onclick: () => { location.hash = go } }, btn));
+  if (y.kind === "check") { const x = y.x, t = x.t, by = (t.review && t.review.by) || t.doneBy || t.owner;
+    return card((realName(by) || "?").slice(0, 1).toUpperCase(), `Check ${by ? firstName(by) + "’s" : "a"} task: ${t.text}`, `${x.p.title} · ${y.why}`, "Check", taskLink(x.p, t)) }
+  if (y.kind === "size") return card(y.t.size, `Agree on the size: ${y.t.text}`, `${y.p.title} · ${y.why}`, "Size", taskLink(y.p, y.t));
+  if (y.kind === "pay") return card("$", `Late payment: ${y.p.title}`, y.why, "Open", "part-money-" + y.p.id);
+  if (y.kind === "unsized") return card("S", `Size the tasks in ${y.p.title}`, y.why, "Size them", "project-" + y.p.id);
+  if (y.kind === "idea") return card("✓", `Confirm “${y.p.title}”`, y.why, "Confirm", "chat-ideas");
+  if (y.kind === "vote") return card("?", y.n === 1 ? "Vote on an idea" : `Vote on ${y.n} ideas`, y.why, "Vote", "chat-ideas");
+  return el("div");
+}
 /* ----- Me: the approved sample. Hello, the 3 things that need you today, your projects, your notepad. ----- */
 // Everything else (the rest of today, coming up, waiting) sits behind "All my tasks", one tap away.
 let meAll = false;
@@ -4893,44 +4970,25 @@ function renderMe() {
   const colA = el("div", { class: "mx-col" }), colB = el("div", { class: "mx-col" });
 
   // hello
-  const need = todayOpen.length + checks.length;
+  const need = needsToday(all, today).filter(y => y.score >= 50).length;
   const sub = need ? `${need} ${need === 1 ? "thing needs" : "things need"} you today` : doneToday ? "All done for today. Nice work." : "Nothing needs you today.";
   colA.append(el("header", { class: "mx-hello" }, el("h1", {}, greeting()), el("p", {}, sub)));
   if (privErr) colA.append(el("div", { class: "notice" }, privErr === "rules"
     ? "Your personal tasks and notes can't load yet. The admin needs to publish the latest database rules in Firebase. This page will try again by itself."
     : "Your personal tasks and notes can't load right now. Check your connection. Trying again…"));
 
-  // needs you today: 3 cards. Your most important tasks first; a check waiting for you gets one of the 3 places.
-  const pool = todayOpen.length ? todayOpen : openW.slice().sort(order);
-  const nTasks = checks.length ? Math.min(2, pool.length) : 3;
-  const top = [...pool.slice(0, nTasks).map(x => ({ x })), ...checks.slice(0, 3 - Math.min(nTasks, pool.length)).map(x => ({ x, check: true }))].slice(0, 3);
+  // needs you today: the 3 things that matter most right now, each with the reason it's here.
+  // Late work first, then checks people are waiting on, sizes that agree by themselves soon, work that unblocks
+  // a teammate, ideas that won your vote, then (for planners) late payments and tasks with no size.
+  const items = needsToday(all, today);
+  const urgent = items.filter(y => y.score >= 50);
+  const pool = urgent.length ? urgent : items;
+  const top = pool.slice(0, 3);
   const kicker = (t, extra) => el("div", { class: "mx-k" }, el("span", {}, t), extra || null);
-  colA.append(kicker(todayOpen.length || checks.length ? "Needs you today" : "Up next"));
+  colA.append(kicker(urgent.length ? "Needs you today" : "Up next"));
   if (!top.length) colA.append(el("div", { class: "mx-card mx-empty" }, el("b", {}, "All clear"), el("span", {}, "Nothing is waiting on you. Tap + to add something.")));
-  for (const { x, check } of top) {
-    const t = x.t, sz = !x.personal && t.size ? sizeOf(t.size) : null, hi = t.priority === "high" || t.priority === "urgent";
-    const due = t.due ? (t.due < today ? "was due " + fmtDate(t.due) : t.due === today ? "due today" : "due " + fmtDate(t.due)) : t.status === "doing" ? "in progress" : "";
-    if (check) {
-      const by = (t.review && t.review.by) || t.doneBy || t.owner;
-      colA.append(el("div", { class: "mx-card mx-task" },
-        el("span", { class: "mx-av", "aria-hidden": "true" }, (realName(by) || "?").slice(0, 1).toUpperCase()),
-        el("button", { class: "mx-tt", onclick: () => { location.hash = taskLink(x.p, t) } }, el("b", {}, `Check ${by ? firstName(by) + "’s" : "a"} task: ${t.text}`), el("span", {}, `${x.p.title} · waiting for you`)),
-        el("button", { class: "btn small primary", onclick: () => { location.hash = taskLink(x.p, t) } }, "Check")));
-      continue;
-    }
-    const finish = () => {
-      if (!x.personal) return toggleDone(x.p, t, true, null);
-      const ref = doc(db, "private", me, "tasks", t.id);
-      write(() => setDoc(ref, { done: true, doneAt: Date.now() }, { merge: true })).then(ok => { if (ok) toastAction("Done", "Undo", () => write(() => setDoc(ref, { done: false, doneAt: null }, { merge: true })), 7000) });
-    };
-    const meta = [x.personal ? "Just for you" : x.p.title, sz ? `${sz.id} · ${ptsText(sz.pts)}` : "", due].filter(Boolean).join(" · ");
-    colA.append(el("div", { class: "mx-card mx-task" },
-      el("button", { class: "mx-tick", "aria-label": `Mark “${t.text}” as done`, title: "Mark as done", onclick: e => { e.currentTarget.classList.add("on"); e.currentTarget.disabled = true; setTimeout(finish, 180) } }, meIc(ME_IC.tick)),
-      x.personal ? el("span", { class: "mx-tt" }, el("b", {}, t.text), el("span", {}, meta))
-        : el("button", { class: "mx-tt", onclick: () => { location.hash = taskLink(x.p, t) } }, el("b", {}, t.text), el("span", {}, meta)),
-      hi ? el("span", { class: "mx-hi" }, "High") : null));
-  }
-  if (top.some(y => !y.check)) colA.append(el("p", { class: "mx-hint" }, "Tap the circle when it's done. If it needs a check, your planner gets it."));
+  for (const y of top) colA.append(needCard(y, today));
+  if (top.some(y => y.kind === "task")) colA.append(el("p", { class: "mx-hint" }, "Tap the circle when it's done. If it needs a check, your planner gets it."));
 
   // all my tasks: one button, opens the full list
   const openCount = all.filter(x => x.check || !x.t.done).length;
