@@ -45,6 +45,12 @@ keep.add(Path(name).name)
 for f in files:
     if f.name not in keep: f.unlink()
 page = page.replace("__BUILD_ID__", build_id)
+# A redesign test version: the same site with src/redesign.css on top (REDESIGN=1). The normal build never includes it.
+import os
+if os.environ.get("REDESIGN"):
+    css = (root / "src/redesign.css").read_text()
+    assert page.count("</head>") == 1
+    page = page.replace("</head>", "<style id=\"redesign\">\n" + css + "\n</style>\n</head>")
 tag = '<script type="module">\n/*APP*/\n</script>'
 assert page.count(tag) == 1, "src/page.html must contain the app script placeholder once"
 page = page.replace(tag, f'<script type="module" src="{name}"></script>')
