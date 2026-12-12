@@ -8190,7 +8190,7 @@ $("#brand").onclick = () => { location.hash = "me" };
 /* ----- backup: everything on the board in one file ----- */
 // a test copy of the site (/beta/ or /redesign/) uses the real data but isn't the live site
 const TEST_COPY = /\/(beta|redesign)\//.test(location.pathname);
-const RULES_VERSION = "2026-12-12b";
+const RULES_VERSION = "2026-12-12c";
 function downloadBackup() {
   const strip = o => { const x = { ...o }; delete x.pushSubs; return x };
   const data = { app: "Pitch Room", at: new Date().toISOString(), by: myProfile && myProfile.email,

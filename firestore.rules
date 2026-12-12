@@ -9,27 +9,26 @@ service cloud.firestore {
     function isTeam() {
       return isAdmin() || (signedIn() && myEmail() in get(/databases/$(database)/documents/meta/team).data.emails);
     }
-    function partnerDoc() { return get(/databases/$(database)/documents/pmembers/$(myEmail())).data; }
     function isPartner() {
-      return signedIn() && exists(/databases/$(database)/documents/pmembers/$(myEmail())) && partnerDoc().active == true;
+      return signedIn() && exists(/databases/$(database)/documents/pmembers/$(myEmail()))
+        && get(/databases/$(database)/documents/pmembers/$(myEmail())).data.active == true;
     }
-    function myGroup() { return partnerDoc().gid; }
+    function myGroup() { return get(/databases/$(database)/documents/pmembers/$(myEmail())).data.gid; }
 
     // ---------- the team's own site: only the team ----------
-    // A message's text is the sender's: only they (or the admin) change it. Everyone else may react, and vote in a
-    // poll for themselves only. The site's own notes (like the weekly summary) can be written again by anyone.
-    function msgUpdateOk() {
-      let ch = request.resource.data.diff(resource.data).affectedKeys();
-      return resource.data.get("by", "") == request.auth.uid || isAdmin() || resource.data.get("system", "") != ""
-        || ch.hasOnly(["reacts"])
-        || (ch.hasOnly(["poll"]) && request.resource.data.poll.diff(resource.data.poll).affectedKeys().hasOnly(["votes"])
-          && request.resource.data.poll.get("votes", {}).diff(resource.data.poll.get("votes", {})).affectedKeys().hasOnly([request.auth.uid]));
-    }
-
+    // Helper functions live inside the match block that uses them: Firebase compiles every function at this level
+    // into every block below, which made the rules too big to publish.
     match /ideas/{id} {
       // who plans it: the person who started it or one of its planners
       function plansIt() {
         return resource.data.author == request.auth.uid || resource.data.get("planners", {}).keys().hasAny([request.auth.uid]);
+      }
+      // the top-level fields this write changes
+      function changed() { return request.resource.data.diff(resource.data).affectedKeys(); }
+      // someone outside a project's team (projects with teams only; ideas still being voted on stay open to the team)
+      function outsider() {
+        return resource.data.get("status", "") in ["approved", "completed"] && ("teamV" in resource.data)
+          && resource.data.get("members", {}).get(request.auth.uid, false) != true;
       }
       // a field that maps people to something: only my own entry changed
       function onlyMine(f) {
@@ -44,7 +43,7 @@ service cloud.firestore {
         let o = resource.data.get(f, {}).get(tid, null);
         let n = request.resource.data.get(f, {}).get(tid, null);
         return f in ["tasks", "steps"] && tid is string && tid != "" && n != null
-          && !request.resource.data.diff(resource.data).affectedKeys().hasAny([f == "tasks" ? "steps" : "tasks"])
+          && !changed().hasAny([f == "tasks" ? "steps" : "tasks"])
           && request.resource.data.get(f, {}).diff(resource.data.get(f, {})).affectedKeys().hasOnly([tid])
           && (outsider
             // someone outside the project's team only leaves notes
@@ -73,39 +72,63 @@ service cloud.firestore {
       // it can only vote, leave notes, ask to join (or take that back) and accept or decline an invite, each only for
       // themselves. Projects from before teams (no teamV yet) and ideas still being voted on stay open to the team.
       allow update: if isTeam() && (isAdmin() || plansIt() || (
-        !request.resource.data.diff(resource.data).affectedKeys().hasAny(["money", "payments", "costs", "payouts", "ads", "moneyLog", "planners", "author"])
-        && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(["tasks", "steps"])
-          || taskOk(resource.data.get("status", "") in ["approved", "completed"] && ("teamV" in resource.data)
-            && resource.data.get("members", {}).get(request.auth.uid, false) != true))
-        && (!(resource.data.get("status", "") in ["approved", "completed"] && ("teamV" in resource.data))
-          || resource.data.get("members", {}).get(request.auth.uid, false) == true
-          || (request.resource.data.diff(resource.data).affectedKeys().hasOnly(["backers", "votes", "joinReqs", "invites", "members", "joined", "tasks", "steps", "edit"])
+        !changed().hasAny(["money", "payments", "costs", "payouts", "ads", "moneyLog", "planners", "author"])
+        && (!changed().hasAny(["tasks", "steps"]) || taskOk(outsider()))
+        && (!outsider()
+          || (changed().hasOnly(["backers", "votes", "joinReqs", "invites", "members", "joined", "tasks", "steps", "edit"])
             && onlyMine("backers") && onlyMine("votes") && onlyMine("joinReqs") && onlyMine("invites")
             && onlyMine("members") && onlyMine("joined")
             && (!request.resource.data.get("members", {}).keys().hasAny([request.auth.uid]) || resource.data.get("invites", {}).keys().hasAny([request.auth.uid]))))));
       allow delete: if isAdmin() || (isTeam() && resource.data.author == request.auth.uid);
+    }
 
-      // each project's chat: the whole team can read it (like the project itself); writing new messages is checked
-      // on the site (only the project's team), and only the sender or the admin can delete a message
-      match /chat/{cid} {
-        allow read: if isTeam();
-        allow create: if isTeam() && request.resource.data.by == request.auth.uid;
-        allow update: if isTeam() && msgUpdateOk();
-        allow delete: if isTeam() && (resource.data.by == request.auth.uid || isAdmin());
+    // each project's chat: the whole team can read it (like the project itself); writing new messages is checked
+    // on the site (only the project's team), and only the sender or the admin can delete a message
+    match /ideas/{pid}/chat/{cid} {
+      // A message's text is the sender's: only they (or the admin) change it. Everyone else may react, and vote
+      // in a poll for themselves only. The site's own notes (like the weekly summary) can be written again by anyone.
+      function msgUpdateOk() {
+        let ch = request.resource.data.diff(resource.data).affectedKeys();
+        return resource.data.get("by", "") == request.auth.uid || isAdmin() || resource.data.get("system", "") != ""
+          || ch.hasOnly(["reacts"])
+          || (ch.hasOnly(["poll"]) && request.resource.data.poll.diff(resource.data.poll).affectedKeys().hasOnly(["votes"])
+            && request.resource.data.poll.get("votes", {}).diff(resource.data.poll.get("votes", {})).affectedKeys().hasOnly([request.auth.uid]));
       }
-      // the agent's shared chats for a project, and the project's agent memory (_memory). Private agent chats live
-      // under private/{uid} with your notes. The page shows a project's shared chats only to its team.
-      match /agent/{aid} {
-        allow read, write: if isTeam();
-        match /msgs/{mid} {
-          allow read: if isTeam();
-          allow create: if isTeam() && (request.resource.data.by == request.auth.uid || (request.resource.data.by == "agent" && request.resource.data.for == request.auth.uid));
-          allow update: if isTeam() && (msgUpdateOk() || (resource.data.get("by", "") == "agent" && resource.data.get("for", "") == request.auth.uid));
-          allow delete: if isTeam() && (resource.data.by == request.auth.uid || isAdmin());
-        }
+      allow read: if isTeam();
+      allow create: if isTeam() && request.resource.data.by == request.auth.uid;
+      allow update: if isTeam() && msgUpdateOk();
+      allow delete: if isTeam() && (resource.data.by == request.auth.uid || isAdmin());
+    }
+    // the agent's shared chats for a project, and the project's agent memory (_memory). Private agent chats live
+    // under private/{uid} with your notes. The page shows a project's shared chats only to its team.
+    match /ideas/{pid}/agent/{aid} {
+      allow read, write: if isTeam();
+    }
+    match /ideas/{pid}/agent/{aid}/msgs/{mid} {
+      // A message's text is the sender's: only they (or the admin) change it. Everyone else may react, and vote
+      // in a poll for themselves only. The site's own notes (like the weekly summary) can be written again by anyone.
+      function msgUpdateOk() {
+        let ch = request.resource.data.diff(resource.data).affectedKeys();
+        return resource.data.get("by", "") == request.auth.uid || isAdmin() || resource.data.get("system", "") != ""
+          || ch.hasOnly(["reacts"])
+          || (ch.hasOnly(["poll"]) && request.resource.data.poll.diff(resource.data.poll).affectedKeys().hasOnly(["votes"])
+            && request.resource.data.poll.get("votes", {}).diff(resource.data.poll.get("votes", {})).affectedKeys().hasOnly([request.auth.uid]));
       }
+      allow read: if isTeam();
+      allow create: if isTeam() && (request.resource.data.by == request.auth.uid || (request.resource.data.by == "agent" && request.resource.data.for == request.auth.uid));
+      allow update: if isTeam() && (msgUpdateOk() || (resource.data.get("by", "") == "agent" && resource.data.get("for", "") == request.auth.uid));
+      allow delete: if isTeam() && (resource.data.by == request.auth.uid || isAdmin());
     }
     match /chat/{id} {
+      // A message's text is the sender's: only they (or the admin) change it. Everyone else may react, and vote
+      // in a poll for themselves only. The site's own notes (like the weekly summary) can be written again by anyone.
+      function msgUpdateOk() {
+        let ch = request.resource.data.diff(resource.data).affectedKeys();
+        return resource.data.get("by", "") == request.auth.uid || isAdmin() || resource.data.get("system", "") != ""
+          || ch.hasOnly(["reacts"])
+          || (ch.hasOnly(["poll"]) && request.resource.data.poll.diff(resource.data.poll).affectedKeys().hasOnly(["votes"])
+            && request.resource.data.poll.get("votes", {}).diff(resource.data.poll.get("votes", {})).affectedKeys().hasOnly([request.auth.uid]));
+      }
       allow read: if isTeam();
       allow create: if isTeam() && request.resource.data.by == request.auth.uid;
       allow update: if isTeam() && msgUpdateOk();
@@ -184,14 +207,13 @@ service cloud.firestore {
     }
 
     // ---------- clients and per-project partners: only the projects they are listed on ----------
-    function cpOf(pid) { return get(/databases/$(database)/documents/cprojects/$(pid)).data; }
-    function seesProject(d) { return signedIn() && (myEmail() in d.clients || myEmail() in d.partners); }
     match /cprojects/{pid} {
-      allow read: if isTeam() || seesProject(resource.data);
+      allow read: if isTeam() || (signedIn() && (myEmail() in resource.data.clients || myEmail() in resource.data.partners));
       allow write: if isTeam();
     }
     match /cposts/{id} {
-      allow read: if isTeam() || seesProject(cpOf(resource.data.pid));
+      function cpOf(pid) { return get(/databases/$(database)/documents/cprojects/$(pid)).data; }
+      allow read: if isTeam() || (signedIn() && (myEmail() in cpOf(resource.data.pid).clients || myEmail() in cpOf(resource.data.pid).partners));
       allow create: if isTeam() || (signedIn() && myEmail() in cpOf(request.resource.data.pid).clients
         && request.resource.data.by == request.auth.uid && request.resource.data.team == false);
       allow update, delete: if isTeam();
