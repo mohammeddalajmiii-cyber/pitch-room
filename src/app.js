@@ -4899,6 +4899,40 @@ function meSetupLine() {
     el("button", { class: "btn small", onclick: next[2] }, "Go"),
     el("button", { class: "me2-x", "aria-label": "Hide setup", title: "Hide", onclick: () => write(() => setDoc(doc(db, "users", me), { welcomeHidden: true }, { merge: true })) }, meIc(ME_IC.x)));
 }
+/* ----- points so far: everyone's share of the project's points, live as tasks are checked ----- */
+// Counted: done (and checked, when it has a check). Waiting: finished, waiting for its check. Planned: open tasks with a size.
+// Monthly deals share each month by that month's points, so the board shows this month; others show everything so far.
+function pointsBoard(p, m) {
+  const monthly = m.type === "monthly", nowM = todayStr().slice(0, 7), rows = {};
+  const row = u => rows[u] || (rows[u] = { counted: 0, waiting: 0, planned: 0 });
+  let unsized = 0;
+  for (const t of tasksOf(p)) {
+    const who = assignees(t); if (!who.length) continue;
+    if (!t.size) { if (!t.done) unsized++; continue }
+    const share = sizePts(t.size) / who.length;
+    const counted = t.done && (!t.checker || t.checked);
+    for (const u of who) {
+      if (counted) { if (!monthly || (t.doneAt && new Date(t.doneAt).toISOString().slice(0, 7) === nowM)) row(u).counted += share }
+      else if (inCheck(t)) row(u).waiting += share;
+      else if (!t.done) row(u).planned += share;
+    }
+  }
+  const list = Object.entries(rows).sort((a, b) => b[1].counted - a[1].counted || b[1].waiting - a[1].waiting);
+  const total = list.reduce((a, [, r]) => a + r.counted, 0), fmtP = n => (Math.round(n * 10) / 10).toString();
+  const sec = el("section", { class: "idea ptsboard" },
+    el("div", { class: "row" }, el("h3", { style: "margin:0" }, monthly ? `Points in ${monthLabel(nowM)}` : "Points so far"), el("span", { class: "spacer" }), el("span", { class: "label" }, `${fmtP(total)} ${total === 1 ? "point" : "points"} counted`)),
+    el("p", { class: "label", style: "margin:0;text-transform:none;letter-spacing:0" }, monthly ? "This month's fee is shared by these points, after costs, the finder's fee and the team fund." : "Money that comes in is shared by these points, after costs, the finder's fee and the team fund."));
+  if (!list.length) sec.append(el("p", { style: "margin:0" }, "No sized tasks with people on them yet."));
+  for (const [u, r] of list) {
+    const pct = total ? Math.round(r.counted / total * 100) : 0;
+    sec.append(el("div", { class: "ptsrow" }, av(u), el("div", { class: "ptsmain" },
+      el("div", { class: "row", style: "gap:8px" }, el("b", {}, u === me ? "You" : firstName(u)), el("span", { class: "spacer" }), el("b", {}, `${fmtP(r.counted)} ${r.counted === 1 ? "pt" : "pts"}`), el("span", { class: "label" }, total ? pct + "%" : "")),
+      el("span", { class: "mx-bar", "aria-hidden": "true" }, el("i", { style: `width:${pct}%` })),
+      (r.waiting || r.planned) ? el("span", { class: "label", style: "text-transform:none;letter-spacing:0" }, [r.waiting ? `${fmtP(r.waiting)} waiting for a check` : "", r.planned ? `${fmtP(r.planned)} still to do` : ""].filter(Boolean).join(" · ")) : null)));
+  }
+  if (unsized) sec.append(el("p", { class: "label", style: "margin:0;text-transform:none;letter-spacing:0" }, `${unsized} open task${unsized === 1 ? " has" : "s have"} no size yet, so ${unsized === 1 ? "it doesn't" : "they don't"} count.`));
+  return sec;
+}
 /* ----- what needs me: one ranked list for "Needs you today" ----- */
 // Each item: { kind, score, why, ... }. A score of 50 or more means today. The reason is shown on the card.
 const daysSince = d => Math.max(0, Math.round((new Date(todayStr() + "T00:00") - new Date(d + "T00:00")) / 864e5));
@@ -6492,6 +6526,7 @@ function renderMoney(box, p) {
         el("div", { class: "fill", style: `width:${r.expected ? Math.min(100, Math.round(r.received / r.expected * 100)) : 0}%` })));
   }
   box.append(sum);
+  if (m.split === "points") box.append(pointsBoard(p, m));
 
   /* the main thing to do: money in (right under the numbers) */
   if (can) {
