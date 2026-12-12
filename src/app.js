@@ -245,6 +245,7 @@ async function onAuth(u) {
   unsubs.push(onSnapshot(doc(db, "meta", "push"), s => { pushConfig(s.exists() ? s.data() : null); renderSoon(QUIET) }, () => {}));
   teamLoaded = false; teamDoc = null;
   unsubs.push(...partnerTeamSubs(), ...clientTeamSubs());
+  unsubs.push(onSnapshot(doc(db, "meta", "flags"), d => { flagsDoc = d.exists() ? d.data() : {}; renderSoon(QUIET) }, () => {}));
   unsubs.push(onSnapshot(doc(db, "meta", "upgrades"), s => { upgradesDoc = s.exists() ? s.data() : null; renderSoon(QUIET) }, () => {}));
   // everyone on the team reads the team list (the rules allow it), so creators show up for all; only the admin changes it
   unsubs.push(onSnapshot(doc(db, "meta", "team"), s => { teamDoc = s.exists() ? s.data() : null; teamLoaded = true; ensureTeamDoc(); crewSoon(); renderSoon() }, () => { teamLoaded = true; renderSoon() }));
@@ -1329,7 +1330,7 @@ function renderMeetings(box, p) {
         started && team ? el("button", { class: "btn primary", onclick: () => openMeetNotes(p, m) }, "Write notes") : null,
         el("a", { class: "btn" + (started && team ? "" : " primary"), href: gcalLink(p, m), target: "_blank", rel: "noopener noreferrer" }, nIc("cal"), "Add to my calendar"),
         team ? el("button", { class: "btn", onclick: () => openMeetForm(p, m) }, "Change") : null,
-        el("button", { class: "btn quiet", "aria-label": "Copy a link to this meeting", onclick: () => shareLink("part-notes-" + p.id, m.title || "Meeting") }, nIc("copy"), "Link"))));
+        feat("shareLinks") ? el("button", { class: "btn quiet", "aria-label": "Copy a link to this meeting", onclick: () => shareLink("part-notes-" + p.id, m.title || "Meeting") }, nIc("copy"), "Link") : null)));
   });
 
   /* past meetings and their notes */
@@ -2262,7 +2263,7 @@ function linkify(text) {
   String(text).replace(/https?:\/\/[^\s<>"']+[^\s<>"'.,;:!?)\]]/g, (m, i) => {
     out.push(text.slice(last, i));
     const label = m.replace(/^https?:\/\/(www\.)?/, ""), short = label.length > 42 ? label.slice(0, 40) + "…" : label;
-    const inside = ownLink(m);
+    const inside = feat("shareLinks") ? ownLink(m) : null;
     if (inside) out.push(el("a", { href: "#" + inside.hash, class: "notelink ownlink", onclick: e => { e.preventDefault(); location.hash = inside.hash } }, inside.label));
     else out.push(el("a", { href: m, target: "_blank", rel: "noopener noreferrer", class: "notelink", onclick: previewClick(m, hostOf(m)) }, short));
     last = i + m.length; return m;
@@ -2389,7 +2390,7 @@ function mountSheet(p, t, key) {
   const sheet = el("div", { class: "tsheet" + (same ? "" : " enter"), role: "dialog", "aria-modal": "true", "aria-label": t.text },
     el("div", { class: "ts-grip", "aria-hidden": "true" }),
     el("div", { class: "ts-head" }, el("span", { class: "ts-k" }, [p.title, ph && ph.name].filter(Boolean).join(" · ")),
-      el("button", { class: "pp-ic", "aria-label": "Copy a link to this task", title: "Copy link", onclick: () => shareLink(taskLink(p, t), t.text) }, nIc("copy")),
+      feat("shareLinks") ? el("button", { class: "pp-ic", "aria-label": "Copy a link to this task", title: "Copy link", onclick: () => shareLink(taskLink(p, t), t.text) }, nIc("copy")) : null,
       el("button", { class: "pp-ic", "aria-label": "Close", onclick: closeTaskSheetBack }, nIc("x"))),
     el("h2", { class: "ts-title" }, t.text),
     taskDetail(p, t, key));
@@ -4899,6 +4900,31 @@ function meSetupLine() {
     el("button", { class: "btn small", onclick: next[2] }, "Go"),
     el("button", { class: "me2-x", "aria-label": "Hide setup", title: "Hide", onclick: () => write(() => setDoc(doc(db, "users", me), { welcomeHidden: true }, { merge: true })) }, meIc(ME_IC.x)));
 }
+/* ----- new features: switch each one on for everyone, for a few people first, or off, in seconds ----- */
+// A website can do this and a downloaded app can't: the change reaches people the moment it's switched.
+var flagsDoc = {};
+const FEATURES = [
+  ["smartToday", "Smarter Needs you today", "Late work first, checks people wait on, sizes, ideas that won and late payments, each with its reason."],
+  ["pointsBoard", "Points board", "Each person's points on a project's Money tab, live as tasks are checked."],
+  ["shareLinks", "Links to tasks and meetings", "A Copy link button on tasks and meetings, and Pitch Room links in chat open in place."]];
+function feat(id) {
+  const f = ((flagsDoc || {}).items || {})[id], mode = (f && f.mode) || "all";
+  return mode === "all" || (mode === "some" && !!((f.people || {})[me]));
+}
+function featuresPage() {
+  const items = (flagsDoc || {}).items || {}, team = teamIds();
+  const save = (id, data, ok) => write(() => setDoc(doc(db, "meta", "flags"), { items: { [id]: data } }, { merge: true }), ok);
+  return el("div", { style: "display:grid;gap:12px" },
+    el("p", { class: "lede", style: "margin:0" }, "Try something new on one or two people first. Each switch reaches everyone the moment you change it, with no update to install."),
+    FEATURES.map(([id, label, about]) => {
+      const f = items[id] || {}, mode = f.mode || "all", ppl = f.people || {};
+      return el("section", { class: "idea", style: "gap:10px" }, el("h3", { style: "margin:0" }, label), el("p", { class: "label", style: "margin:0;text-transform:none;letter-spacing:0" }, about),
+        el("div", { class: "seg seg-sm", role: "group", "aria-label": label }, [["all", "Everyone"], ["some", "Only some"], ["off", "Off"]].map(([k, l]) =>
+          el("button", { "aria-pressed": String(mode === k), onclick: () => save(id, { ...f, mode: k, people: ppl, by: me, at: Date.now() }, k === "off" ? label + " is off for everyone" : k === "all" ? label + " is on for everyone" : "Pick who gets it") }, l))),
+        mode === "some" ? el("div", { class: "row", style: "gap:6px;flex-wrap:wrap" }, team.map(u => el("button", { class: "chip", "aria-pressed": String(!!ppl[u]), style: ppl[u] ? "background:var(--fill);color:#fff;border-color:var(--fill)" : "",
+          onclick: () => save(id, { ...f, mode: "some", people: { ...ppl, [u]: ppl[u] ? DEL() : true }, by: me, at: Date.now() }) }, u === me ? "You" : firstName(u)))) : null);
+    }));
+}
 /* ----- points so far: everyone's share of the project's points, live as tasks are checked ----- */
 // Counted: done (and checked, when it has a check). Waiting: finished, waiting for its check. Planned: open tasks with a size.
 // Monthly deals share each month by that month's points, so the board shows this month; others show everything so far.
@@ -4938,7 +4964,7 @@ function pointsBoard(p, m) {
 const daysSince = d => Math.max(0, Math.round((new Date(todayStr() + "T00:00") - new Date(d + "T00:00")) / 864e5));
 let needsMemo = { k: null, v: [] };
 function needsToday(all, today) {
-  const k = [ideas, people, personal, me, today, moneyRules, all.length];
+  const k = [ideas, people, personal, me, today, moneyRules, all.length, flagsDoc];
   if (needsMemo.k && needsMemo.k.length === k.length && needsMemo.k.every((x, i) => x === k[i])) return needsMemo.v;
   const out = [];
   for (const x of all) {
@@ -4979,8 +5005,10 @@ function needsToday(all, today) {
   const toVote = ideas.filter(i => needsMyVote(i));
   if (toVote.length) out.push({ kind: "vote", n: toVote.length, score: 35, why: toVote.length === 1 ? `“${toVote[0].title}” is waiting for your vote` : `${toVote.length} ideas are waiting for your vote` });
   out.sort((a, b) => b.score - a.score || ((a.x && a.x.t.due) || "9999").localeCompare((b.x && b.x.t.due) || "9999"));
-  needsMemo = { k, v: out };
-  return out;
+  // switched off: only your own tasks and checks, the way it was before
+  const res = feat("smartToday") ? out : out.filter(y => y.kind === "task" || y.kind === "check");
+  needsMemo = { k, v: res };
+  return res;
 }
 function needCard(y, today) {
   if (y.kind === "task") {
@@ -5474,7 +5502,7 @@ function upgradeRequestsCard() {
 
 /* ----- settings: a home page of grouped rows (like a phone's Settings app), each opening its own page ----- */
 let setQuery = "";
-const SET_PAGES = { feedback: "Bugs and ideas", guide: "How Pitch Room works", build: "Build Pitch Room", profile: "Profile", appearance: "Appearance", language: "Assistant language", claude: "Claude", alerts: "Alerts", news: "What's new", access: "People and access", nicknames: "Nicknames", rules: "Database rules", backup: "Backup", install: "Install the app", help: "Help and fixes" };
+const SET_PAGES = { features: "New features", feedback: "Bugs and ideas", guide: "How Pitch Room works", build: "Build Pitch Room", profile: "Profile", appearance: "Appearance", language: "Assistant language", claude: "Claude", alerts: "Alerts", news: "What's new", access: "People and access", nicknames: "Nicknames", rules: "Database rules", backup: "Backup", install: "Install the app", help: "Help and fixes" };
 function setIcon(sym, color) { return el("span", { class: "seticon", style: `background:${color}` }, sym) }
 // Settings, made simple: you on top, the few things people change (look and alerts right in the row), team, help.
 // Rarely used things sit under "More settings", closed until you open it.
@@ -5529,6 +5557,7 @@ function renderSettings() {
     row("edit", "Build Pitch Room", (() => { const n = upgradeList().filter(x => x.status !== "done").length; return n ? `${n} request${n > 1 ? "s" : ""}` : "" })(), goto("build")),
     row("copy", "Share the site link", "Copy", () => copyText(SITE_LINK, "Link copied")),
     isAdmin && !rulesAttn ? row("lock", "Database rules", "Up to date", goto("rules")) : null,
+    isAdmin ? row("bulb", "New features", (() => { const n = FEATURES.filter(([id]) => (((flagsDoc || {}).items || {})[id] || {}).mode === "some").length; return n ? `${n} on trial` : "All on" })(), goto("features")) : null,
     isAdmin ? row("file", "Backup", prof.lastBackup ? "Last: " + fmtDay(prof.lastBackup) : "Never", goto("backup")) : null,
     isAdmin ? row("bell", "Alert server", pushServerState === "ok" ? "Working" : pushBase() ? "Check" : "Not set up", goto("alerts")) : null].filter(Boolean)));
   box.append(more,
@@ -5639,6 +5668,7 @@ function settingsPage(box, sub, prof) {
   if (sub === "backup" && isAdmin) box.append(card(item("Download a backup", "Everything on the board in one file: projects, tasks, money, chat, partners and clients. Keep it in Google Drive. Do it once a month." + (prof.lastBackup ? " Last one: " + fmtDay(prof.lastBackup) + "." : ""),
     el("button", { class: "btn small primary", onclick: downloadBackup }, "Download"))));
   if (sub === "guide") box.append(guidePage());
+  if (sub === "features" && isAdmin) box.append(featuresPage());
   if (sub === "feedback") box.append(el("p", { class: "lede", style: "margin:0 0 12px" }, `Something broken, or an idea that would make work easier? Write it here. The creators (${[...new Set([...ADMINS, ...Object.keys(creatorsMap())])].map(e => { const u = uidOfEmail(e); return u ? (u === me ? "you" : firstName(u)) : e.split("@")[0] }).join(", ")}) get an alert and pick it up.`), upgradeRequestsCard());
   if (sub === "install") { const g = installGuide(); g.open = true; box.append(card(g)) }
   if (sub === "help") {
@@ -6526,7 +6556,7 @@ function renderMoney(box, p) {
         el("div", { class: "fill", style: `width:${r.expected ? Math.min(100, Math.round(r.received / r.expected * 100)) : 0}%` })));
   }
   box.append(sum);
-  if (m.split === "points") box.append(pointsBoard(p, m));
+  if (m.split === "points" && feat("pointsBoard")) box.append(pointsBoard(p, m));
 
   /* the main thing to do: money in (right under the numbers) */
   if (can) {
@@ -8129,7 +8159,7 @@ $("#asst-btn").onclick = () => { asstOpen = false; alertsOpen = false; location.
 $("#brand").onclick = () => { location.hash = "me" };
 
 /* ----- backup: everything on the board in one file ----- */
-const RULES_VERSION = "2026-11-24b";
+const RULES_VERSION = "2026-12-12";
 function downloadBackup() {
   const strip = o => { const x = { ...o }; delete x.pushSubs; return x };
   const data = { app: "Pitch Room", at: new Date().toISOString(), by: myProfile && myProfile.email,

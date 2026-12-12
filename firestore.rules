@@ -137,7 +137,7 @@ service cloud.firestore {
     // Also the admin's: our details and bank account (printed on every invoice), the alert server's address,
     // and the team news.
     // Quotations and invoices (cdocs): anyone on the team can add and change them; only the admin deletes one.
-    function adminMeta(name) { return name in ["team", "money", "fund", "company", "push", "news", "cdocs", "cron"]; }
+    function adminMeta(name) { return name in ["team", "money", "fund", "company", "push", "news", "cdocs", "cron", "flags"]; }
     match /meta/{name} {
       allow read: if isTeam();
       allow write: if isAdmin() || (isTeam() && !adminMeta(name));
