@@ -4981,7 +4981,12 @@ function needsToday(all, today) {
     const t = x.t; if (t.done) continue;
     if (x.check) { const since = (t.review && t.review.at) || 0, d = since ? Math.floor((Date.now() - since) / 864e5) : 0;
       out.push({ kind: "check", x, score: 88 + Math.min(10, d * 2), why: since ? `waiting for your check ${ago(since)}` : "waiting for your check" }); continue }
-    if (!x.personal && (isBlocked(x.p, x.t) || inCheck(t))) continue;
+    if (!x.personal && isBlocked(x.p, x.t)) {
+      // waiting for someone else's task: shown last, so an empty day still says what's coming
+      const d = waitInfo(x.p, t).open[0], by = d ? assignees(d).filter(u => u !== me).map(firstName) : [];
+      out.push({ kind: "wait", x, score: 5, why: d ? `waiting for “${d.text}”${by.length ? " (" + by.join(" and ") + ")" : ""}` : "waiting for another task" }); continue;
+    }
+    if (!x.personal && inCheck(t)) continue;
     let score = 0, why = "";
     const late = t.due && t.due < today, others = x.personal ? [] : [...new Set(waitingOn(x.p, t).filter(w => !w.done).flatMap(assignees))].filter(u => u !== me);
     if (late) { const d = daysSince(t.due); score = 100 + Math.min(20, d); why = `was due ${fmtDate(t.due)}` + (d > 1 ? `, ${d} days ago` : "") }
@@ -5039,6 +5044,9 @@ function needCard(y, today) {
     el("span", { class: "mx-av", "aria-hidden": "true" }, letter),
     el("button", { class: "mx-tt", onclick: () => { location.hash = go } }, el("b", {}, title), el("span", {}, sub)),
     el("button", { class: "btn small primary", onclick: () => { location.hash = go } }, btn));
+  if (y.kind === "wait") { const x = y.x, t = x.t;
+    return el("div", { class: "mx-card mx-task mx-wait" }, el("span", { class: "mx-av", "aria-hidden": "true" }, nIc("clock")),
+      el("button", { class: "mx-tt", onclick: () => { location.hash = taskLink(x.p, t) } }, el("b", {}, t.text), el("span", {}, `${x.p.title} · ${y.why}`))) }
   if (y.kind === "check") { const x = y.x, t = x.t, by = (t.review && t.review.by) || t.doneBy || t.owner;
     return card((realName(by) || "?").slice(0, 1).toUpperCase(), `Check ${by ? firstName(by) + "’s" : "a"} task: ${t.text}`, `${x.p.title} · ${y.why}`, "Check", taskLink(x.p, t)) }
   if (y.kind === "size") return card(y.t.size, `Agree on the size: ${y.t.text}`, `${y.p.title} · ${y.why}`, "Size", taskLink(y.p, y.t));
@@ -5092,7 +5100,7 @@ function renderMe() {
 
   // all my tasks: one button, opens the full list
   const openCount = all.filter(x => x.check || !x.t.done).length;
-  if (openCount > top.length) colA.append(el("button", { class: "mx-more", onclick: () => openMyTasks() },
+  if (openCount > top.filter(y => y.kind === "task" || y.kind === "check").length) colA.append(el("button", { class: "mx-more", onclick: () => openMyTasks() },
     el("span", {}, `All my tasks (${openCount})`), meIc(ME_IC.chev)));
 
   // your projects
