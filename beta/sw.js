@@ -1,7 +1,7 @@
 // Shows alerts as pop-ups (with the device's alert sound), even when the site is closed, and opens the right page when one is tapped.
 // It also keeps a copy of the site on the device, so Pitch Room opens at once, even on a slow connection:
 // the saved page shows straight away while a fresh copy is fetched in the background for next time.
-const SHELL = "pitchroom-shell-v1";
+const SHELL = "prtest-shell-v1";
 const HOME = new URL("./", self.registration.scope).href;
 const FIREBASE = /^https:\/\/www\.gstatic\.com\/firebasejs\/[\d.]+\/firebase-(app|auth|firestore)\.js$/;
 const FOREVER = u => u.pathname.includes("/assets/app-") || FIREBASE.test(u.href) || u.host === "fonts.gstatic.com" || /\/(torch-[\w-]+\.png|torch-icon\.svg|favicon\.ico)$/.test(u.pathname);
