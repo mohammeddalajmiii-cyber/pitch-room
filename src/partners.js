@@ -235,6 +235,7 @@ function rulesCard(open) {
   return el("section", { class: "idea", style: "margin-top:14px" },
     el("h3", {}, open ? "One step left: lock the partner area" : "Database rules for partners"),
     el("p", { class: "label", style: "margin:0" }, "The site hides your projects from partners, but the database rules are what actually block them. Do this once:"),
+    TEST_COPY ? el("div", { class: "notice" }, "This is a test copy. Publish these rules only after this version goes live, or ticking tasks on the live site stops working.") : null,
     el("ol", { class: "rules", style: "margin:0;padding-left:20px;font-size:14px" },
       el("li", {}, "Tap Open Firebase rules (or console.firebase.google.com \u203a the-office project \u203a Firestore Database \u203a Rules)."),
       el("li", {}, "Delete everything there and paste the text below."),

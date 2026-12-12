@@ -41,23 +41,80 @@ service cloud.firestore {
         || resource.data.get("invites", {}).keys().hasAny([request.auth.uid]));
     }
     function outsiderOk() {
-      return request.resource.data.diff(resource.data).affectedKeys().hasOnly(["backers", "votes", "joinReqs", "invites", "members", "joined", "tasks", "steps"])
-        && onlyMine("backers") && onlyMine("votes") && onlyMine("joinReqs") && onlyMine("invites") && acceptsInviteOnly();
+      return request.resource.data.diff(resource.data).affectedKeys().hasOnly(["backers", "votes", "joinReqs", "invites", "members", "joined", "tasks", "steps", "edit"])
+        && onlyMine("backers") && onlyMine("votes") && onlyMine("joinReqs") && onlyMine("invites") && acceptsInviteOnly()
+        && (!tasksTouched() || notesOnly());
     }
+
+    // ---------- tasks and points ----------
+    // A task's points are money, so its size, its checker and the planner's check can only be changed by the
+    // project's planners or the admin. Everyone else changes one task per write, and the site names that task in
+    // "edit" ({f: "tasks" or "steps", id}), so the rules can look at exactly what changed in it.
+    function tasksTouched() { return request.resource.data.diff(resource.data).affectedKeys().hasAny(["tasks", "steps"]); }
+    function editF() { return request.resource.data.get("edit", {}).get("f", ""); }
+    function editId() { return request.resource.data.get("edit", {}).get("id", ""); }
+    function oldTask() { return resource.data.get(editF(), {}).get(editId(), null); }
+    function newTask() { return request.resource.data.get(editF(), {}).get(editId(), null); }
+    function oneTask() {
+      return editF() in ["tasks", "steps"] && editId() is string && editId() != ""
+        && !request.resource.data.diff(resource.data).affectedKeys().hasAny([editF() == "tasks" ? "steps" : "tasks"])
+        && request.resource.data.get(editF(), {}).diff(resource.data.get(editF(), {})).affectedKeys().hasOnly([editId()]);
+    }
+    function onTask(t) { return t.get("owner", "") == request.auth.uid || t.get("helpers", {}).get(request.auth.uid, false) == true; }
+    // a new task can't arrive sized, done or checked
+    function newTaskOk(n) { return n.get("size", null) == null && n.get("done", false) != true && n.get("checked", null) == null; }
+    function taskChangeOk(o, n) {
+      let ch = n.diff(o).affectedKeys();
+      return !ch.hasAny(["size", "sizeBy", "sizeAt", "checker"])
+        // size votes: only your own
+        && n.get("sizeVotes", {}).diff(o.get("sizeVotes", {})).affectedKeys().hasOnly([request.auth.uid])
+        // once a task is done, who gets its points stays as it was
+        && (o.get("done", false) != true || !ch.hasAny(["owner", "helpers"]))
+        // the planner's check: only the named checker, in their own name, never on their own work
+        && (!ch.hasAny(["checked"]) || (o.get("checker", "") == request.auth.uid && n.checked.by == request.auth.uid))
+        // ticking it done: the people on it when it needs no check, the named checker when it does
+        && (!(ch.hasAny(["done"]) && n.get("done", false) == true)
+            || (o.get("checker", null) == null ? onTask(o) : (o.get("checker", "") == request.auth.uid && ch.hasAny(["checked"]))));
+    }
+    function oneTaskOk() {
+      return oneTask() && newTask() != null
+        && (oldTask() == null ? newTaskOk(newTask()) : taskChangeOk(oldTask(), newTask()));
+    }
+    // someone outside a project's team may only leave notes (the one-task check below still applies)
+    function notesOnly() { return oldTask() != null && newTask() != null && newTask().diff(oldTask()).affectedKeys().hasOnly(["notes"]); }
+    // who plans a project, and who started it, only change by the admin or its planners
+    function plannersTouched() { return request.resource.data.diff(resource.data).affectedKeys().hasAny(["planners", "author"]); }
+
     match /ideas/{id} {
       allow read, create: if isTeam();
-      allow update: if isTeam() && (!moneyTouched() || isAdmin() || plansIt()) && (!teamRuleOn() || onProjTeam() || outsiderOk());
+      allow update: if isTeam() && (!moneyTouched() || isAdmin() || plansIt()) && (!teamRuleOn() || onProjTeam() || outsiderOk())
+        && (!plannersTouched() || isAdmin() || plansIt())
+        && (!tasksTouched() || isAdmin() || plansIt() || oneTaskOk());
       allow delete: if isAdmin() || (isTeam() && resource.data.author == request.auth.uid);
     }
     match /chat/{id} {
-      allow read, write: if isTeam();
+      allow read: if isTeam();
+      allow create: if isTeam() && request.resource.data.by == request.auth.uid;
+      allow update: if isTeam() && msgUpdateOk();
+      allow delete: if isTeam() && (resource.data.get("by", "") == request.auth.uid || isAdmin());
     }
     // each project's chat: the whole team can read it (like the project itself); writing new messages is checked
     // on the site (only the project's team), and only the sender or the admin can delete a message
+    // A message's text is the sender's: only they (or the admin) change it. Everyone else may react, and vote in a
+    // poll for themselves only. The site's own notes (like the weekly summary) can be written again by anyone.
+    function othersOnly(keys) { return request.resource.data.diff(resource.data).affectedKeys().hasOnly(keys); }
+    function myPollVote() {
+      return othersOnly(["poll"]) && request.resource.data.poll.diff(resource.data.poll).affectedKeys().hasOnly(["votes"])
+        && request.resource.data.poll.get("votes", {}).diff(resource.data.poll.get("votes", {})).affectedKeys().hasOnly([request.auth.uid]);
+    }
+    function msgUpdateOk() {
+      return resource.data.get("by", "") == request.auth.uid || isAdmin() || resource.data.get("system", "") != ""
+        || othersOnly(["reacts"]) || myPollVote();
+    }
     match /ideas/{pid}/chat/{id} {
       allow read: if isTeam();
       allow create: if isTeam() && request.resource.data.by == request.auth.uid;
-      allow update: if isTeam();
+      allow update: if isTeam() && msgUpdateOk();
       allow delete: if isTeam() && (resource.data.by == request.auth.uid || isAdmin());
     }
     // public settings anyone may read (the site's public reCAPTCHA key for App Check); only the setup step writes them
@@ -72,7 +129,7 @@ service cloud.firestore {
       match /msgs/{mid} {
         allow read: if isTeam();
         allow create: if isTeam() && (request.resource.data.by == request.auth.uid || (request.resource.data.by == "agent" && request.resource.data.for == request.auth.uid));
-        allow update: if isTeam();
+        allow update: if isTeam() && (msgUpdateOk() || (resource.data.get("by", "") == "agent" && resource.data.get("for", "") == request.auth.uid));
         allow delete: if isTeam() && (resource.data.by == request.auth.uid || isAdmin());
       }
     }
@@ -80,7 +137,7 @@ service cloud.firestore {
     // Also the admin's: our details and bank account (printed on every invoice), the alert server's address,
     // and the team news.
     // Quotations and invoices (cdocs): anyone on the team can add and change them; only the admin deletes one.
-    function adminMeta(name) { return name in ["team", "money", "fund", "company", "push", "news", "cdocs"]; }
+    function adminMeta(name) { return name in ["team", "money", "fund", "company", "push", "news", "cdocs", "cron", "flags"]; }
     match /meta/{name} {
       allow read: if isTeam();
       allow write: if isAdmin() || (isTeam() && !adminMeta(name));

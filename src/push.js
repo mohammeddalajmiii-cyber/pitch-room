@@ -356,7 +356,10 @@ async function pushWorkerCode() {
   }
   const src = await (await fetch("push-server/worker.js?v=" + Date.now(), { cache: "no-store" })).text();
   if (!src.includes("const VAPID = null;")) throw new Error("template");
-  return src.replace("const VAPID = null;", "const VAPID = " + JSON.stringify(jwk) + ";   // secret: don't share this code");
+  // the timed alerts work out late payments with the same money maths as the site
+  let money = ""; try { money = await (await fetch("src/money-engine.js?v=" + Date.now(), { cache: "no-store" })).text() } catch { }
+  return src.replace("const VAPID = null;", "const VAPID = " + JSON.stringify(jwk) + ";   // secret: don't share this code")
+    .replace("/*MONEY_ENGINE*/", () => money.includes("function computeMoney") ? money : "");
 }
 function teamSetupMessage() {
   return `Turn on Pitch Room alerts (2 minutes, do it on your phone AND your laptop):
@@ -497,8 +500,38 @@ function pushSettings() {
           el("div", { class: "row", style: "gap:8px" }, inp, el("button", { class: "btn small primary", onclick: save }, "Save and test"))),
         el("li", {}, el("b", {}, "Turn it on and tell the team"), el("span", {}, "Tap Turn on above, send a test, then copy the setup message in Who gets alerts and send it to everyone."))),
       el("p", { class: "label", style: "margin:0;text-transform:none;letter-spacing:0" }, "Copying the code again on this device gives the same key. If you copy it on another device, everyone's alerts reconnect by themselves the next time they open the site.")));
+    box.append(timedSetup(getCode, dl, srv === "ok"));
   }
   return box;
+}
+
+/* ----- timed alerts: meeting reminders, late payments and what's due today, even when nobody has the site open ----- */
+var timedState = null, timedCheckedAt = 0;
+async function timedCheck() {
+  if (!pushBase() || Date.now() - timedCheckedAt < 60e3) return;
+  timedCheckedAt = Date.now();
+  let ready = false, version = "", last = null;
+  try { const j = await (await fetch(pushBase() + "/timed", { cache: "no-store" })).json(); ready = !!j.ready; version = j.version || "" } catch { }
+  try { const d = await getDoc(doc(db, "meta", "cron")); if (d.exists()) last = d.data().lastRun || null } catch { }
+  timedState = { ready, version, last }; render();
+}
+function timedSetup(getCode, dl, serverOk) {
+  if (!serverOk) return el("details", { class: "setdetails" }, el("summary", {}, el("b", {}, "Timed alerts"), el("span", { class: "label" }, "After the alert server · only you see this")),
+    el("p", { style: "margin:0;font-size:14px" }, "Meeting reminders, late payments and a 9 AM note about tasks due today, even when nobody has Pitch Room open. Set up the alert server above first, then come back here."));
+  timedCheck();
+  const st = timedState, running = st && st.ready && st.last && Date.now() - st.last < 40 * 60e3;
+  const label = !st ? "Checking…" : running ? `Running ✓ last check ${ago(st.last)}` : st.ready ? "Almost: add the timer (step 4)" : st.version ? "Next: steps 2 to 4" : "Start with step 1";
+  return el("details", { class: "setdetails", open: !!st && !running }, el("summary", {}, el("b", {}, "Timed alerts"), el("span", { class: "label" }, label + " · only you see this")),
+    el("p", { style: "margin:0 0 8px;font-size:14px" }, "Meeting reminders the evening before and 1 hour before, late client payments for planners (once a week each), and a 9 AM note to anyone with tasks due today. They ring phones even when nobody has Pitch Room open. About 10 minutes, once, on a computer."),
+    st && !running ? el("div", { class: "row", style: "gap:8px;margin:0 0 8px;flex-wrap:wrap" }, [["New server code", !!st.version], ["Firebase key", !!st.ready], ["Timer running", !!running]].map(([t, ok]) => el("span", { class: "chip", style: ok ? "background:var(--accent-soft);color:var(--accent)" : "" }, (ok ? "✓ " : "○ ") + t))) : null,
+    el("ol", { class: "setsteps" },
+      el("li", {}, el("b", {}, "Paste the new server code"), el("span", {}, "Same as before: copy it, then in Cloudflare open the Worker › Edit code, replace everything and Deploy. The key stays the same, so nobody has to turn alerts on again."),
+        el("div", { class: "row", style: "gap:6px" }, el("button", { class: "btn small primary", disabled: pushCodeBusy, onclick: getCode }, pushCodeBusy ? "Making it…" : "Copy server code"), el("button", { class: "btn small quiet", onclick: dl }, "Download it instead"))),
+      el("li", {}, el("b", {}, "Get a key from Firebase"), el("span", {}, "Firebase › Project settings › Service accounts › Generate new private key. A small file downloads. It opens your database, so keep it private and never put it on GitHub."),
+        el("a", { class: "btn small", href: "https://console.firebase.google.com/project/the-office-ab723/settings/serviceaccounts/adminsdk", target: "_blank", rel: "noopener noreferrer" }, "Open Firebase")),
+      el("li", {}, el("b", {}, "Give the key to the Worker"), el("span", {}, "Cloudflare › your Worker › Settings › Variables and Secrets › Add. Type: Secret. Name:"), copyBox("FIREBASE_SA", "Name copied"), el("span", {}, "Value: open the downloaded file, copy all of it and paste. Then Deploy, and delete the file from your computer.")),
+      el("li", {}, el("b", {}, "Add the timer"), el("span", {}, "Same Worker › Settings › Trigger events › Add › Cron trigger. Choose every 15 minutes, or paste:"), copyBox("*/15 * * * *", "Timer copied")),
+      el("li", {}, el("b", {}, "Check it here"), el("span", {}, "Within 15 minutes this says Running."), el("button", { class: "btn small quiet", onclick: () => { timedCheckedAt = 0; timedState = null; timedCheck(); render() } }, "Check again"))));
 }
 
 /* ----- put Pitch Room on the Home Screen, the Dock or the desktop, like an app ----- */

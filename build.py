@@ -45,6 +45,12 @@ keep.add(Path(name).name)
 for f in files:
     if f.name not in keep: f.unlink()
 page = page.replace("__BUILD_ID__", build_id)
+# The brand look (src/redesign.css) sits on top of the page's own styles. CLASSIC=1 builds the older look without it.
+import os
+if not os.environ.get("CLASSIC"):
+    css = (root / "src/redesign.css").read_text()
+    assert page.count("</head>") == 1
+    page = page.replace("</head>", "<style id=\"redesign\">\n" + css + "\n</style>\n</head>")
 tag = '<script type="module">\n/*APP*/\n</script>'
 assert page.count(tag) == 1, "src/page.html must contain the app script placeholder once"
 page = page.replace(tag, f'<script type="module" src="{name}"></script>')

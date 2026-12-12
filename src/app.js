@@ -1,3 +1,6 @@
+// A missing part (null or false) is never meant to show as the word "null": append and prepend skip them,
+// the same way el() does for its children.
+for (const k of ["append", "prepend"]) { const f = Element.prototype[k]; Element.prototype[k] = function (...a) { return f.apply(this, a.filter(x => x != null && x !== false)) } }
 // Firebase is loaded in the background so the page can draw right away from the last saved copy.
 const FB = "https://www.gstatic.com/firebasejs/10.12.2/";
 let auth, db, GoogleAuthProvider, signInWithPopup, signOut, collection, doc, onSnapshot, setDoc, updateDoc, deleteDoc, deleteField, query, orderBy, limitToLast, getDoc, getDocs, Bytes, where, writeBatch;
@@ -242,6 +245,7 @@ async function onAuth(u) {
   unsubs.push(onSnapshot(doc(db, "meta", "push"), s => { pushConfig(s.exists() ? s.data() : null); renderSoon(QUIET) }, () => {}));
   teamLoaded = false; teamDoc = null;
   unsubs.push(...partnerTeamSubs(), ...clientTeamSubs());
+  unsubs.push(onSnapshot(doc(db, "meta", "flags"), d => { flagsDoc = d.exists() ? d.data() : {}; renderSoon(QUIET) }, () => {}));
   unsubs.push(onSnapshot(doc(db, "meta", "upgrades"), s => { upgradesDoc = s.exists() ? s.data() : null; renderSoon(QUIET) }, () => {}));
   // everyone on the team reads the team list (the rules allow it), so creators show up for all; only the admin changes it
   unsubs.push(onSnapshot(doc(db, "meta", "team"), s => { teamDoc = s.exists() ? s.data() : null; teamLoaded = true; ensureTeamDoc(); crewSoon(); renderSoon() }, () => { teamLoaded = true; renderSoon() }));
@@ -274,9 +278,11 @@ function saveCache() {
   // written when the phone is idle, so it never holds up a tap or scrolling
   const idle = window.requestIdleCallback ? f => requestIdleCallback(f, { timeout: 4000 }) : f => setTimeout(f, 0);
   cacheT = setTimeout(() => idle(() => {
-    const data = { me, isAdmin, myProfile, ideas, people, focusId, activeMap, personal, chat: chat.slice(-40) };
+    // the newest messages of the last few chats opened, so a chat opens at once instead of waiting for the database
+    const recent = (box, n) => Object.fromEntries(Object.entries(box).filter(([, l]) => l && l.length).sort((a, b) => (b[1][b[1].length - 1].at || 0) - (a[1][a[1].length - 1].at || 0)).slice(0, n).map(([k, l]) => [k, l.slice(-40)]));
+    const data = { me, isAdmin, myProfile, ideas, people, focusId, activeMap, personal, chat: chat.slice(-40), pc: recent(pcMsgs, 6), dm: recent(dmMsgs, 6), dmThreads };
     try { localStorage.setItem(CACHE, JSON.stringify(data)) }
-    catch { try { data.chat = []; localStorage.setItem(CACHE, JSON.stringify(data)) } catch { } }
+    catch { try { data.chat = []; data.pc = {}; data.dm = {}; localStorage.setItem(CACHE, JSON.stringify(data)) } catch { } }
   }), 1500);
 }
 function clearCache() { try { localStorage.removeItem(CACHE) } catch { } }
@@ -285,6 +291,7 @@ function loadCache() {
   if (!c || !c.me) return false;
   ({ me, isAdmin, myProfile } = c);
   ideas = c.ideas || []; people = c.people || {}; focusId = c.focusId || null; activeMap = c.activeMap || {}; personal = c.personal || []; chat = c.chat || [];
+  pcMsgs = c.pc || {}; dmMsgs = c.dm || {}; dmThreads = c.dmThreads || [];
   $("#boot").hidden = true; $("#gate").hidden = true; $("#app").hidden = false;
   return true;
 }
@@ -293,7 +300,33 @@ async function write(fn, ok) {
   try { await fbReady; await fn(); if (ok) toast(ok); return true }
   catch (e) { const m = e && e.code === "permission-denied" ? "That wasn't allowed by the site's security rules." : "That didn't save. Check your connection and try again."; status(m, true); toast(m + (e && e.code ? " (" + e.code + ")" : ""), 6000); return false }
 }
-const upd = (id, data) => updateDoc(doc(db, "ideas", id), data);
+// When a write changes one task, it names that task in "edit": the database rules then check exactly what changed
+// in it (only planners change sizes, checkers and checks; only the people on a task tick it done).
+const editTag = data => {
+  const hit = new Set();
+  for (const k of Object.keys(data || {})) { const m = /^(tasks|steps)\.([^.]+)/.exec(k); if (m) hit.add(m[1] + "\u0000" + m[2]) }
+  if (hit.size !== 1) return data;
+  const [f, id] = [...hit][0].split("\u0000");
+  return { ...data, edit: { f, id, by: me, at: Date.now() } };
+};
+// Someone who doesn't plan the project writes one task at a time (the rules check each change), so a change to
+// several tasks, like turning meeting notes into tasks, goes as a few quick writes in a row.
+// Until the new rules are published, the old rules refuse "edit" from someone outside a project's team (a note on
+// someone else's project), so a refused write is tried once more without it. That keeps both rule versions working.
+const updOne = async (ref, data) => {
+  const tagged = editTag(data);
+  try { return await updateDoc(ref, tagged) }
+  catch (e) { if (tagged !== data && e && e.code === "permission-denied") return updateDoc(ref, data); throw e }
+};
+const upd = async (id, data) => {
+  const ref = doc(db, "ideas", id), byTask = new Map(), rest = {};
+  for (const [k, v] of Object.entries(data || {})) { const m = /^(tasks|steps)\.([^.]+)/.exec(k); if (m) { const g = m[1] + "." + m[2]; if (!byTask.has(g)) byTask.set(g, {}); byTask.get(g)[k] = v } else rest[k] = v }
+  const p = ideas.find(i => i.id === id);
+  if (byTask.size <= 1 || !p || canPlan(p)) return updOne(ref, data);
+  const parts = [...byTask.values()];
+  await updOne(ref, { ...rest, ...parts[0] });
+  for (const part of parts.slice(1)) await updOne(ref, part);
+};
 
 /* ---------- derived data ---------- */
 
@@ -302,7 +335,16 @@ const googleName = id => (people[id] || {}).name || "";
 const realName = id => { const p = people[id] || {}; return nicks[id] || p.nick || p.name || "" };
 const name = id => id === me ? "You" : (realName(id) || "A friend");
 const firstName = id => id === me ? "you" : ((realName(id) || "a friend").split(" ")[0]);
-const photoOf = id => { const p = people[id] || {}; return p.pic || p.photo || AV };
+// No photo yet: their initials on soft teal, so people can tell each other apart at a glance
+const initialsCache = new Map();
+const initialsAv = id => {
+  const n = String((typeof realName === "function" && realName(id)) || (people[id] || {}).name || "").trim();
+  const ini = (n.split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0]).join("") || "?").toUpperCase().replace(/[<>&"']/g, "");
+  let v = initialsCache.get(ini);
+  if (!v) { v = "data:image/svg+xml," + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40"><circle cx="20" cy="20" r="20" fill="#DDECEC"/><text x="20" y="25.5" text-anchor="middle" font-family="Instrument Sans,Helvetica,Arial,sans-serif" font-size="15" font-weight="700" fill="#0D5E63">${ini}</text></svg>`); initialsCache.set(ini, v) }
+  return v;
+};
+const photoOf = id => { const p = people[id] || {}; return p.pic || p.photo || (id ? initialsAv(id) : AV) };
 const av = id => el("img", { class: "av", src: photoOf(id), alt: name(id), title: name(id), referrerpolicy: "no-referrer" });
 const tally = i => { let k = 0, d = 0; for (const v of Object.values(i.votes || {})) { if (v === "keep") k++; else if (v === "drop") d++ } return { k, d } };
 const voters = (i, kind) => Object.entries(i.votes || {}).filter(([, v]) => v === kind).map(([u]) => u);
@@ -1303,7 +1345,8 @@ function renderMeetings(box, p) {
       el("div", { class: "mt-acts" },
         started && team ? el("button", { class: "btn primary", onclick: () => openMeetNotes(p, m) }, "Write notes") : null,
         el("a", { class: "btn" + (started && team ? "" : " primary"), href: gcalLink(p, m), target: "_blank", rel: "noopener noreferrer" }, nIc("cal"), "Add to my calendar"),
-        team ? el("button", { class: "btn", onclick: () => openMeetForm(p, m) }, "Change") : null)));
+        team ? el("button", { class: "btn", onclick: () => openMeetForm(p, m) }, "Change") : null,
+        feat("shareLinks") ? el("button", { class: "btn quiet", "aria-label": "Copy a link to this meeting", onclick: () => shareLink("part-notes-" + p.id, m.title || "Meeting") }, nIc("copy"), "Link") : null)));
   });
 
   /* past meetings and their notes */
@@ -2017,6 +2060,14 @@ const checkList = t => Object.entries(t.check || {}).filter(([, c]) => c && c.te
 const TASK_PRIOS = ["urgent", "high", "medium", "low"];
 const taskPrioRank = t => TASK_PRIOS.indexOf(t.priority || "medium");
 const taskLink = (p, t) => "task-" + p.id + "-" + t.id;   // opens the project with this task open
+// A link straight to a task, meeting or project: paste it in a chat or WhatsApp and it opens right there.
+// The site can do this because every screen has its own address (a downloaded app can't be linked into).
+const linkTo = hash => location.origin + location.pathname + "#" + hash;
+function shareLink(hash, title) {
+  const url = linkTo(hash);
+  if (navigator.share && matchMedia("(pointer: coarse)").matches) return navigator.share({ title: title || "Pitch Room", url }).catch(() => {});
+  copyText(url, "Link copied. Paste it in a chat and it opens right here");
+}
 const plusDays = n => { const d = new Date(); d.setDate(d.getDate() + n); return ymd(d) };
 const cap = s => s ? s[0].toUpperCase() + s.slice(1) : s;
 function dueText(due, done) {
@@ -2212,12 +2263,25 @@ function checkField(p, t, key, field, set) {
 }
 
 // Links in notes become tappable. PDFs and Google Drive, Docs, Sheets and Slides open in the viewer.
+// A link to a screen of Pitch Room itself shows as the thing it points at, and opens here instead of a new tab.
+function ownLink(url) {
+  const bases = [location.origin + location.pathname, typeof SITE_LINK === "string" ? SITE_LINK : ""].filter(Boolean);
+  const b = bases.find(x => url.startsWith(x + "#")); if (!b) return null;
+  const hash = url.slice(b.length + 1), r = route(hash);
+  const p = r && r.id ? ideas.find(i => i.id === r.id) : null;
+  if (r && r.task && p) { const t = tasksOf(p).find(x => x.id === r.task); if (t) return { hash, label: "Task: " + t.text } }
+  if (r && r.part === "notes" && p) return { hash, label: "Meetings: " + p.title };
+  if (p) return { hash, label: "Project: " + p.title };
+  return { hash, label: "Pitch Room" };
+}
 function linkify(text) {
   const out = []; let last = 0;
   String(text).replace(/https?:\/\/[^\s<>"']+[^\s<>"'.,;:!?)\]]/g, (m, i) => {
     out.push(text.slice(last, i));
     const label = m.replace(/^https?:\/\/(www\.)?/, ""), short = label.length > 42 ? label.slice(0, 40) + "…" : label;
-    out.push(el("a", { href: m, target: "_blank", rel: "noopener noreferrer", class: "notelink", onclick: previewClick(m, hostOf(m)) }, short));
+    const inside = feat("shareLinks") ? ownLink(m) : null;
+    if (inside) out.push(el("a", { href: "#" + inside.hash, class: "notelink ownlink", onclick: e => { e.preventDefault(); location.hash = inside.hash } }, inside.label));
+    else out.push(el("a", { href: m, target: "_blank", rel: "noopener noreferrer", class: "notelink", onclick: previewClick(m, hostOf(m)) }, short));
     last = i + m.length; return m;
   });
   out.push(text.slice(last)); return out;
@@ -2341,7 +2405,9 @@ function mountSheet(p, t, key) {
   const ph = getPhases(p).find(x => x.id === t.phase);
   const sheet = el("div", { class: "tsheet" + (same ? "" : " enter"), role: "dialog", "aria-modal": "true", "aria-label": t.text },
     el("div", { class: "ts-grip", "aria-hidden": "true" }),
-    el("div", { class: "ts-head" }, el("span", { class: "ts-k" }, [p.title, ph && ph.name].filter(Boolean).join(" · ")), el("button", { class: "pp-ic", "aria-label": "Close", onclick: closeTaskSheetBack }, nIc("x"))),
+    el("div", { class: "ts-head" }, el("span", { class: "ts-k" }, [p.title, ph && ph.name].filter(Boolean).join(" · ")),
+      feat("shareLinks") ? el("button", { class: "pp-ic", "aria-label": "Copy a link to this task", title: "Copy link", onclick: () => shareLink(taskLink(p, t), t.text) }, nIc("copy")) : null,
+      el("button", { class: "pp-ic", "aria-label": "Close", onclick: closeTaskSheetBack }, nIc("x"))),
     el("h2", { class: "ts-title" }, t.text),
     taskDetail(p, t, key));
   root.replaceChildren(el("div", { class: "ts-scrim", onclick: closeTaskSheetBack }), sheet);
@@ -3653,6 +3719,7 @@ function renderLog(k, fresh) {
     ncPatch(log, out); return;
   }
   if (start) put(ncKeep("more", String(start), () => el("button", { type: "button", class: "nc-more", onclick: () => { const l = $("#chatlog"); ncKeepFromBottom = l.scrollHeight - l.scrollTop; ncShow[k] = (ncShow[k] || 80) + 120; render() } }, `Show earlier messages (${start})`)));
+  if (!list.length && ((k.startsWith("p:") && !pcMsgs[k.slice(2)]) || (k.startsWith("dm:") && !dmMsgs[dmId(k.slice(3))]))) { ncPatch(log, out); return }   // still loading
   if (!list.length) { put(el("div", { class: "nc-empty" }, k === "ideas" ? "No ideas yet. Tap Pitch to post the first one: the team votes on it right here." : u ? `No messages with ${firstOf(u)} yet. Say hi, only you two will see it.` : p ? `No messages yet. ${peopleLine(teamOf(p))} ${teamOf(p).length === 1 && teamOf(p)[0] !== me ? "is" : "are"} in this chat. Anyone who joins the team joins it too.` : "No messages yet. Say hi to the team.")); ncPatch(log, out); return }
   const others = chatMembers(k).filter(x => x !== me);
   const lastMine = [...all].reverse().find(m => m.by === me && !m.system && !m.sys && !m.idea);
@@ -4761,7 +4828,7 @@ function buildAlerts() {
   for (const n of unseenNews()) add("news:" + n.id, n.at || new Date(n.date + "T09:00").getTime(), n.by || null, (n.by ? `${firstName(n.by)} posted: ` : "New in Pitch Room: ") + n.title, "me");
   { const v = rulesNow().version || 1; if (dealProjects().length && ((people[me] || {}).moneyAgreed || {}).version !== v) add("rules:" + v, (moneyRules || {}).updatedAt || dayStart(), null, rulesChanges(rulesNow()).length ? "The money rules changed: " + rulesChanges(rulesNow()).join(", ") + ". Please read and agree" : "Please read and agree to the team's money rules", "money-rules") }
   for (const [pid, a] of Object.entries(activeMap)) { const p = ideas.find(i => i.id === pid); if (p && a && a.by !== me && p.status === "approved") add("start:" + pid + ":" + a.at, a.at, a.by, `We started building ${p.title}`, "build-" + pid) }
-  if (isAdmin && (people[me] || {}).rulesPublished !== RULES_VERSION) add("rulesdb:" + RULES_VERSION, dayStart(), null, "New database rules are ready. Copy and publish them in Settings \u203a Database rules", "settings-rules");
+  if (isAdmin && !TEST_COPY && (people[me] || {}).rulesPublished !== RULES_VERSION) add("rulesdb:" + RULES_VERSION, dayStart(), null, "New database rules are ready. Copy and publish them in Settings \u203a Database rules", "settings-rules");
   if (isAdmin && live && Date.now() - ((people[me] || {}).lastBackup || 0) > 30 * 864e5) add("backup:" + thisMonth(), dayStart(), null, "Time for this month's backup: Settings \u203a Backup", "settings-backup");
   for (const t of dmThreads) if (dmUnread(t)) add("dm:" + t.id + ":" + t.lastAt, t.lastAt, people[t.lastBy] ? t.lastBy : null, `${chatName(t.lastBy)}${isPartnerUid(t.lastBy) ? " (partner)" : ""} sent you a private message: ${(t.lastText || "").slice(0, 60)}`, "dm-" + t.lastBy);
   for (const m of chat) { if (m.by === me || !m.replyTo) continue; const o = chat.find(x => x.id === m.replyTo); if (o && o.by === me) add("reply:" + m.id, m.at, m.by, `${name(m.by)} replied to you: ${msgSummary(m)}`, m.ch === "ideas" ? "chat-ideas" : "chat-team") }
@@ -4849,9 +4916,158 @@ function meSetupLine() {
     el("button", { class: "btn small", onclick: next[2] }, "Go"),
     el("button", { class: "me2-x", "aria-label": "Hide setup", title: "Hide", onclick: () => write(() => setDoc(doc(db, "users", me), { welcomeHidden: true }, { merge: true })) }, meIc(ME_IC.x)));
 }
+/* ----- new features: switch each one on for everyone, for a few people first, or off, in seconds ----- */
+// A website can do this and a downloaded app can't: the change reaches people the moment it's switched.
+var flagsDoc = {};
+const FEATURES = [
+  ["smartToday", "Smarter Needs you today", "Late work first, checks people wait on, sizes, ideas that won and late payments, each with its reason."],
+  ["pointsBoard", "Points board", "Each person's points on a project's Money tab, live as tasks are checked."],
+  ["shareLinks", "Links to tasks and meetings", "A Copy link button on tasks and meetings, and Pitch Room links in chat open in place."]];
+function feat(id) {
+  const f = ((flagsDoc || {}).items || {})[id], mode = (f && f.mode) || "all";
+  return mode === "all" || (mode === "some" && !!((f.people || {})[me]));
+}
+function featuresPage() {
+  const items = (flagsDoc || {}).items || {}, team = teamIds();
+  const save = (id, data, ok) => write(() => setDoc(doc(db, "meta", "flags"), { items: { [id]: data } }, { merge: true }), ok);
+  return el("div", { style: "display:grid;gap:12px" },
+    el("p", { class: "lede", style: "margin:0" }, "Try something new on one or two people first. Each switch reaches everyone the moment you change it, with no update to install."),
+    FEATURES.map(([id, label, about]) => {
+      const f = items[id] || {}, mode = f.mode || "all", ppl = f.people || {};
+      const who = Object.keys(ppl).filter(u => ppl[u]).map(u => u === me ? "you" : firstName(u));
+      const now = mode === "off" ? "Off for everyone right now." : mode === "some" ? (who.length ? `On for ${who.join(", ")} only. Everyone else has the old way.` : "Pick who tries it first. Until then nobody has it.") : "On for everyone right now.";
+      return el("section", { class: "idea", style: "gap:10px" }, el("h3", { style: "margin:0" }, label), el("p", { class: "label", style: "margin:0;text-transform:none;letter-spacing:0" }, about),
+        el("p", { style: "margin:0;font-size:14px;font-weight:600" }, now),
+        el("div", { class: "seg seg-sm", role: "group", "aria-label": label }, [["all", "Everyone"], ["some", "Only some"], ["off", "Off"]].map(([k, l]) =>
+          el("button", { "aria-pressed": String(mode === k), onclick: () => save(id, { ...f, mode: k, people: ppl, by: me, at: Date.now() }, k === "off" ? label + " is off for everyone" : k === "all" ? label + " is on for everyone" : "Pick who gets it") }, l))),
+        mode === "some" ? el("div", { class: "row", style: "gap:6px;flex-wrap:wrap" }, team.map(u => el("button", { class: "chip", "aria-pressed": String(!!ppl[u]), style: ppl[u] ? "background:var(--fill);color:#fff;border-color:var(--fill)" : "",
+          onclick: () => save(id, { ...f, mode: "some", people: { ...ppl, [u]: ppl[u] ? DEL() : true }, by: me, at: Date.now() }) }, u === me ? "You" : firstName(u)))) : null);
+    }));
+}
+/* ----- points so far: everyone's share of the project's points, live as tasks are checked ----- */
+// Counted: done (and checked, when it has a check). Waiting: finished, waiting for its check. Planned: open tasks with a size.
+// Monthly deals share each month by that month's points, so the board shows this month; others show everything so far.
+function pointsBoard(p, m) {
+  const monthly = m.type === "monthly", nowM = todayStr().slice(0, 7), rows = {};
+  const row = u => rows[u] || (rows[u] = { counted: 0, waiting: 0, planned: 0 });
+  let unsized = 0;
+  for (const t of tasksOf(p)) {
+    const who = assignees(t); if (!who.length) continue;
+    if (!t.size) { if (!t.done) unsized++; continue }
+    const share = sizePts(t.size) / who.length;
+    const counted = t.done && (!t.checker || t.checked);
+    for (const u of who) {
+      if (counted) { if (!monthly || (t.doneAt && new Date(t.doneAt).toISOString().slice(0, 7) === nowM)) row(u).counted += share }
+      else if (inCheck(t)) row(u).waiting += share;
+      else if (!t.done) row(u).planned += share;
+    }
+  }
+  const list = Object.entries(rows).sort((a, b) => b[1].counted - a[1].counted || b[1].waiting - a[1].waiting);
+  const total = list.reduce((a, [, r]) => a + r.counted, 0), fmtP = n => (Math.round(n * 10) / 10).toString();
+  const sec = el("section", { class: "idea ptsboard" },
+    el("div", { class: "row" }, el("h3", { style: "margin:0" }, monthly ? `Points in ${monthLabel(nowM)}` : "Points so far"), el("span", { class: "spacer" }), el("span", { class: "label" }, `${fmtP(total)} ${total === 1 ? "point" : "points"} counted`)),
+    el("p", { class: "label", style: "margin:0;text-transform:none;letter-spacing:0" }, monthly ? "This month's fee is shared by these points, after costs, the finder's fee and the team fund." : "Money that comes in is shared by these points, after costs, the finder's fee and the team fund."));
+  if (!list.length) sec.append(el("p", { style: "margin:0" }, "No sized tasks with people on them yet."));
+  for (const [u, r] of list) {
+    const pct = total ? Math.round(r.counted / total * 100) : 0;
+    sec.append(el("div", { class: "ptsrow" }, av(u), el("div", { class: "ptsmain" },
+      el("div", { class: "row", style: "gap:8px" }, el("b", {}, u === me ? "You" : firstName(u)), el("span", { class: "spacer" }), el("b", {}, `${fmtP(r.counted)} ${r.counted === 1 ? "pt" : "pts"}`), el("span", { class: "label" }, total ? pct + "%" : "")),
+      el("span", { class: "mx-bar", "aria-hidden": "true" }, el("i", { style: `width:${pct}%` })),
+      (r.waiting || r.planned) ? el("span", { class: "label", style: "text-transform:none;letter-spacing:0" }, [r.waiting ? `${fmtP(r.waiting)} waiting for a check` : "", r.planned ? `${fmtP(r.planned)} still to do` : ""].filter(Boolean).join(" · ")) : null)));
+  }
+  if (unsized) sec.append(el("p", { class: "label", style: "margin:0;text-transform:none;letter-spacing:0" }, `${unsized} open task${unsized === 1 ? " has" : "s have"} no size yet, so ${unsized === 1 ? "it doesn't" : "they don't"} count.`));
+  return sec;
+}
+/* ----- what needs me: one ranked list for "Needs you today" ----- */
+// Each item: { kind, score, why, ... }. A score of 50 or more means today. The reason is shown on the card.
+const daysSince = d => Math.max(0, Math.round((new Date(todayStr() + "T00:00") - new Date(d + "T00:00")) / 864e5));
+let needsMemo = { k: null, v: [] };
+function needsToday(all, today) {
+  const k = [ideas, people, personal, me, today, moneyRules, all.length, flagsDoc];
+  if (needsMemo.k && needsMemo.k.length === k.length && needsMemo.k.every((x, i) => x === k[i])) return needsMemo.v;
+  const out = [];
+  for (const x of all) {
+    const t = x.t; if (t.done) continue;
+    if (x.check) { const since = (t.review && t.review.at) || 0, d = since ? Math.floor((Date.now() - since) / 864e5) : 0;
+      out.push({ kind: "check", x, score: 88 + Math.min(10, d * 2), why: since ? `waiting for your check ${ago(since)}` : "waiting for your check" }); continue }
+    if (!x.personal && isBlocked(x.p, x.t)) {
+      // waiting for someone else's task: shown last, so an empty day still says what's coming
+      const d = waitInfo(x.p, t).open[0], by = d ? assignees(d).filter(u => u !== me).map(firstName) : [];
+      out.push({ kind: "wait", x, score: 5, why: d ? `waiting for “${d.text}”${by.length ? " (" + by.join(" and ") + ")" : ""}` : "waiting for another task" }); continue;
+    }
+    if (!x.personal && inCheck(t)) continue;
+    let score = 0, why = "";
+    const late = t.due && t.due < today, others = x.personal ? [] : [...new Set(waitingOn(x.p, t).filter(w => !w.done).flatMap(assignees))].filter(u => u !== me);
+    if (late) { const d = daysSince(t.due); score = 100 + Math.min(20, d); why = `was due ${fmtDate(t.due)}` + (d > 1 ? `, ${d} days ago` : "") }
+    else if (t.due === today) { score = 80; why = "due today" }
+    else if (t.status === "doing") { score = 60; why = "in progress" }
+    else if (t.due && t.due === plusDays(1)) { score = 52; why = "due tomorrow" }
+    if (others.length) { score += 25; why = (why ? why + " · " : "") + `${others.map(firstName).join(" and ")} ${others.length > 1 ? "are" : "is"} waiting on it` }
+    if (t.priority === "urgent") score += 25; else if (t.priority === "high") score += 15;
+    if (!why) why = t.due ? "due " + fmtDate(t.due) : "";
+    out.push({ kind: "task", x, score: score - prioRank(x.p) * 2, why });
+  }
+  for (const p of ideas) {
+    if (p.status === "approved" && !isPaused(p)) {
+      // sizes waiting for my "agree": silence agrees after a day
+      for (const t of tasksOf(p)) if (needsMySize(p, t)) {
+        const left = Math.max(0, (t.sizeAt || 0) + 864e5 - Date.now()), h = Math.ceil(left / 36e5);
+        out.push({ kind: "size", p, t, score: left < 6 * 36e5 ? 70 : 55, why: `${t.size} · ${ptsText(sizePts(t.size))}. It counts as agreed in ${h} hour${h === 1 ? "" : "s"}` });
+      }
+      if (canPlan(p)) {
+        // late client payments
+        if (p.money) { const r = moneyOf(p); if (r.late.length) out.push({ kind: "pay", p, score: 85, why: `${r.late.length === 1 ? "1 payment is" : r.late.length + " payments are"} late` + (p.money.client ? ` from ${p.money.client}` : "") }) }
+        // open tasks without a size earn no points
+        if (!p.money || p.money.split === "points" || !p.money.split) {
+          const un = tasksOf(p).filter(t => !t.done && !t.size && !taskHeld(p, t)).length;
+          if (un) out.push({ kind: "unsized", p, score: un >= 5 ? 45 : 30, why: `${un} open task${un === 1 ? " has" : "s have"} no size, so ${un === 1 ? "it earns" : "they earn"} no points yet` });
+        }
+      }
+    }
+    if (p.status === "voting" && p.author === me && ideaState(p).won) out.push({ kind: "idea", p, score: 75, why: "Keep won the vote. Only you can turn it into a project" });
+  }
+  const toVote = ideas.filter(i => needsMyVote(i));
+  if (toVote.length) out.push({ kind: "vote", n: toVote.length, score: 35, why: toVote.length === 1 ? `“${toVote[0].title}” is waiting for your vote` : `${toVote.length} ideas are waiting for your vote` });
+  out.sort((a, b) => b.score - a.score || ((a.x && a.x.t.due) || "9999").localeCompare((b.x && b.x.t.due) || "9999"));
+  // switched off: only your own tasks and checks, the way it was before
+  const res = feat("smartToday") ? out : out.filter(y => y.kind === "task" || y.kind === "check");
+  needsMemo = { k, v: res };
+  return res;
+}
+function needCard(y, today) {
+  if (y.kind === "task") {
+    const x = y.x, t = x.t, sz = !x.personal && t.size ? sizeOf(t.size) : null, hi = t.priority === "high" || t.priority === "urgent";
+    const finish = () => {
+      if (!x.personal) return toggleDone(x.p, t, true, null);
+      const ref = doc(db, "private", me, "tasks", t.id);
+      write(() => setDoc(ref, { done: true, doneAt: Date.now() }, { merge: true })).then(ok => { if (ok) toastAction("Done", "Undo", () => write(() => setDoc(ref, { done: false, doneAt: null }, { merge: true })), 7000) });
+    };
+    const meta = [x.personal ? "Just for you" : x.p.title, sz ? `${sz.id} · ${ptsText(sz.pts)}` : "", y.why].filter(Boolean).join(" · ");
+    return el("div", { class: "mx-card mx-task" + (t.due && t.due < today ? " mx-late" : "") },
+      el("button", { class: "mx-tick", "aria-label": `Mark “${t.text}” as done`, title: "Mark as done", onclick: e => { e.currentTarget.classList.add("on"); e.currentTarget.disabled = true; setTimeout(finish, 180) } }, meIc(ME_IC.tick)),
+      x.personal ? el("span", { class: "mx-tt" }, el("b", {}, t.text), el("span", {}, meta))
+        : el("button", { class: "mx-tt", onclick: () => { location.hash = taskLink(x.p, t) } }, el("b", {}, t.text), el("span", {}, meta)),
+      hi ? el("span", { class: "mx-hi" }, "High") : null);
+  }
+  const card = (letter, title, sub, btn, go) => el("div", { class: "mx-card mx-task" },
+    el("span", { class: "mx-av", "aria-hidden": "true" }, letter),
+    el("button", { class: "mx-tt", onclick: () => { location.hash = go } }, el("b", {}, title), el("span", {}, sub)),
+    el("button", { class: "btn small primary", onclick: () => { location.hash = go } }, btn));
+  if (y.kind === "wait") { const x = y.x, t = x.t;
+    return el("div", { class: "mx-card mx-task mx-wait" }, el("span", { class: "mx-av", "aria-hidden": "true" }, nIc("clock")),
+      el("button", { class: "mx-tt", onclick: () => { location.hash = taskLink(x.p, t) } }, el("b", {}, t.text), el("span", {}, `${x.p.title} · ${y.why}`))) }
+  if (y.kind === "check") { const x = y.x, t = x.t, by = (t.review && t.review.by) || t.doneBy || t.owner;
+    return card((realName(by) || "?").slice(0, 1).toUpperCase(), `Check ${by ? firstName(by) + "’s" : "a"} task: ${t.text}`, `${x.p.title} · ${y.why}`, "Check", taskLink(x.p, t)) }
+  if (y.kind === "size") return card(y.t.size, `Agree on the size: ${y.t.text}`, `${y.p.title} · ${y.why}`, "Size", taskLink(y.p, y.t));
+  if (y.kind === "pay") return card("$", `Late payment: ${y.p.title}`, y.why, "Open", "part-money-" + y.p.id);
+  if (y.kind === "unsized") return card("S", `Size the tasks in ${y.p.title}`, y.why, "Size them", "project-" + y.p.id);
+  if (y.kind === "idea") return card("✓", `Confirm “${y.p.title}”`, y.why, "Confirm", "chat-ideas");
+  if (y.kind === "vote") return card("?", y.n === 1 ? "Vote on an idea" : `Vote on ${y.n} ideas`, y.why, "Vote", "chat-ideas");
+  return el("div");
+}
 /* ----- Me: the approved sample. Hello, the 3 things that need you today, your projects, your notepad. ----- */
 // Everything else (the rest of today, coming up, waiting) sits behind "All my tasks", one tap away.
-let meAll = false;
+let meAll = false, meNeedsAll = false;
 function renderMe() {
   const box = $("#me"); box.replaceChildren();
   const prof = people[me] || {}, fullName = realName(me) || (myProfile && myProfile.name) || "";
@@ -4870,48 +5086,30 @@ function renderMe() {
   const colA = el("div", { class: "mx-col" }), colB = el("div", { class: "mx-col" });
 
   // hello
-  const need = todayOpen.length + checks.length;
+  const need = needsToday(all, today).filter(y => y.score >= 50).length;
   const sub = need ? `${need} ${need === 1 ? "thing needs" : "things need"} you today` : doneToday ? "All done for today. Nice work." : "Nothing needs you today.";
   colA.append(el("header", { class: "mx-hello" }, el("h1", {}, greeting()), el("p", {}, sub)));
   if (privErr) colA.append(el("div", { class: "notice" }, privErr === "rules"
     ? "Your personal tasks and notes can't load yet. The admin needs to publish the latest database rules in Firebase. This page will try again by itself."
     : "Your personal tasks and notes can't load right now. Check your connection. Trying again…"));
 
-  // needs you today: 3 cards. Your most important tasks first; a check waiting for you gets one of the 3 places.
-  const pool = todayOpen.length ? todayOpen : openW.slice().sort(order);
-  const nTasks = checks.length ? Math.min(2, pool.length) : 3;
-  const top = [...pool.slice(0, nTasks).map(x => ({ x })), ...checks.slice(0, 3 - Math.min(nTasks, pool.length)).map(x => ({ x, check: true }))].slice(0, 3);
+  // needs you today: the 3 things that matter most right now, each with the reason it's here.
+  // Late work first, then checks people are waiting on, sizes that agree by themselves soon, work that unblocks
+  // a teammate, ideas that won your vote, then (for planners) late payments and tasks with no size.
+  const items = needsToday(all, today);
+  const urgent = items.filter(y => y.score >= 50);
+  const pool = urgent.length ? urgent : items;
+  const top = pool.slice(0, meNeedsAll ? 12 : 3);
   const kicker = (t, extra) => el("div", { class: "mx-k" }, el("span", {}, t), extra || null);
-  colA.append(kicker(todayOpen.length || checks.length ? "Needs you today" : "Up next"));
+  colA.append(kicker(urgent.length ? "Needs you today" : "Up next"));
   if (!top.length) colA.append(el("div", { class: "mx-card mx-empty" }, el("b", {}, "All clear"), el("span", {}, "Nothing is waiting on you. Tap + to add something.")));
-  for (const { x, check } of top) {
-    const t = x.t, sz = !x.personal && t.size ? sizeOf(t.size) : null, hi = t.priority === "high" || t.priority === "urgent";
-    const due = t.due ? (t.due < today ? "was due " + fmtDate(t.due) : t.due === today ? "due today" : "due " + fmtDate(t.due)) : t.status === "doing" ? "in progress" : "";
-    if (check) {
-      const by = (t.review && t.review.by) || t.doneBy || t.owner;
-      colA.append(el("div", { class: "mx-card mx-task" },
-        el("span", { class: "mx-av", "aria-hidden": "true" }, (realName(by) || "?").slice(0, 1).toUpperCase()),
-        el("button", { class: "mx-tt", onclick: () => { location.hash = taskLink(x.p, t) } }, el("b", {}, `Check ${by ? firstName(by) + "’s" : "a"} task: ${t.text}`), el("span", {}, `${x.p.title} · waiting for you`)),
-        el("button", { class: "btn small primary", onclick: () => { location.hash = taskLink(x.p, t) } }, "Check")));
-      continue;
-    }
-    const finish = () => {
-      if (!x.personal) return toggleDone(x.p, t, true, null);
-      const ref = doc(db, "private", me, "tasks", t.id);
-      write(() => setDoc(ref, { done: true, doneAt: Date.now() }, { merge: true })).then(ok => { if (ok) toastAction("Done", "Undo", () => write(() => setDoc(ref, { done: false, doneAt: null }, { merge: true })), 7000) });
-    };
-    const meta = [x.personal ? "Just for you" : x.p.title, sz ? `${sz.id} · ${ptsText(sz.pts)}` : "", due].filter(Boolean).join(" · ");
-    colA.append(el("div", { class: "mx-card mx-task" },
-      el("button", { class: "mx-tick", "aria-label": `Mark “${t.text}” as done`, title: "Mark as done", onclick: e => { e.currentTarget.classList.add("on"); e.currentTarget.disabled = true; setTimeout(finish, 180) } }, meIc(ME_IC.tick)),
-      x.personal ? el("span", { class: "mx-tt" }, el("b", {}, t.text), el("span", {}, meta))
-        : el("button", { class: "mx-tt", onclick: () => { location.hash = taskLink(x.p, t) } }, el("b", {}, t.text), el("span", {}, meta)),
-      hi ? el("span", { class: "mx-hi" }, "High") : null));
-  }
-  if (top.some(y => !y.check)) colA.append(el("p", { class: "mx-hint" }, "Tap the circle when it's done. If it needs a check, your planner gets it."));
+  for (const y of top) colA.append(needCard(y, today));
+  if (pool.length > 3) colA.append(el("button", { class: "linkbtn", style: "justify-self:start;margin:2px 4px 0", onclick: () => { meNeedsAll = !meNeedsAll; render() } }, meNeedsAll ? "Show the top 3" : `${pool.length - 3} more ${pool.length - 3 === 1 ? "thing needs" : "things need"} you`));
+  if (top.some(y => y.kind === "task")) colA.append(el("p", { class: "mx-hint" }, "Tap the circle when it's done. If it needs a check, your planner gets it."));
 
   // all my tasks: one button, opens the full list
   const openCount = all.filter(x => x.check || !x.t.done).length;
-  if (openCount > top.length) colA.append(el("button", { class: "mx-more", onclick: () => openMyTasks() },
+  if (openCount > top.filter(y => y.kind === "task" || y.kind === "check").length) colA.append(el("button", { class: "mx-more", onclick: () => openMyTasks() },
     el("span", {}, `All my tasks (${openCount})`), meIc(ME_IC.chev)));
 
   // your projects
@@ -5332,7 +5530,7 @@ function upgradeRequestsCard() {
 
 /* ----- settings: a home page of grouped rows (like a phone's Settings app), each opening its own page ----- */
 let setQuery = "";
-const SET_PAGES = { feedback: "Bugs and ideas", guide: "How Pitch Room works", build: "Build Pitch Room", profile: "Profile", appearance: "Appearance", language: "Assistant language", claude: "Claude", alerts: "Alerts", news: "What's new", access: "People and access", nicknames: "Nicknames", rules: "Database rules", backup: "Backup", install: "Install the app", help: "Help and fixes" };
+const SET_PAGES = { features: "New features", feedback: "Bugs and ideas", guide: "How Pitch Room works", build: "Build Pitch Room", profile: "Profile", appearance: "Appearance", language: "Assistant language", claude: "Claude", alerts: "Alerts", news: "What's new", access: "People and access", nicknames: "Nicknames", rules: "Database rules", backup: "Backup", install: "Install the app", help: "Help and fixes" };
 function setIcon(sym, color) { return el("span", { class: "seticon", style: `background:${color}` }, sym) }
 // Settings, made simple: you on top, the few things people change (look and alerts right in the row), team, help.
 // Rarely used things sit under "More settings", closed until you open it.
@@ -5366,7 +5564,7 @@ function renderSettings() {
       row("star", "Skills", topSkills(me).map(s => SKILLS[s].name).join(", ") || "Take the quiz", () => { location.hash = "skills" })),
     group("Team",
       row("money", "Money rules", agreed ? "Agreed" : "Please read and agree", () => { location.hash = "money-rules" }, !agreed),
-      isAdmin ? row("users", "People and access", `${teamEmails().length || teamIds().length} team · ${pMembers.length} partners`, goto("access")) : null,
+      isAdmin ? row("users", "People and access", `${teamEmails().length || teamIds().length} team · ${pMembers.length} partner${pMembers.length === 1 ? "" : "s"}`, goto("access")) : null,
       rulesAttn ? row("lock", "Database rules", "Publish new rules", goto("rules"), true) : null),
     group("Help",
       row("help", "How Pitch Room works", "", goto("guide")),
@@ -5387,6 +5585,7 @@ function renderSettings() {
     row("edit", "Build Pitch Room", (() => { const n = upgradeList().filter(x => x.status !== "done").length; return n ? `${n} request${n > 1 ? "s" : ""}` : "" })(), goto("build")),
     row("copy", "Share the site link", "Copy", () => copyText(SITE_LINK, "Link copied")),
     isAdmin && !rulesAttn ? row("lock", "Database rules", "Up to date", goto("rules")) : null,
+    isAdmin ? row("bulb", "New features", (() => { const n = FEATURES.filter(([id]) => (((flagsDoc || {}).items || {})[id] || {}).mode === "some").length; return n ? `${n} on trial` : "All on" })(), goto("features")) : null,
     isAdmin ? row("file", "Backup", prof.lastBackup ? "Last: " + fmtDay(prof.lastBackup) : "Never", goto("backup")) : null,
     isAdmin ? row("bell", "Alert server", pushServerState === "ok" ? "Working" : pushBase() ? "Check" : "Not set up", goto("alerts")) : null].filter(Boolean)));
   box.append(more,
@@ -5488,6 +5687,7 @@ function settingsPage(box, sub, prof) {
           el("span", { class: "nickname-real" }, id === me ? x.name + " (you)" : x.name), inp, el("button", { class: "btn small", onclick: save }, "Save"));
       }))));
   }
+  if (sub === "rules" && isAdmin && TEST_COPY) box.append(el("div", { class: "notice", style: "margin:0 0 12px" }, "This is a test copy. These rules need this version of the site: publish them only after it goes live, or ticking tasks on the live site stops working. Until then, publish from the live site."));
   if (sub === "rules" && isAdmin) box.append(el("p", { class: "lede", style: "margin:0 0 12px" }, "What the database itself allows: who can see and change what. Publish them again whenever they change."),
     card(item(((prof.rulesPublished === RULES_VERSION) ? "✓ Up to date" : "New rules to publish") + ` (version ${RULES_VERSION})`, "Protects money and the fund so only you and each project's planners can change them, and lets partners into private chats.",
       el("button", { class: "btn small", onclick: () => copyText(PARTNER_RULES, "Rules copied. Paste them in Firebase, then Publish") }, "1. Copy rules"),
@@ -5497,6 +5697,7 @@ function settingsPage(box, sub, prof) {
   if (sub === "backup" && isAdmin) box.append(card(item("Download a backup", "Everything on the board in one file: projects, tasks, money, chat, partners and clients. Keep it in Google Drive. Do it once a month." + (prof.lastBackup ? " Last one: " + fmtDay(prof.lastBackup) + "." : ""),
     el("button", { class: "btn small primary", onclick: downloadBackup }, "Download"))));
   if (sub === "guide") box.append(guidePage());
+  if (sub === "features" && isAdmin) box.append(featuresPage());
   if (sub === "feedback") box.append(el("p", { class: "lede", style: "margin:0 0 12px" }, `Something broken, or an idea that would make work easier? Write it here. The creators (${[...new Set([...ADMINS, ...Object.keys(creatorsMap())])].map(e => { const u = uidOfEmail(e); return u ? (u === me ? "you" : firstName(u)) : e.split("@")[0] }).join(", ")}) get an alert and pick it up.`), upgradeRequestsCard());
   if (sub === "install") { const g = installGuide(); g.open = true; box.append(card(g)) }
   if (sub === "help") {
@@ -6384,6 +6585,7 @@ function renderMoney(box, p) {
         el("div", { class: "fill", style: `width:${r.expected ? Math.min(100, Math.round(r.received / r.expected * 100)) : 0}%` })));
   }
   box.append(sum);
+  if (m.split === "points" && feat("pointsBoard")) box.append(pointsBoard(p, m));
 
   /* the main thing to do: money in (right under the numbers) */
   if (can) {
@@ -7582,7 +7784,8 @@ function renderMoneyPage() {
   if (all.late.length) {
     box.append(el("div", { class: "mx-k" }, el("span", {}, "Late payments")));
     box.append(el("div", { class: "setlist2" }, all.late.map(({ p, s }) => el("button", { class: "setrow2", onclick: () => moneyGo(p) },
-      el("span", { class: "setrow2-name" }, p.title + (p.money.client ? " · " + p.money.client : "")),
+      // which payment it is (a month, or a step like "Deposit"), so three late months don't look like one line three times
+      el("span", { class: "setrow2-name" }, p.title, el("small", { style: "display:block;opacity:.7;font-size:12.5px" }, [/^\d{4}-\d{2}$/.test(s.label) ? monthLabel(s.label) : s.label, p.money.client].filter(Boolean).join(" · "))),
       el("span", { class: "setrow2-val attn" }, fmtCur(s.expected - s.received, p.money.currency)), el("span", { class: "chev2", "aria-hidden": "true" }, "›")))));
   }
   // your deals
@@ -7985,7 +8188,9 @@ $("#asst-btn").onclick = () => { asstOpen = false; alertsOpen = false; location.
 $("#brand").onclick = () => { location.hash = "me" };
 
 /* ----- backup: everything on the board in one file ----- */
-const RULES_VERSION = "2026-11-24b";
+// a test copy of the site (/beta/ or /redesign/) uses the real data but isn't the live site
+const TEST_COPY = /\/(beta|redesign)\//.test(location.pathname);
+const RULES_VERSION = "2026-12-12";
 function downloadBackup() {
   const strip = o => { const x = { ...o }; delete x.pushSubs; return x };
   const data = { app: "Pitch Room", at: new Date().toISOString(), by: myProfile && myProfile.email,

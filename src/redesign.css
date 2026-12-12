@@ -1,0 +1,57 @@
+/* ===== The brand look, on top of the page's own styles (left out with CLASSIC=1) =====
+   The same screens and features, held strictly to the Ardent Creative Studios brand:
+   Mist background, white cards with 18 px corners, no shadows, deep teal for actions, Graphite for dark areas,
+   Ink for text, and no red, orange, yellow, navy or purple anywhere (warnings use Graphite and teal instead).
+   Headings in Bricolage Grotesque 800, text in Instrument Sans. Calmer spacing and one clear action per card. */
+
+/* colours: light is the brand's Mist and Ink; dark is Graphite */
+:root[data-theme="light"]{
+  --bg:#E9ECEF; --surface:#FFFFFF; --solid:#F4F6F7; --ink:#22262B; --muted:#5D646C; --line:rgba(34,38,43,.10); --hero:#FFFFFF;
+  --accent:#0D5E63; --fill:#0D5E63; --accent-soft:#DDECEC; --tone:#0D5E63; --on-accent:#FFFFFF;
+  --keep:#0D5E63; --keep-soft:#DDECEC; --drop:#2A2D31; --drop-soft:#E2E5E8; --warn:#0D5E63; --warn-soft:#DDECEC;
+  --topbar:rgba(233,236,239,.92); --notch:#E9ECEF; --chatbg:#FFFFFF; --field:#F1F3F5; --sky:#E9ECEF;
+}
+:root,:root[data-theme="dark"]{
+  --bg:#2A2D31; --surface:#32363B; --solid:#2E3236; --ink:#F1F3F4; --muted:#A9B0B7; --line:rgba(255,255,255,.08); --hero:#32363B;
+  --accent:#7DB8BA; --fill:#0D5E63; --accent-soft:#21474A; --tone:#0D5E63;
+  --keep:#7DB8BA; --keep-soft:#21474A; --drop:#E9ECEF; --drop-soft:#41464C; --warn:#7DB8BA; --warn-soft:#21474A;
+}
+
+/* no shadows anywhere: depth comes from white on Mist and a hairline */
+*,*::before,*::after{box-shadow:none!important;text-shadow:none!important}
+.mx-card,.idea,.setlist2,.tsheet,.mt-card,.ph-card,.mo-hero,.cstatus,.notice{border:1px solid var(--line)}
+
+/* one corner size for every card */
+.mx-card,.idea,.setlist2,.mt-card,.ph-card,.ph-pcard,.cstatus,.notice,.goalform,.mform,.setdetails,.tsheet,.sched,.mstat,.mtile{border-radius:18px!important}
+
+/* actions: flat deep teal, no gradients */
+.btn.primary,.btn.primary:hover{background:var(--fill)!important;background-image:none!important;border-color:var(--fill)!important;color:#fff!important}
+.btn{border-radius:12px}
+
+/* counts on the tabs and the bell: teal, not red */
+.count{background:var(--fill)!important;color:#fff!important}
+
+/* priority and paused: teal and Graphite instead of orange and yellow */
+.prio-urgent{color:var(--ink)!important;background:var(--drop-soft)!important;font-weight:700}
+.task.tp-urgent{background:linear-gradient(90deg,var(--drop-soft),transparent 75%)!important;border-left-color:var(--ink)!important}
+.task.tp-high{background:linear-gradient(90deg,var(--accent-soft),transparent 75%)!important;border-left-color:var(--accent)!important}
+.pill.pill-paused,.focus .pill.pill-paused{background:var(--drop-soft)!important;color:var(--ink)!important;border-color:var(--line)!important}
+.paused-line{background:var(--drop-soft)!important;border-color:var(--line)!important}
+.mx-hi{background:var(--accent-soft)!important;color:var(--accent)!important}
+
+/* late and warning states read clearly without red: Graphite text, a teal edge */
+.sched.late,.mstat.late,.mlink.late,.changeline{background:var(--drop-soft)!important;color:var(--ink)!important}
+.sched.late{border-left:3px solid var(--ink)}
+.due.late,.stat.late b,.mtile.late b,.sched.late .sched-s,.setrow2-val.attn{color:var(--ink)!important;font-weight:700}
+
+/* type: brand headings, a calmer scale */
+h1,h2,h3,.ts-title,.mx-hello h1{font-family:var(--display);font-weight:800;letter-spacing:-.015em}
+h3{font-weight:800}
+.mx-k span,.mo-k,.label{letter-spacing:.06em}
+.mx-hello p{font-size:16px}
+
+/* spacing: a little more air between cards on phones */
+.mx-col>.mx-card+.mx-card{margin-top:10px}
+.mx-task{padding:14px 16px 14px 14px}
+.mx-tt b{font-size:16px}
+.mx-tt span{line-height:1.45}
