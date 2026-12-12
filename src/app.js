@@ -274,9 +274,11 @@ function saveCache() {
   // written when the phone is idle, so it never holds up a tap or scrolling
   const idle = window.requestIdleCallback ? f => requestIdleCallback(f, { timeout: 4000 }) : f => setTimeout(f, 0);
   cacheT = setTimeout(() => idle(() => {
-    const data = { me, isAdmin, myProfile, ideas, people, focusId, activeMap, personal, chat: chat.slice(-40) };
+    // the newest messages of the last few chats opened, so a chat opens at once instead of waiting for the database
+    const recent = (box, n) => Object.fromEntries(Object.entries(box).filter(([, l]) => l && l.length).sort((a, b) => (b[1][b[1].length - 1].at || 0) - (a[1][a[1].length - 1].at || 0)).slice(0, n).map(([k, l]) => [k, l.slice(-40)]));
+    const data = { me, isAdmin, myProfile, ideas, people, focusId, activeMap, personal, chat: chat.slice(-40), pc: recent(pcMsgs, 6), dm: recent(dmMsgs, 6), dmThreads };
     try { localStorage.setItem(CACHE, JSON.stringify(data)) }
-    catch { try { data.chat = []; localStorage.setItem(CACHE, JSON.stringify(data)) } catch { } }
+    catch { try { data.chat = []; data.pc = {}; data.dm = {}; localStorage.setItem(CACHE, JSON.stringify(data)) } catch { } }
   }), 1500);
 }
 function clearCache() { try { localStorage.removeItem(CACHE) } catch { } }
@@ -285,6 +287,7 @@ function loadCache() {
   if (!c || !c.me) return false;
   ({ me, isAdmin, myProfile } = c);
   ideas = c.ideas || []; people = c.people || {}; focusId = c.focusId || null; activeMap = c.activeMap || {}; personal = c.personal || []; chat = c.chat || [];
+  pcMsgs = c.pc || {}; dmMsgs = c.dm || {}; dmThreads = c.dmThreads || [];
   $("#boot").hidden = true; $("#gate").hidden = true; $("#app").hidden = false;
   return true;
 }
@@ -293,7 +296,26 @@ async function write(fn, ok) {
   try { await fbReady; await fn(); if (ok) toast(ok); return true }
   catch (e) { const m = e && e.code === "permission-denied" ? "That wasn't allowed by the site's security rules." : "That didn't save. Check your connection and try again."; status(m, true); toast(m + (e && e.code ? " (" + e.code + ")" : ""), 6000); return false }
 }
-const upd = (id, data) => updateDoc(doc(db, "ideas", id), data);
+// When a write changes one task, it names that task in "edit": the database rules then check exactly what changed
+// in it (only planners change sizes, checkers and checks; only the people on a task tick it done).
+const editTag = data => {
+  const hit = new Set();
+  for (const k of Object.keys(data || {})) { const m = /^(tasks|steps)\.([^.]+)/.exec(k); if (m) hit.add(m[1] + "\u0000" + m[2]) }
+  if (hit.size !== 1) return data;
+  const [f, id] = [...hit][0].split("\u0000");
+  return { ...data, edit: { f, id, by: me, at: Date.now() } };
+};
+// Someone who doesn't plan the project writes one task at a time (the rules check each change), so a change to
+// several tasks, like turning meeting notes into tasks, goes as a few quick writes in a row.
+const upd = async (id, data) => {
+  const ref = doc(db, "ideas", id), byTask = new Map(), rest = {};
+  for (const [k, v] of Object.entries(data || {})) { const m = /^(tasks|steps)\.([^.]+)/.exec(k); if (m) { const g = m[1] + "." + m[2]; if (!byTask.has(g)) byTask.set(g, {}); byTask.get(g)[k] = v } else rest[k] = v }
+  const p = ideas.find(i => i.id === id);
+  if (byTask.size <= 1 || !p || canPlan(p)) return updateDoc(ref, editTag(data));
+  const parts = [...byTask.values()];
+  await updateDoc(ref, editTag({ ...rest, ...parts[0] }));
+  for (const part of parts.slice(1)) await updateDoc(ref, editTag(part));
+};
 
 /* ---------- derived data ---------- */
 
@@ -3653,6 +3675,7 @@ function renderLog(k, fresh) {
     ncPatch(log, out); return;
   }
   if (start) put(ncKeep("more", String(start), () => el("button", { type: "button", class: "nc-more", onclick: () => { const l = $("#chatlog"); ncKeepFromBottom = l.scrollHeight - l.scrollTop; ncShow[k] = (ncShow[k] || 80) + 120; render() } }, `Show earlier messages (${start})`)));
+  if (!list.length && ((k.startsWith("p:") && !pcMsgs[k.slice(2)]) || (k.startsWith("dm:") && !dmMsgs[dmId(k.slice(3))]))) { ncPatch(log, out); return }   // still loading
   if (!list.length) { put(el("div", { class: "nc-empty" }, k === "ideas" ? "No ideas yet. Tap Pitch to post the first one: the team votes on it right here." : u ? `No messages with ${firstOf(u)} yet. Say hi, only you two will see it.` : p ? `No messages yet. ${peopleLine(teamOf(p))} ${teamOf(p).length === 1 && teamOf(p)[0] !== me ? "is" : "are"} in this chat. Anyone who joins the team joins it too.` : "No messages yet. Say hi to the team.")); ncPatch(log, out); return }
   const others = chatMembers(k).filter(x => x !== me);
   const lastMine = [...all].reverse().find(m => m.by === me && !m.system && !m.sys && !m.idea);

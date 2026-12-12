@@ -19,7 +19,7 @@ const SECRET = null;
 const SITE = "https://mohammeddalajmiii-cyber.github.io/pitch-room/";
 const API_KEY = "AIzaSyCkf1FDjKWwsliO-bUEptyy82FTDSlQRFU";   // the site's public Firebase web key (firebase-config.js)
 const FS = "https://firestore.googleapis.com/v1/projects/the-office-ab723/databases/(default)/documents";
-const VERSION = "1.0";
+const VERSION = "1.1";
 const TZ = "Africa/Cairo";
 // Only Claude may connect: tokens are only ever sent back to these sites.
 const CLAUDE_HOSTS = ["claude.ai", "claude.com", "anthropic.com"];
@@ -267,6 +267,22 @@ const seg = s => /^[A-Za-z_][A-Za-z_0-9]*$/.test(s) ? s : "`" + s.replace(/\\/g,
 const fieldPath = p => p.split(".").map(seg).join(".");
 // Like the site's updateDoc: set these dotted paths, delete those, leave everything else as it is.
 async function fsUpdate(tok, path, sets = {}, dels = []) {
+  // a change to one task names it in "edit", so the database rules can check exactly what changed in it
+  // (several tasks go as one write each, because the rules check one task per write for people who don't plan it)
+  if (path.startsWith("ideas/")) {
+    const groupOf = k => { const m = /^(tasks|steps)\.([^.]+)/.exec(k); return m ? m[1] + "\u0000" + m[2] : "" };
+    const groups = new Map();
+    for (const k of Object.keys(sets)) { const g = groupOf(k); if (!groups.has(g)) groups.set(g, { s: {}, d: [] }); groups.get(g).s[k] = sets[k] }
+    for (const k of dels) { const g = groupOf(k); if (!groups.has(g)) groups.set(g, { s: {}, d: [] }); groups.get(g).d.push(k) }
+    const taskGroups = [...groups.keys()].filter(Boolean);
+    if (taskGroups.length > 1) {
+      const rest = groups.get("") || { s: {}, d: [] }, first = groups.get(taskGroups[0]);
+      await fsUpdate(tok, path, { ...rest.s, ...first.s }, [...rest.d, ...first.d]);
+      for (const g of taskGroups.slice(1)) await fsUpdate(tok, path, groups.get(g).s, groups.get(g).d);
+      return;
+    }
+    if (taskGroups.length === 1) { const [f, id] = taskGroups[0].split("\u0000"); sets = { ...sets, edit: { f, id, at: Date.now() } } }
+  }
   const root = {};
   for (const [p, val] of Object.entries(sets)) {
     const parts = p.split("."); let o = root;
