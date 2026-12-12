@@ -311,14 +311,21 @@ const editTag = data => {
 };
 // Someone who doesn't plan the project writes one task at a time (the rules check each change), so a change to
 // several tasks, like turning meeting notes into tasks, goes as a few quick writes in a row.
+// Until the new rules are published, the old rules refuse "edit" from someone outside a project's team (a note on
+// someone else's project), so a refused write is tried once more without it. That keeps both rule versions working.
+const updOne = async (ref, data) => {
+  const tagged = editTag(data);
+  try { return await updateDoc(ref, tagged) }
+  catch (e) { if (tagged !== data && e && e.code === "permission-denied") return updateDoc(ref, data); throw e }
+};
 const upd = async (id, data) => {
   const ref = doc(db, "ideas", id), byTask = new Map(), rest = {};
   for (const [k, v] of Object.entries(data || {})) { const m = /^(tasks|steps)\.([^.]+)/.exec(k); if (m) { const g = m[1] + "." + m[2]; if (!byTask.has(g)) byTask.set(g, {}); byTask.get(g)[k] = v } else rest[k] = v }
   const p = ideas.find(i => i.id === id);
-  if (byTask.size <= 1 || !p || canPlan(p)) return updateDoc(ref, editTag(data));
+  if (byTask.size <= 1 || !p || canPlan(p)) return updOne(ref, data);
   const parts = [...byTask.values()];
-  await updateDoc(ref, editTag({ ...rest, ...parts[0] }));
-  for (const part of parts.slice(1)) await updateDoc(ref, editTag(part));
+  await updOne(ref, { ...rest, ...parts[0] });
+  for (const part of parts.slice(1)) await updOne(ref, part);
 };
 
 /* ---------- derived data ---------- */
@@ -4918,7 +4925,10 @@ function featuresPage() {
     el("p", { class: "lede", style: "margin:0" }, "Try something new on one or two people first. Each switch reaches everyone the moment you change it, with no update to install."),
     FEATURES.map(([id, label, about]) => {
       const f = items[id] || {}, mode = f.mode || "all", ppl = f.people || {};
+      const who = Object.keys(ppl).filter(u => ppl[u]).map(u => u === me ? "you" : firstName(u));
+      const now = mode === "off" ? "Off for everyone right now." : mode === "some" ? (who.length ? `On for ${who.join(", ")} only. Everyone else has the old way.` : "Pick who tries it first. Until then nobody has it.") : "On for everyone right now.";
       return el("section", { class: "idea", style: "gap:10px" }, el("h3", { style: "margin:0" }, label), el("p", { class: "label", style: "margin:0;text-transform:none;letter-spacing:0" }, about),
+        el("p", { style: "margin:0;font-size:14px;font-weight:600" }, now),
         el("div", { class: "seg seg-sm", role: "group", "aria-label": label }, [["all", "Everyone"], ["some", "Only some"], ["off", "Off"]].map(([k, l]) =>
           el("button", { "aria-pressed": String(mode === k), onclick: () => save(id, { ...f, mode: k, people: ppl, by: me, at: Date.now() }, k === "off" ? label + " is off for everyone" : k === "all" ? label + " is on for everyone" : "Pick who gets it") }, l))),
         mode === "some" ? el("div", { class: "row", style: "gap:6px;flex-wrap:wrap" }, team.map(u => el("button", { class: "chip", "aria-pressed": String(!!ppl[u]), style: ppl[u] ? "background:var(--fill);color:#fff;border-color:var(--fill)" : "",
