@@ -1,3 +1,6 @@
+// A missing part (null or false) is never meant to show as the word "null": append and prepend skip them,
+// the same way el() does for its children.
+for (const k of ["append", "prepend"]) { const f = Element.prototype[k]; Element.prototype[k] = function (...a) { return f.apply(this, a.filter(x => x != null && x !== false)) } }
 // Firebase is loaded in the background so the page can draw right away from the last saved copy.
 const FB = "https://www.gstatic.com/firebasejs/10.12.2/";
 let auth, db, GoogleAuthProvider, signInWithPopup, signOut, collection, doc, onSnapshot, setDoc, updateDoc, deleteDoc, deleteField, query, orderBy, limitToLast, getDoc, getDocs, Bytes, where, writeBatch;
@@ -1325,7 +1328,8 @@ function renderMeetings(box, p) {
       el("div", { class: "mt-acts" },
         started && team ? el("button", { class: "btn primary", onclick: () => openMeetNotes(p, m) }, "Write notes") : null,
         el("a", { class: "btn" + (started && team ? "" : " primary"), href: gcalLink(p, m), target: "_blank", rel: "noopener noreferrer" }, nIc("cal"), "Add to my calendar"),
-        team ? el("button", { class: "btn", onclick: () => openMeetForm(p, m) }, "Change") : null)));
+        team ? el("button", { class: "btn", onclick: () => openMeetForm(p, m) }, "Change") : null,
+        el("button", { class: "btn quiet", "aria-label": "Copy a link to this meeting", onclick: () => shareLink("part-notes-" + p.id, m.title || "Meeting") }, nIc("copy"), "Link"))));
   });
 
   /* past meetings and their notes */
@@ -2039,6 +2043,14 @@ const checkList = t => Object.entries(t.check || {}).filter(([, c]) => c && c.te
 const TASK_PRIOS = ["urgent", "high", "medium", "low"];
 const taskPrioRank = t => TASK_PRIOS.indexOf(t.priority || "medium");
 const taskLink = (p, t) => "task-" + p.id + "-" + t.id;   // opens the project with this task open
+// A link straight to a task, meeting or project: paste it in a chat or WhatsApp and it opens right there.
+// The site can do this because every screen has its own address (a downloaded app can't be linked into).
+const linkTo = hash => location.origin + location.pathname + "#" + hash;
+function shareLink(hash, title) {
+  const url = linkTo(hash);
+  if (navigator.share && matchMedia("(pointer: coarse)").matches) return navigator.share({ title: title || "Pitch Room", url }).catch(() => {});
+  copyText(url, "Link copied. Paste it in a chat and it opens right here");
+}
 const plusDays = n => { const d = new Date(); d.setDate(d.getDate() + n); return ymd(d) };
 const cap = s => s ? s[0].toUpperCase() + s.slice(1) : s;
 function dueText(due, done) {
@@ -2234,12 +2246,25 @@ function checkField(p, t, key, field, set) {
 }
 
 // Links in notes become tappable. PDFs and Google Drive, Docs, Sheets and Slides open in the viewer.
+// A link to a screen of Pitch Room itself shows as the thing it points at, and opens here instead of a new tab.
+function ownLink(url) {
+  const bases = [location.origin + location.pathname, typeof SITE_LINK === "string" ? SITE_LINK : ""].filter(Boolean);
+  const b = bases.find(x => url.startsWith(x + "#")); if (!b) return null;
+  const hash = url.slice(b.length + 1), r = route(hash);
+  const p = r && r.id ? ideas.find(i => i.id === r.id) : null;
+  if (r && r.task && p) { const t = tasksOf(p).find(x => x.id === r.task); if (t) return { hash, label: "Task: " + t.text } }
+  if (r && r.part === "notes" && p) return { hash, label: "Meetings: " + p.title };
+  if (p) return { hash, label: "Project: " + p.title };
+  return { hash, label: "Pitch Room" };
+}
 function linkify(text) {
   const out = []; let last = 0;
   String(text).replace(/https?:\/\/[^\s<>"']+[^\s<>"'.,;:!?)\]]/g, (m, i) => {
     out.push(text.slice(last, i));
     const label = m.replace(/^https?:\/\/(www\.)?/, ""), short = label.length > 42 ? label.slice(0, 40) + "…" : label;
-    out.push(el("a", { href: m, target: "_blank", rel: "noopener noreferrer", class: "notelink", onclick: previewClick(m, hostOf(m)) }, short));
+    const inside = ownLink(m);
+    if (inside) out.push(el("a", { href: "#" + inside.hash, class: "notelink ownlink", onclick: e => { e.preventDefault(); location.hash = inside.hash } }, inside.label));
+    else out.push(el("a", { href: m, target: "_blank", rel: "noopener noreferrer", class: "notelink", onclick: previewClick(m, hostOf(m)) }, short));
     last = i + m.length; return m;
   });
   out.push(text.slice(last)); return out;
@@ -2363,7 +2388,9 @@ function mountSheet(p, t, key) {
   const ph = getPhases(p).find(x => x.id === t.phase);
   const sheet = el("div", { class: "tsheet" + (same ? "" : " enter"), role: "dialog", "aria-modal": "true", "aria-label": t.text },
     el("div", { class: "ts-grip", "aria-hidden": "true" }),
-    el("div", { class: "ts-head" }, el("span", { class: "ts-k" }, [p.title, ph && ph.name].filter(Boolean).join(" · ")), el("button", { class: "pp-ic", "aria-label": "Close", onclick: closeTaskSheetBack }, nIc("x"))),
+    el("div", { class: "ts-head" }, el("span", { class: "ts-k" }, [p.title, ph && ph.name].filter(Boolean).join(" · ")),
+      el("button", { class: "pp-ic", "aria-label": "Copy a link to this task", title: "Copy link", onclick: () => shareLink(taskLink(p, t), t.text) }, nIc("copy")),
+      el("button", { class: "pp-ic", "aria-label": "Close", onclick: closeTaskSheetBack }, nIc("x"))),
     el("h2", { class: "ts-title" }, t.text),
     taskDetail(p, t, key));
   root.replaceChildren(el("div", { class: "ts-scrim", onclick: closeTaskSheetBack }), sheet);
@@ -7663,7 +7690,8 @@ function renderMoneyPage() {
   if (all.late.length) {
     box.append(el("div", { class: "mx-k" }, el("span", {}, "Late payments")));
     box.append(el("div", { class: "setlist2" }, all.late.map(({ p, s }) => el("button", { class: "setrow2", onclick: () => moneyGo(p) },
-      el("span", { class: "setrow2-name" }, p.title + (p.money.client ? " · " + p.money.client : "")),
+      // which payment it is (a month, or a step like "Deposit"), so three late months don't look like one line three times
+      el("span", { class: "setrow2-name" }, p.title, el("small", { style: "display:block;opacity:.7;font-size:12.5px" }, [/^\d{4}-\d{2}$/.test(s.label) ? monthLabel(s.label) : s.label, p.money.client].filter(Boolean).join(" · "))),
       el("span", { class: "setrow2-val attn" }, fmtCur(s.expected - s.received, p.money.currency)), el("span", { class: "chev2", "aria-hidden": "true" }, "›")))));
   }
   // your deals
