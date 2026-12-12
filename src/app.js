@@ -5536,7 +5536,7 @@ function renderSettings() {
       row("star", "Skills", topSkills(me).map(s => SKILLS[s].name).join(", ") || "Take the quiz", () => { location.hash = "skills" })),
     group("Team",
       row("money", "Money rules", agreed ? "Agreed" : "Please read and agree", () => { location.hash = "money-rules" }, !agreed),
-      isAdmin ? row("users", "People and access", `${teamEmails().length || teamIds().length} team · ${pMembers.length} partners`, goto("access")) : null,
+      isAdmin ? row("users", "People and access", `${teamEmails().length || teamIds().length} team · ${pMembers.length} partner${pMembers.length === 1 ? "" : "s"}`, goto("access")) : null,
       rulesAttn ? row("lock", "Database rules", "Publish new rules", goto("rules"), true) : null),
     group("Help",
       row("help", "How Pitch Room works", "", goto("guide")),
