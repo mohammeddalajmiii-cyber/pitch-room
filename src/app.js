@@ -4812,7 +4812,7 @@ function buildAlerts() {
   for (const n of unseenNews()) add("news:" + n.id, n.at || new Date(n.date + "T09:00").getTime(), n.by || null, (n.by ? `${firstName(n.by)} posted: ` : "New in Pitch Room: ") + n.title, "me");
   { const v = rulesNow().version || 1; if (dealProjects().length && ((people[me] || {}).moneyAgreed || {}).version !== v) add("rules:" + v, (moneyRules || {}).updatedAt || dayStart(), null, rulesChanges(rulesNow()).length ? "The money rules changed: " + rulesChanges(rulesNow()).join(", ") + ". Please read and agree" : "Please read and agree to the team's money rules", "money-rules") }
   for (const [pid, a] of Object.entries(activeMap)) { const p = ideas.find(i => i.id === pid); if (p && a && a.by !== me && p.status === "approved") add("start:" + pid + ":" + a.at, a.at, a.by, `We started building ${p.title}`, "build-" + pid) }
-  if (isAdmin && (people[me] || {}).rulesPublished !== RULES_VERSION) add("rulesdb:" + RULES_VERSION, dayStart(), null, "New database rules are ready. Copy and publish them in Settings \u203a Database rules", "settings-rules");
+  if (isAdmin && !TEST_COPY && (people[me] || {}).rulesPublished !== RULES_VERSION) add("rulesdb:" + RULES_VERSION, dayStart(), null, "New database rules are ready. Copy and publish them in Settings \u203a Database rules", "settings-rules");
   if (isAdmin && live && Date.now() - ((people[me] || {}).lastBackup || 0) > 30 * 864e5) add("backup:" + thisMonth(), dayStart(), null, "Time for this month's backup: Settings \u203a Backup", "settings-backup");
   for (const t of dmThreads) if (dmUnread(t)) add("dm:" + t.id + ":" + t.lastAt, t.lastAt, people[t.lastBy] ? t.lastBy : null, `${chatName(t.lastBy)}${isPartnerUid(t.lastBy) ? " (partner)" : ""} sent you a private message: ${(t.lastText || "").slice(0, 60)}`, "dm-" + t.lastBy);
   for (const m of chat) { if (m.by === me || !m.replyTo) continue; const o = chat.find(x => x.id === m.replyTo); if (o && o.by === me) add("reply:" + m.id, m.at, m.by, `${name(m.by)} replied to you: ${msgSummary(m)}`, m.ch === "ideas" ? "chat-ideas" : "chat-team") }
@@ -5659,6 +5659,7 @@ function settingsPage(box, sub, prof) {
           el("span", { class: "nickname-real" }, id === me ? x.name + " (you)" : x.name), inp, el("button", { class: "btn small", onclick: save }, "Save"));
       }))));
   }
+  if (sub === "rules" && isAdmin && TEST_COPY) box.append(el("div", { class: "notice", style: "margin:0 0 12px" }, "This is a test copy. These rules need this version of the site: publish them only after it goes live, or ticking tasks on the live site stops working. Until then, publish from the live site."));
   if (sub === "rules" && isAdmin) box.append(el("p", { class: "lede", style: "margin:0 0 12px" }, "What the database itself allows: who can see and change what. Publish them again whenever they change."),
     card(item(((prof.rulesPublished === RULES_VERSION) ? "✓ Up to date" : "New rules to publish") + ` (version ${RULES_VERSION})`, "Protects money and the fund so only you and each project's planners can change them, and lets partners into private chats.",
       el("button", { class: "btn small", onclick: () => copyText(PARTNER_RULES, "Rules copied. Paste them in Firebase, then Publish") }, "1. Copy rules"),
@@ -8159,6 +8160,8 @@ $("#asst-btn").onclick = () => { asstOpen = false; alertsOpen = false; location.
 $("#brand").onclick = () => { location.hash = "me" };
 
 /* ----- backup: everything on the board in one file ----- */
+// a test copy of the site (/beta/ or /redesign/) uses the real data but isn't the live site
+const TEST_COPY = /\/(beta|redesign)\//.test(location.pathname);
 const RULES_VERSION = "2026-12-12";
 function downloadBackup() {
   const strip = o => { const x = { ...o }; delete x.pushSubs; return x };
