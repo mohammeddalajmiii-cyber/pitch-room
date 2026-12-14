@@ -2920,8 +2920,68 @@ body.sheet-open{overflow:hidden}
   start();
 })();
 </script>
+<style id="torch-boot">
+/* The opening torch: the room starts dark pine blue and the torch's light opens it into your look.
+   Everything here is scoped to #boot, which only appears when there is no saved copy of the page
+   (a first open, a new device, or a cleared cache) — returning visitors never wait on it. */
+@property --tb-r{syntax:"<length>";initial-value:0px;inherits:true}
+#boot.tb{position:fixed;inset:0;z-index:30;max-width:none;margin:0;padding:24px;display:grid;align-content:center;justify-items:center;gap:0;
+  background:radial-gradient(130% 90% at 50% 38%,#062528 0%,#03181B 100%);--tb-r:0px}
+#boot.tb .bt-reveal{position:absolute;inset:0;background:var(--bg);clip-path:circle(0px at 50% var(--tb-oy,40%));transition:clip-path 900ms cubic-bezier(.2,.7,.2,1)}
+#boot.tb.lit .bt-reveal{clip-path:circle(175vmax at 50% var(--tb-oy,40%))}
+@supports (background:paint(x)) or (animation-timeline:scroll()){
+  #boot.tb .bt-reveal{clip-path:none;transition:--tb-r 940ms cubic-bezier(.2,.7,.2,1);
+    -webkit-mask-image:radial-gradient(circle at 50% var(--tb-oy,40%),#000 0,#000 calc(var(--tb-r) - 110px),rgba(0,0,0,.45) calc(var(--tb-r) - 34px),transparent var(--tb-r));
+    mask-image:radial-gradient(circle at 50% var(--tb-oy,40%),#000 0,#000 calc(var(--tb-r) - 110px),rgba(0,0,0,.45) calc(var(--tb-r) - 34px),transparent var(--tb-r))}
+  #boot.tb.lit .bt-reveal{--tb-r:200vmax}
+}
+#boot.tb .bt-vign{position:absolute;inset:0;pointer-events:none;background:radial-gradient(120% 85% at 50% var(--tb-oy,40%),rgba(3,24,27,0) 30%,rgba(3,24,27,.72) 100%);transition:opacity 940ms cubic-bezier(.2,.7,.2,1)}
+#boot.tb.lit .bt-vign{opacity:0}
+#boot.tb .bt-wrap{position:relative;z-index:2;display:grid;justify-items:center;padding:14px 22px 0}
+#boot.tb .bt-glow{position:absolute;top:-14px;left:50%;width:176px;height:176px;margin-left:-88px;border-radius:50%;
+  background:radial-gradient(circle,rgba(127,201,214,.8) 0%,rgba(95,179,168,.3) 42%,rgba(95,179,168,0) 70%);filter:blur(10px);opacity:0;transform:scale(.5);pointer-events:none}
+/* on phones a later .mark rule shrinks every mark to 15x25, so the size is set again here */
+#boot.tb .mark-lg{width:68px;height:112px;margin-bottom:10px;filter:brightness(.78) saturate(.66);transition:filter 820ms cubic-bezier(.2,.7,.2,1)}
+#boot.tb.lit .mark-lg{filter:brightness(1) saturate(1)}
+#boot.tb .mark .t-h{fill:#2E7076;transition:fill 820ms cubic-bezier(.2,.7,.2,1)}
+#boot.tb .mark .t-f{opacity:.3;transform-box:fill-box;transform-origin:50% 100%;transform:translateY(17px) scale(.55,.2)}
+#boot.tb .mark .t-i{opacity:0;transform-box:fill-box;transform-origin:50% 100%;transform:scale(.5)}
+#boot.tb .bt-fall{opacity:0;transition:opacity 760ms cubic-bezier(.2,.7,.2,1)}
+#boot.tb.lit .bt-fall{opacity:1}
+#boot.tb h1,#boot.tb p{position:relative;z-index:2}
+#boot.tb h1{color:#2E7076;opacity:.6;transform:translateY(6px);transition:color 820ms cubic-bezier(.2,.7,.2,1),opacity 580ms cubic-bezier(.2,.7,.2,1),transform 580ms cubic-bezier(.2,.7,.2,1)}
+#boot.tb h1 .brand-accent{color:inherit;transition:color 820ms cubic-bezier(.2,.7,.2,1)}
+#boot.tb p{color:#2A6B72;transition:color 820ms cubic-bezier(.2,.7,.2,1)}
+#boot.tb.lit h1{color:var(--ink);opacity:1;transform:none}
+#boot.tb.lit h1 .brand-accent{color:var(--accent)}
+#boot.tb.lit p{color:var(--muted)}
+#boot.tb.lit .mark .t-h{fill:var(--tb-handle,#F2F4F5)}
+:root[data-theme="light"] #boot.tb.lit .mark .t-h{fill:#2B2E33}
+:root[data-theme="pine"] #boot.tb.lit .mark .t-h{fill:#FFFFFF}
+#boot.tb.lit .mark .t-f{animation:tbCatch 340ms cubic-bezier(.2,.7,.2,1) 40ms forwards,tbFlicker 3.2s ease-in-out 430ms infinite}
+#boot.tb.lit .mark .t-i{animation:tbInner 300ms cubic-bezier(.2,.7,.2,1) 200ms forwards}
+#boot.tb.lit .bt-glow{animation:tbBloom 940ms cubic-bezier(.2,.7,.2,1) 60ms forwards,tbBreathe 3.6s ease-in-out 1000ms infinite}
+#boot.tb.lit .mark-lg{animation:tbFlash 660ms cubic-bezier(.2,.7,.2,1) 60ms}
+@keyframes tbCatch{0%{opacity:.3;transform:translateY(17px) scale(.55,.2)}58%{opacity:1;transform:translateY(-1px) scale(1.05,1.08)}100%{opacity:1;transform:none}}
+@keyframes tbInner{from{opacity:0;transform:scale(.5)}to{opacity:1;transform:scale(1)}}
+@keyframes tbBloom{0%{opacity:0;transform:scale(.5)}42%{opacity:1;transform:scale(1.08)}100%{opacity:.32;transform:scale(1)}}
+@keyframes tbBreathe{0%,100%{opacity:.32}50%{opacity:.46}}
+@keyframes tbFlicker{0%,100%{transform:scale(1,1)}50%{transform:translateY(-.6px) scale(1.008,1.018)}}
+@keyframes tbFlash{0%{filter:brightness(.78) saturate(.66)}38%{filter:brightness(1.26) saturate(1.14)}100%{filter:brightness(1) saturate(1)}}
+@media (prefers-reduced-motion:reduce){
+  #boot.tb .bt-reveal,#boot.tb .bt-vign,#boot.tb .mark-lg,#boot.tb .mark .t-h,#boot.tb h1,#boot.tb p,#boot.tb .bt-fall{transition-duration:1ms}
+  #boot.tb.lit .mark .t-f,#boot.tb.lit .mark .t-i,#boot.tb.lit .bt-glow,#boot.tb.lit .mark-lg{animation:none}
+  #boot.tb.lit .mark .t-f,#boot.tb.lit .mark .t-i{opacity:1;transform:none}
+  #boot.tb.lit .bt-glow{opacity:.32;transform:scale(1)}
+}
+</style>
 <div class="wrap gate" id="boot">
-  <svg class="mark mark-lg" viewBox="0 0 60 100" aria-hidden="true"><path class="t-f" d="M30 2C40 12 45 22 45 34A15 15 0 0 1 15 34C15 22 20 12 30 2Z"/><path class="t-i" d="M30 21C34.5 26.5 36.5 31 36.5 38A6.5 6.5 0 0 1 23.5 38C23.5 31 25.5 26.5 30 21Z"/><path class="t-h" d="M20 66A10 10 0 0 1 40 66L36.5 92A6.5 6.5 0 0 1 23.5 92Z"/></svg>
+  <span class="bt-reveal"></span>
+  <span class="bt-vign"></span>
+  <div class="bt-wrap">
+    <span class="bt-glow"></span>
+    <svg class="mark mark-lg" viewBox="0 0 60 100" aria-hidden="true"><defs><linearGradient id="bt-fall-g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#CDEBE6" stop-opacity=".62"/><stop offset=".42" stop-color="#A8D8D0" stop-opacity=".16"/><stop offset="1" stop-color="#A8D8D0" stop-opacity="0"/></linearGradient></defs><path class="t-f" d="M30 2C40 12 45 22 45 34A15 15 0 0 1 15 34C15 22 20 12 30 2Z"/><path class="t-i" d="M30 21C34.5 26.5 36.5 31 36.5 38A6.5 6.5 0 0 1 23.5 38C23.5 31 25.5 26.5 30 21Z"/><path class="t-h" d="M20 66A10 10 0 0 1 40 66L36.5 92A6.5 6.5 0 0 1 23.5 92Z"/><path class="bt-fall" d="M20 66A10 10 0 0 1 40 66L36.5 92A6.5 6.5 0 0 1 23.5 92Z" fill="url(#bt-fall-g)"/></svg>
+  </div>
   <h1>Pitch <span class="brand-accent">Room</span></h1>
   <p>Loading…</p>
 </div>
@@ -3078,6 +3138,17 @@ body.sheet-open{overflow:hidden}
 <script>
   // Returning visitors skip the loading screen and see their page right away.
   try { if (localStorage.getItem("pitchroom-cache-v1")) { document.getElementById("boot").hidden = true; document.getElementById("app").hidden = false } } catch (e) {}
+  // The opening torch. Only runs when the loading screen is actually shown.
+  (function () {
+    var b = document.getElementById("boot"); if (!b || b.hidden) return;
+    b.classList.add("tb");
+    var m = b.querySelector(".mark-lg");
+    function aim() { try { var r = m.getBoundingClientRect(); b.style.setProperty("--tb-oy", ((r.top + r.height * 0.26) / innerHeight * 100) + "%") } catch (e) {} }
+    function light() { aim(); b.classList.add("lit") }
+    b.addEventListener("click", light);
+    aim(); addEventListener("resize", aim);
+    setTimeout(light, 260);   // lights itself: a tap only brings it forward
+  })();
   // Never leave someone on "Loading…" forever: if the sign-in service can't load (weak or blocked connection),
   // say so and offer a retry button, right away on a load error or after 20 seconds of waiting.
   (function () {
