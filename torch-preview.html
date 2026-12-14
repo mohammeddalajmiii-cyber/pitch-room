@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-theme="light">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -9,96 +9,86 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,800&family=Instrument+Sans:wght@400;600;700&display=swap">
 <style>
-:root{
-  --graphite:#2A2D31; --mist:#E9ECEF; --ink:#22262B; --muted:#59636E;
-  --flame:#5FB3A8; --inner:#A8D8D0; --teal:#0D5E63;
-  --curve:cubic-bezier(.2,.7,.2,1);
-}
+:root{--flame:#5FB3A8;--cool:#7FC9D6;--curve:cubic-bezier(.2,.7,.2,1);--silh:#6B757F}
+/* each look resolves into itself, starting from its opposite */
+[data-theme="light"]{--lit:#E9ECEF;--unlit:#2A2D31;--handle:#2B2E33;--nameink:#22262B;--accent:#0D5E63;--inner:#A8D8D0;--quiet:#7D868F}
+[data-theme="dark"] {--lit:#2A2D31;--unlit:#E9ECEF;--handle:#F2F4F5;--nameink:#F2F4F5;--accent:#5FB3A8;--inner:#A8D8D0;--quiet:#8A939C}
+[data-theme="pine"] {--lit:#0E4A44;--unlit:#E9ECEF;--handle:#FFFFFF;--nameink:#FFFFFF;--accent:#A8D8D0;--inner:#FFFFFF;--quiet:#8FB9B5}
 *{box-sizing:border-box}
 html,body{height:100%}
-body{margin:0;font:400 15px/1.5 "Instrument Sans",system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-font-smoothing:antialiased}
+body{margin:0;font:400 15px/1.5 "Instrument Sans",system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-font-smoothing:antialiased;overflow:hidden}
 
-.screen{
-  min-height:100dvh;display:grid;align-content:center;justify-items:center;gap:0;
+.screen{position:relative;min-height:100dvh;display:grid;align-content:center;justify-items:center;
   padding:24px max(20px,env(safe-area-inset-left,0px)) calc(24px + env(safe-area-inset-bottom,0px));
-  background:var(--graphite);
-  transition:background-color 760ms var(--curve);
-}
-.screen.lit{background:var(--mist)}
+  background:var(--unlit);transition:background-color 820ms var(--curve)}
+.screen.lit{background:var(--lit)}
 
-/* the torch */
-.torch{appearance:none;border:0;background:none;padding:18px 24px 10px;cursor:pointer;
-  display:grid;justify-items:center;position:relative;-webkit-tap-highlight-color:transparent;
-  transition:transform 140ms var(--curve)}
+/* the light crossing the whole page */
+.wash{position:absolute;top:34%;left:50%;width:150vmax;height:150vmax;margin:-75vmax 0 0 -75vmax;border-radius:50%;
+  background:radial-gradient(circle,rgba(127,201,214,.55) 0%,rgba(95,179,168,.26) 32%,rgba(95,179,168,0) 62%);
+  opacity:0;transform:scale(.06);pointer-events:none}
+.screen.lit .wash{animation:wash 1020ms var(--curve) 40ms forwards}
+
+.torch{appearance:none;border:0;background:none;padding:18px 26px 10px;cursor:pointer;display:grid;justify-items:center;
+  position:relative;z-index:1;-webkit-tap-highlight-color:transparent;transition:transform 140ms var(--curve)}
 .torch:active{transform:scale(.99)}
 .torch:focus-visible{outline:2px solid var(--flame);outline-offset:8px;border-radius:20px}
 
-.glow{position:absolute;top:0;left:50%;width:124px;height:124px;margin-left:-62px;border-radius:50%;
-  background:radial-gradient(circle,rgba(95,179,168,.72) 0%,rgba(95,179,168,.26) 42%,rgba(95,179,168,0) 70%);
+.glow{position:absolute;top:0;left:50%;width:132px;height:132px;margin-left:-66px;border-radius:50%;
+  background:radial-gradient(circle,rgba(127,201,214,.74) 0%,rgba(95,179,168,.28) 44%,rgba(95,179,168,0) 70%);
   filter:blur(9px);opacity:0;transform:scale(.55);pointer-events:none}
 
-.mark{width:58px;height:96px;display:block;position:relative;
-  filter:brightness(.46) saturate(.45);
-  transition:filter 700ms var(--curve)}
+.mark{width:58px;height:96px;display:block;position:relative;filter:brightness(.44) saturate(.4);
+  transition:filter 760ms var(--curve)}
 .screen.lit .mark{filter:brightness(1) saturate(1)}
-
-.t-h{fill:#6B757F;transition:fill 700ms var(--curve)}
-.screen.lit .t-h{fill:#2B2E33}
+.t-h{fill:var(--silh);transition:fill 760ms var(--curve)}
+.screen.lit .t-h{fill:var(--handle)}
 .t-f{fill:var(--flame);opacity:.07;transform-box:fill-box;transform-origin:50% 100%;transform:scale(.72,.26)}
 .t-i{fill:var(--inner);opacity:0;transform-box:fill-box;transform-origin:50% 100%;transform:scale(.5)}
 
-/* the name */
-.name{font:800 30px/1.1 "Bricolage Grotesque","Instrument Sans",system-ui,sans-serif;
-  margin:14px 0 0;letter-spacing:-.01em;color:#6B757F;opacity:.3;transform:translateY(6px);
-  transition:color 700ms var(--curve),opacity 520ms var(--curve),transform 520ms var(--curve)}
-.name i{font-style:normal;color:inherit;transition:color 700ms var(--curve)}
-.screen.lit .name{color:var(--ink);opacity:1;transform:none}
-.screen.lit .name i{color:var(--teal)}
+.name{font:800 30px/1.1 "Bricolage Grotesque","Instrument Sans",system-ui,sans-serif;margin:14px 0 0;letter-spacing:-.01em;
+  color:var(--silh);opacity:.3;transform:translateY(6px);position:relative;z-index:1;
+  transition:color 760ms var(--curve),opacity 540ms var(--curve),transform 540ms var(--curve)}
+.name i{font-style:normal;color:inherit;transition:color 760ms var(--curve)}
+.screen.lit .name{color:var(--nameink);opacity:1;transform:none}
+.screen.lit .name i{color:var(--accent)}
 
-.hint{margin:16px 0 0;font:600 11.5px/1 "Instrument Sans",sans-serif;letter-spacing:.14em;
-  text-transform:uppercase;color:#7D868F;opacity:.85;animation:breathe 3.4s ease-in-out infinite;
-  transition:opacity 300ms var(--curve),color 700ms var(--curve)}
+.hint{margin:16px 0 0;font:600 11.5px/1 "Instrument Sans",sans-serif;letter-spacing:.14em;text-transform:uppercase;
+  color:var(--quiet);position:relative;z-index:1;animation:breathe 3.4s ease-in-out infinite;transition:opacity 300ms var(--curve)}
 .screen.lit .hint{opacity:0;animation:none}
 
-.foot{position:fixed;left:0;right:0;bottom:calc(14px + env(safe-area-inset-bottom,0px));
-  text-align:center;font-size:12px;color:#7D868F;margin:0;padding:0 20px;
-  transition:color 700ms var(--curve)}
-.screen.lit .foot{color:var(--muted)}
+.themes{position:fixed;left:0;right:0;bottom:calc(16px + env(safe-area-inset-bottom,0px));display:flex;gap:6px;
+  justify-content:center;z-index:2}
+.themes button{font:600 12px/1 "Instrument Sans",sans-serif;color:var(--quiet);background:none;border:1px solid currentColor;
+  border-radius:999px;padding:9px 14px;cursor:pointer;opacity:.5;-webkit-tap-highlight-color:transparent;
+  transition:opacity 140ms var(--curve),color 760ms var(--curve)}
+.themes button[aria-pressed="true"]{opacity:1}
 
-/* lighting it */
-.screen.lit .t-f{animation:catch 340ms var(--curve) 40ms forwards, flicker 3.2s ease-in-out 420ms infinite}
+.screen.lit .t-f{animation:catch 340ms var(--curve) 40ms forwards,flicker 3.2s ease-in-out 420ms infinite}
 .screen.lit .t-i{animation:innerUp 300ms var(--curve) 200ms forwards}
-.screen.lit .glow{animation:bloom 900ms var(--curve) 60ms forwards, breatheGlow 3.6s ease-in-out 960ms infinite}
-.screen.lit .mark{animation:flash 620ms var(--curve) 60ms}
+.screen.lit .glow{animation:bloom 900ms var(--curve) 60ms forwards,breatheGlow 3.6s ease-in-out 960ms infinite}
+.screen.lit .mark{animation:flash 640ms var(--curve) 60ms}
 
-@keyframes catch{
-  0%{opacity:.07;transform:scale(.72,.26)}
-  55%{opacity:1;transform:scale(1.05,1.07)}
-  100%{opacity:1;transform:scale(1,1)}
-}
+@keyframes wash{0%{opacity:0;transform:scale(.06)}38%{opacity:.62}100%{opacity:0;transform:scale(1)}}
+@keyframes catch{0%{opacity:.07;transform:scale(.72,.26)}55%{opacity:1;transform:scale(1.05,1.07)}100%{opacity:1;transform:scale(1,1)}}
 @keyframes innerUp{from{opacity:0;transform:scale(.5)}to{opacity:1;transform:scale(1)}}
-@keyframes bloom{
-  0%{opacity:0;transform:scale(.55)}
-  45%{opacity:.95;transform:scale(1.06)}
-  100%{opacity:.34;transform:scale(1)}
-}
-@keyframes breatheGlow{0%,100%{opacity:.34}50%{opacity:.46}}
+@keyframes bloom{0%{opacity:0;transform:scale(.55)}45%{opacity:.95;transform:scale(1.06)}100%{opacity:.34;transform:scale(1)}}
+@keyframes breatheGlow{0%,100%{opacity:.34}50%{opacity:.47}}
 @keyframes flicker{0%,100%{transform:scale(1,1)}50%{transform:translateY(-.6px) scale(1.008,1.018)}}
-@keyframes flash{0%{filter:brightness(.46) saturate(.45)}40%{filter:brightness(1.22) saturate(1.1)}100%{filter:brightness(1) saturate(1)}}
+@keyframes flash{0%{filter:brightness(.44) saturate(.4)}40%{filter:brightness(1.24) saturate(1.12)}100%{filter:brightness(1) saturate(1)}}
 @keyframes breathe{0%,100%{opacity:.5}50%{opacity:.95}}
 
 @media (prefers-reduced-motion:reduce){
-  .screen,.mark,.t-h,.name,.hint,.foot{transition-duration:1ms}
-  .screen.lit .t-f,.screen.lit .t-i,.screen.lit .glow,.screen.lit .mark{animation:none}
-  .screen.lit .t-f{opacity:1;transform:none}
-  .screen.lit .t-i{opacity:1;transform:none}
+  .screen,.mark,.t-h,.name{transition-duration:1ms}
+  .screen.lit .t-f,.screen.lit .t-i,.screen.lit .glow,.screen.lit .mark,.screen.lit .wash,.hint{animation:none}
+  .screen.lit .t-f,.screen.lit .t-i{opacity:1;transform:none}
   .screen.lit .glow{opacity:.34;transform:scale(1)}
-  .hint{animation:none;opacity:.85}
 }
 </style>
 </head>
 <body>
 <div class="screen" id="screen">
+  <span class="wash"></span>
   <button class="torch" id="tap" aria-label="Light the torch">
     <span class="glow"></span>
     <svg class="mark" viewBox="0 0 60 100" aria-hidden="true">
@@ -108,19 +98,25 @@ body{margin:0;font:400 15px/1.5 "Instrument Sans",system-ui,-apple-system,"Segoe
     </svg>
   </button>
   <p class="name">Pitch <i>Room</i></p>
-  <p class="hint" id="hint">Tap to light</p>
-  <p class="foot" id="foot">Preview only. Nothing in Pitch Room has changed.</p>
+  <p class="hint">Tap to light</p>
+  <nav class="themes" id="themes" aria-label="Which look to preview">
+    <button data-t="light" aria-pressed="true">Light</button>
+    <button data-t="dark" aria-pressed="false">Dark</button>
+    <button data-t="pine" aria-pressed="false">Pine</button>
+  </nav>
 </div>
 <script>
-var s = document.getElementById("screen"), tap = document.getElementById("tap"),
-    foot = document.getElementById("foot"), meta = document.querySelector('meta[name="theme-color"]');
-function light(on){
-  s.classList.toggle("lit", on);
-  meta.content = on ? "#E6E9ED" : "#2A2D31";
-  tap.setAttribute("aria-label", on ? "Put the torch out" : "Light the torch");
-  foot.textContent = on ? "Tap the torch again to see it from the start." : "Preview only. Nothing in Pitch Room has changed.";
-}
-tap.addEventListener("click", function(){ light(!s.classList.contains("lit")) });
+var s=document.getElementById("screen"),tap=document.getElementById("tap"),meta=document.querySelector('meta[name="theme-color"]'),
+    LIT={light:"#E6E9ED",dark:"#2A2D31",pine:"#0E4A44"},UNLIT={light:"#2A2D31",dark:"#E9ECEF",pine:"#E9ECEF"};
+function paint(){var t=document.documentElement.getAttribute("data-theme");meta.content=s.classList.contains("lit")?LIT[t]:UNLIT[t]}
+function light(on){s.classList.toggle("lit",on);tap.setAttribute("aria-label",on?"Put the torch out":"Light the torch");paint()}
+tap.addEventListener("click",function(){light(!s.classList.contains("lit"))});
+document.getElementById("themes").addEventListener("click",function(e){
+  var b=e.target.closest("button[data-t]");if(!b)return;
+  document.documentElement.setAttribute("data-theme",b.dataset.t);
+  this.querySelectorAll("button").forEach(function(x){x.setAttribute("aria-pressed",String(x===b))});
+  light(false);
+});
 </script>
 </body>
 </html>
