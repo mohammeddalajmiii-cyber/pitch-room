@@ -4,95 +4,105 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Pitch Room · opening torch</title>
-<meta name="theme-color" content="#2A2D31">
+<meta name="theme-color" content="#062528">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,800&family=Instrument+Sans:wght@400;600;700&display=swap">
 <style>
-:root{--flame:#5FB3A8;--cool:#7FC9D6;--curve:cubic-bezier(.2,.7,.2,1);--silh:#6B757F}
-/* each look resolves into itself, starting from its opposite */
-[data-theme="light"]{--lit:#E9ECEF;--unlit:#2A2D31;--handle:#2B2E33;--nameink:#22262B;--accent:#0D5E63;--inner:#A8D8D0;--quiet:#7D868F}
-[data-theme="dark"] {--lit:#2A2D31;--unlit:#E9ECEF;--handle:#F2F4F5;--nameink:#F2F4F5;--accent:#5FB3A8;--inner:#A8D8D0;--quiet:#8A939C}
-[data-theme="pine"] {--lit:#0E4A44;--unlit:#E9ECEF;--handle:#FFFFFF;--nameink:#FFFFFF;--accent:#A8D8D0;--inner:#FFFFFF;--quiet:#8FB9B5}
+:root{
+  --night:#062528; --night2:#03181B;        /* dark pine blue: the room before the torch */
+  --silh:#144A50; --hintoff:#2A6B72;        /* everything unlit, in the same family */
+  --flame:#5FB3A8; --cool:#7FC9D6;
+  --curve:cubic-bezier(.2,.7,.2,1);
+}
+[data-theme="light"]{--lit:#E9ECEF;--handle:#2B2E33;--nameink:#22262B;--accent:#0D5E63;--inner:#A8D8D0;--quiet:#7D868F}
+[data-theme="dark"] {--lit:#2A2D31;--handle:#F2F4F5;--nameink:#F2F4F5;--accent:#5FB3A8;--inner:#A8D8D0;--quiet:#8A939C}
+[data-theme="pine"] {--lit:#0E4A44;--handle:#FFFFFF;--nameink:#FFFFFF;--accent:#A8D8D0;--inner:#FFFFFF;--quiet:#8FB9B5}
 *{box-sizing:border-box}
 html,body{height:100%}
-body{margin:0;font:400 15px/1.5 "Instrument Sans",system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-font-smoothing:antialiased;overflow:hidden}
+body{margin:0;font:400 15px/1.5 "Instrument Sans",system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-font-smoothing:antialiased;overflow:hidden;background:var(--night)}
 
 .screen{position:relative;min-height:100dvh;display:grid;align-content:center;justify-items:center;
   padding:24px max(20px,env(safe-area-inset-left,0px)) calc(24px + env(safe-area-inset-bottom,0px));
-  background:var(--unlit);transition:background-color 820ms var(--curve)}
-.screen.lit{background:var(--lit)}
+  background:radial-gradient(130% 90% at 50% 38%,var(--night) 0%,var(--night2) 100%)}
 
-/* the light crossing the whole page */
-.wash{position:absolute;top:34%;left:50%;width:150vmax;height:150vmax;margin:-75vmax 0 0 -75vmax;border-radius:50%;
-  background:radial-gradient(circle,rgba(127,201,214,.55) 0%,rgba(95,179,168,.26) 32%,rgba(95,179,168,0) 62%);
-  opacity:0;transform:scale(.06);pointer-events:none}
-.screen.lit .wash{animation:wash 1020ms var(--curve) 40ms forwards}
+/* the page the torch reveals: wiped in by a circle of light growing from the flame */
+.reveal{position:fixed;inset:0;background:var(--lit);z-index:0;
+  clip-path:circle(0px at var(--ox,50%) var(--oy,40%));
+  transition:clip-path 860ms var(--curve)}
+.screen.lit .reveal{clip-path:circle(170vmax at var(--ox,50%) var(--oy,40%))}
+
+/* the light itself, over the reveal */
+.wash{position:fixed;top:var(--oy,40%);left:var(--ox,50%);width:160vmax;height:160vmax;margin:-80vmax 0 0 -80vmax;border-radius:50%;
+  background:radial-gradient(circle,rgba(127,201,214,.5) 0%,rgba(95,179,168,.22) 30%,rgba(95,179,168,0) 60%);
+  opacity:0;transform:scale(.05);pointer-events:none;z-index:1}
+.screen.lit .wash{animation:wash 1080ms var(--curve) 40ms forwards}
 
 .torch{appearance:none;border:0;background:none;padding:18px 26px 10px;cursor:pointer;display:grid;justify-items:center;
-  position:relative;z-index:1;-webkit-tap-highlight-color:transparent;transition:transform 140ms var(--curve)}
+  position:relative;z-index:2;-webkit-tap-highlight-color:transparent;transition:transform 140ms var(--curve)}
 .torch:active{transform:scale(.99)}
 .torch:focus-visible{outline:2px solid var(--flame);outline-offset:8px;border-radius:20px}
 
-.glow{position:absolute;top:0;left:50%;width:132px;height:132px;margin-left:-66px;border-radius:50%;
-  background:radial-gradient(circle,rgba(127,201,214,.74) 0%,rgba(95,179,168,.28) 44%,rgba(95,179,168,0) 70%);
-  filter:blur(9px);opacity:0;transform:scale(.55);pointer-events:none}
+.glow{position:absolute;top:-6px;left:50%;width:150px;height:150px;margin-left:-75px;border-radius:50%;
+  background:radial-gradient(circle,rgba(127,201,214,.8) 0%,rgba(95,179,168,.3) 42%,rgba(95,179,168,0) 70%);
+  filter:blur(10px);opacity:0;transform:scale(.5);pointer-events:none}
 
-.mark{width:58px;height:96px;display:block;position:relative;filter:brightness(.44) saturate(.4);
-  transition:filter 760ms var(--curve)}
+.mark{width:58px;height:96px;display:block;position:relative;filter:brightness(.52) saturate(.5);
+  transition:filter 800ms var(--curve)}
 .screen.lit .mark{filter:brightness(1) saturate(1)}
-.t-h{fill:var(--silh);transition:fill 760ms var(--curve)}
+.t-h{fill:var(--silh);transition:fill 800ms var(--curve)}
 .screen.lit .t-h{fill:var(--handle)}
-.t-f{fill:var(--flame);opacity:.07;transform-box:fill-box;transform-origin:50% 100%;transform:scale(.72,.26)}
+.t-f{fill:var(--flame);opacity:.12;transform-box:fill-box;transform-origin:50% 100%;transform:scale(.72,.26)}
 .t-i{fill:var(--inner);opacity:0;transform-box:fill-box;transform-origin:50% 100%;transform:scale(.5)}
 
 .name{font:800 30px/1.1 "Bricolage Grotesque","Instrument Sans",system-ui,sans-serif;margin:14px 0 0;letter-spacing:-.01em;
-  color:var(--silh);opacity:.3;transform:translateY(6px);position:relative;z-index:1;
-  transition:color 760ms var(--curve),opacity 540ms var(--curve),transform 540ms var(--curve)}
-.name i{font-style:normal;color:inherit;transition:color 760ms var(--curve)}
+  color:var(--silh);opacity:.55;transform:translateY(6px);position:relative;z-index:2;
+  transition:color 800ms var(--curve),opacity 560ms var(--curve),transform 560ms var(--curve)}
+.name i{font-style:normal;color:inherit;transition:color 800ms var(--curve)}
 .screen.lit .name{color:var(--nameink);opacity:1;transform:none}
 .screen.lit .name i{color:var(--accent)}
 
 .hint{margin:16px 0 0;font:600 11.5px/1 "Instrument Sans",sans-serif;letter-spacing:.14em;text-transform:uppercase;
-  color:var(--quiet);position:relative;z-index:1;animation:breathe 3.4s ease-in-out infinite;transition:opacity 300ms var(--curve)}
+  color:var(--hintoff);position:relative;z-index:2;animation:breathe 3.4s ease-in-out infinite;transition:opacity 300ms var(--curve)}
 .screen.lit .hint{opacity:0;animation:none}
 
-.themes{position:fixed;left:0;right:0;bottom:calc(16px + env(safe-area-inset-bottom,0px));display:flex;gap:6px;
-  justify-content:center;z-index:2}
-.themes button{font:600 12px/1 "Instrument Sans",sans-serif;color:var(--quiet);background:none;border:1px solid currentColor;
-  border-radius:999px;padding:9px 14px;cursor:pointer;opacity:.5;-webkit-tap-highlight-color:transparent;
-  transition:opacity 140ms var(--curve),color 760ms var(--curve)}
+.themes{position:fixed;left:0;right:0;bottom:calc(16px + env(safe-area-inset-bottom,0px));display:flex;gap:6px;justify-content:center;z-index:3}
+.themes button{font:600 12px/1 "Instrument Sans",sans-serif;color:var(--hintoff);background:none;border:1px solid currentColor;
+  border-radius:999px;padding:9px 14px;cursor:pointer;opacity:.55;-webkit-tap-highlight-color:transparent;
+  transition:opacity 140ms var(--curve),color 800ms var(--curve)}
+.screen.lit .themes button{color:var(--quiet)}
 .themes button[aria-pressed="true"]{opacity:1}
 
 .screen.lit .t-f{animation:catch 340ms var(--curve) 40ms forwards,flicker 3.2s ease-in-out 420ms infinite}
 .screen.lit .t-i{animation:innerUp 300ms var(--curve) 200ms forwards}
-.screen.lit .glow{animation:bloom 900ms var(--curve) 60ms forwards,breatheGlow 3.6s ease-in-out 960ms infinite}
-.screen.lit .mark{animation:flash 640ms var(--curve) 60ms}
+.screen.lit .glow{animation:bloom 940ms var(--curve) 60ms forwards,breatheGlow 3.6s ease-in-out 1000ms infinite}
+.screen.lit .mark{animation:flash 660ms var(--curve) 60ms}
 
-@keyframes wash{0%{opacity:0;transform:scale(.06)}38%{opacity:.62}100%{opacity:0;transform:scale(1)}}
-@keyframes catch{0%{opacity:.07;transform:scale(.72,.26)}55%{opacity:1;transform:scale(1.05,1.07)}100%{opacity:1;transform:scale(1,1)}}
+@keyframes wash{0%{opacity:0;transform:scale(.05)}34%{opacity:.7}100%{opacity:0;transform:scale(1)}}
+@keyframes catch{0%{opacity:.12;transform:scale(.72,.26)}55%{opacity:1;transform:scale(1.05,1.07)}100%{opacity:1;transform:scale(1,1)}}
 @keyframes innerUp{from{opacity:0;transform:scale(.5)}to{opacity:1;transform:scale(1)}}
-@keyframes bloom{0%{opacity:0;transform:scale(.55)}45%{opacity:.95;transform:scale(1.06)}100%{opacity:.34;transform:scale(1)}}
-@keyframes breatheGlow{0%,100%{opacity:.34}50%{opacity:.47}}
+@keyframes bloom{0%{opacity:0;transform:scale(.5)}42%{opacity:1;transform:scale(1.08)}100%{opacity:.32;transform:scale(1)}}
+@keyframes breatheGlow{0%,100%{opacity:.32}50%{opacity:.46}}
 @keyframes flicker{0%,100%{transform:scale(1,1)}50%{transform:translateY(-.6px) scale(1.008,1.018)}}
-@keyframes flash{0%{filter:brightness(.44) saturate(.4)}40%{filter:brightness(1.24) saturate(1.12)}100%{filter:brightness(1) saturate(1)}}
-@keyframes breathe{0%,100%{opacity:.5}50%{opacity:.95}}
+@keyframes flash{0%{filter:brightness(.52) saturate(.5)}38%{filter:brightness(1.26) saturate(1.14)}100%{filter:brightness(1) saturate(1)}}
+@keyframes breathe{0%,100%{opacity:.45}50%{opacity:.9}}
 
 @media (prefers-reduced-motion:reduce){
-  .screen,.mark,.t-h,.name{transition-duration:1ms}
+  .reveal,.mark,.t-h,.name{transition-duration:1ms}
   .screen.lit .t-f,.screen.lit .t-i,.screen.lit .glow,.screen.lit .mark,.screen.lit .wash,.hint{animation:none}
   .screen.lit .t-f,.screen.lit .t-i{opacity:1;transform:none}
-  .screen.lit .glow{opacity:.34;transform:scale(1)}
+  .screen.lit .glow{opacity:.32;transform:scale(1)}
 }
 </style>
 </head>
 <body>
 <div class="screen" id="screen">
+  <span class="reveal"></span>
   <span class="wash"></span>
   <button class="torch" id="tap" aria-label="Light the torch">
     <span class="glow"></span>
-    <svg class="mark" viewBox="0 0 60 100" aria-hidden="true">
-      <path class="t-f" d="M30 2C40 12 45 22 45 34A15 15 0 0 1 15 34C15 22 20 12 30 2Z"/>
+    <svg class="mark" id="mark" viewBox="0 0 60 100" aria-hidden="true">
+      <path class="t-f" id="flame" d="M30 2C40 12 45 22 45 34A15 15 0 0 1 15 34C15 22 20 12 30 2Z"/>
       <path class="t-i" d="M30 21C34.5 26.5 36.5 31 36.5 38A6.5 6.5 0 0 1 23.5 38C23.5 31 25.5 26.5 30 21Z"/>
       <path class="t-h" d="M20 66A10 10 0 0 1 40 66L36.5 92A6.5 6.5 0 0 1 23.5 92Z"/>
     </svg>
@@ -106,11 +116,19 @@ body{margin:0;font:400 15px/1.5 "Instrument Sans",system-ui,-apple-system,"Segoe
   </nav>
 </div>
 <script>
-var s=document.getElementById("screen"),tap=document.getElementById("tap"),meta=document.querySelector('meta[name="theme-color"]'),
-    LIT={light:"#E6E9ED",dark:"#2A2D31",pine:"#0E4A44"},UNLIT={light:"#2A2D31",dark:"#E9ECEF",pine:"#E9ECEF"};
-function paint(){var t=document.documentElement.getAttribute("data-theme");meta.content=s.classList.contains("lit")?LIT[t]:UNLIT[t]}
-function light(on){s.classList.toggle("lit",on);tap.setAttribute("aria-label",on?"Put the torch out":"Light the torch");paint()}
+var s=document.getElementById("screen"),tap=document.getElementById("tap"),flame=document.getElementById("flame"),
+    meta=document.querySelector('meta[name="theme-color"]'),LIT={light:"#E6E9ED",dark:"#2A2D31",pine:"#0E4A44"};
+// the light starts exactly where the flame is, on any screen size
+function origin(){
+  var r=flame.getBoundingClientRect();
+  s.style.setProperty("--ox",(r.left+r.width/2)/innerWidth*100+"%");
+  s.style.setProperty("--oy",(r.top+r.height*0.62)/innerHeight*100+"%");
+}
+function paint(){var t=document.documentElement.getAttribute("data-theme");meta.content=s.classList.contains("lit")?LIT[t]:"#062528"}
+function light(on){origin();s.classList.toggle("lit",on);tap.setAttribute("aria-label",on?"Put the torch out":"Light the torch");paint()}
 tap.addEventListener("click",function(){light(!s.classList.contains("lit"))});
+addEventListener("resize",origin);addEventListener("orientationchange",function(){setTimeout(origin,200)});
+origin();
 document.getElementById("themes").addEventListener("click",function(e){
   var b=e.target.closest("button[data-t]");if(!b)return;
   document.documentElement.setAttribute("data-theme",b.dataset.t);
