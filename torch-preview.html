@@ -1,95 +1,126 @@
 <!doctype html>
-<html lang="en" data-theme="light">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Pitch Room · opening torch (preview)</title>
-<meta name="theme-color" content="#E6E9ED">
+<title>Pitch Room · opening torch</title>
+<meta name="theme-color" content="#2A2D31">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,800&family=Instrument+Sans:wght@400;600;700&display=swap">
 <style>
-:root{--mist:#E9ECEF;--ink:#22262B;--muted:#59636E;--line:#D3D9DF;--teal:#0D5E63;--accent:#5FB3A8;--curve:cubic-bezier(.2,.7,.2,1)}
+:root{
+  --graphite:#2A2D31; --mist:#E9ECEF; --ink:#22262B; --muted:#59636E;
+  --flame:#5FB3A8; --inner:#A8D8D0; --teal:#0D5E63;
+  --curve:cubic-bezier(.2,.7,.2,1);
+}
 *{box-sizing:border-box}
-body{margin:0;background:var(--mist);color:var(--ink);font:400 15px/1.5 "Instrument Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
-  padding:16px max(16px,env(safe-area-inset-left,0px)) calc(28px + env(safe-area-inset-bottom,0px))}
-h1{font:800 26px/1.15 "Bricolage Grotesque","Instrument Sans",system-ui,sans-serif;margin:4px 0 2px}
-.sub{color:var(--muted);margin:0 0 18px;font-size:14px}
-.card{background:#fff;border:1px solid var(--line);border-radius:18px;padding:20px 16px;margin-bottom:14px;display:grid;gap:10px;justify-items:center;text-align:center}
-.kick{display:flex;align-items:center;gap:8px;justify-self:start;font:700 11.5px/1 "Instrument Sans",sans-serif;letter-spacing:.09em;text-transform:uppercase;color:var(--ink)}
-.kick::before{content:"";width:14px;height:3px;border-radius:2px;background:var(--teal)}
-.stage{position:relative;display:grid;place-items:center;width:100%;min-height:150px}
-.glow{position:absolute;top:24px;width:86px;height:86px;border-radius:50%;background:radial-gradient(circle,rgba(95,179,168,.55),rgba(95,179,168,0) 68%);filter:blur(7px);opacity:0;pointer-events:none}
-.mark{width:52px;height:86px;flex:none;display:block}
-.mark .t-f{fill:#5FB3A8}.mark .t-i{fill:#A8D8D0}.mark .t-h{fill:#2B2E33}
-.name{font:800 27px/1.15 "Bricolage Grotesque","Instrument Sans",sans-serif;margin:8px 0 0}
-.name i{font-style:normal;color:var(--accent)}
-.note{color:var(--muted);font-size:13.5px;margin:0;max-width:34ch}
-.btn{font:600 14px/1 "Instrument Sans",sans-serif;color:#fff;background:var(--teal);border:0;border-radius:999px;padding:11px 18px;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:transform 140ms var(--curve)}
-.btn:active{transform:scale(.98)}
-.btn.quiet{background:none;color:var(--teal);padding:8px 6px}
-.hint{color:var(--muted);font-size:12.5px;letter-spacing:.06em;text-transform:uppercase;font-weight:600;margin:0}
+html,body{height:100%}
+body{margin:0;font:400 15px/1.5 "Instrument Sans",system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-font-smoothing:antialiased}
 
-/* ---- the lighting ---- */
-.play .t-h{animation:handleIn 220ms var(--curve) both}
-.play .t-f{transform-box:fill-box;transform-origin:50% 100%;animation:flameUp 320ms var(--curve) 170ms both,flicker 2.6s ease-in-out 620ms infinite}
-.play .t-i{transform-box:fill-box;transform-origin:50% 100%;animation:innerIn 260ms var(--curve) 330ms both}
-.play .glow{animation:glowIn 760ms var(--curve) 200ms both}
-.play .name{animation:riseIn 220ms var(--curve) 430ms both}
-.dim .t-f,.dim .t-i{opacity:0}
-.dim .glow{opacity:0}
+.screen{
+  min-height:100dvh;display:grid;align-content:center;justify-items:center;gap:0;
+  padding:24px max(20px,env(safe-area-inset-left,0px)) calc(24px + env(safe-area-inset-bottom,0px));
+  background:var(--graphite);
+  transition:background-color 760ms var(--curve);
+}
+.screen.lit{background:var(--mist)}
 
-@keyframes handleIn{from{opacity:0;transform:translateY(7px)}to{opacity:1;transform:none}}
-@keyframes flameUp{0%{opacity:0;transform:translateY(9px) scale(.68,.3)}62%{opacity:1;transform:translateY(-1px) scale(1.03,1.06)}100%{opacity:1;transform:none}}
-@keyframes innerIn{from{opacity:0;transform:scale(.6)}to{opacity:1;transform:none}}
-@keyframes glowIn{0%{opacity:0}55%{opacity:.85}100%{opacity:.4}}
-@keyframes flicker{0%,100%{transform:none}50%{transform:translateY(-.7px) scale(1.01,1.02)}}
-@keyframes riseIn{from{opacity:0;transform:translateY(7px)}to{opacity:1;transform:none}}
+/* the torch */
+.torch{appearance:none;border:0;background:none;padding:18px 24px 10px;cursor:pointer;
+  display:grid;justify-items:center;position:relative;-webkit-tap-highlight-color:transparent;
+  transition:transform 140ms var(--curve)}
+.torch:active{transform:scale(.99)}
+.torch:focus-visible{outline:2px solid var(--flame);outline-offset:8px;border-radius:20px}
+
+.glow{position:absolute;top:0;left:50%;width:124px;height:124px;margin-left:-62px;border-radius:50%;
+  background:radial-gradient(circle,rgba(95,179,168,.72) 0%,rgba(95,179,168,.26) 42%,rgba(95,179,168,0) 70%);
+  filter:blur(9px);opacity:0;transform:scale(.55);pointer-events:none}
+
+.mark{width:58px;height:96px;display:block;position:relative;
+  filter:brightness(.46) saturate(.45);
+  transition:filter 700ms var(--curve)}
+.screen.lit .mark{filter:brightness(1) saturate(1)}
+
+.t-h{fill:#6B757F;transition:fill 700ms var(--curve)}
+.screen.lit .t-h{fill:#2B2E33}
+.t-f{fill:var(--flame);opacity:.07;transform-box:fill-box;transform-origin:50% 100%;transform:scale(.72,.26)}
+.t-i{fill:var(--inner);opacity:0;transform-box:fill-box;transform-origin:50% 100%;transform:scale(.5)}
+
+/* the name */
+.name{font:800 30px/1.1 "Bricolage Grotesque","Instrument Sans",system-ui,sans-serif;
+  margin:14px 0 0;letter-spacing:-.01em;color:#6B757F;opacity:.3;transform:translateY(6px);
+  transition:color 700ms var(--curve),opacity 520ms var(--curve),transform 520ms var(--curve)}
+.name i{font-style:normal;color:inherit;transition:color 700ms var(--curve)}
+.screen.lit .name{color:var(--ink);opacity:1;transform:none}
+.screen.lit .name i{color:var(--teal)}
+
+.hint{margin:16px 0 0;font:600 11.5px/1 "Instrument Sans",sans-serif;letter-spacing:.14em;
+  text-transform:uppercase;color:#7D868F;opacity:.85;animation:breathe 3.4s ease-in-out infinite;
+  transition:opacity 300ms var(--curve),color 700ms var(--curve)}
+.screen.lit .hint{opacity:0;animation:none}
+
+.foot{position:fixed;left:0;right:0;bottom:calc(14px + env(safe-area-inset-bottom,0px));
+  text-align:center;font-size:12px;color:#7D868F;margin:0;padding:0 20px;
+  transition:color 700ms var(--curve)}
+.screen.lit .foot{color:var(--muted)}
+
+/* lighting it */
+.screen.lit .t-f{animation:catch 340ms var(--curve) 40ms forwards, flicker 3.2s ease-in-out 420ms infinite}
+.screen.lit .t-i{animation:innerUp 300ms var(--curve) 200ms forwards}
+.screen.lit .glow{animation:bloom 900ms var(--curve) 60ms forwards, breatheGlow 3.6s ease-in-out 960ms infinite}
+.screen.lit .mark{animation:flash 620ms var(--curve) 60ms}
+
+@keyframes catch{
+  0%{opacity:.07;transform:scale(.72,.26)}
+  55%{opacity:1;transform:scale(1.05,1.07)}
+  100%{opacity:1;transform:scale(1,1)}
+}
+@keyframes innerUp{from{opacity:0;transform:scale(.5)}to{opacity:1;transform:scale(1)}}
+@keyframes bloom{
+  0%{opacity:0;transform:scale(.55)}
+  45%{opacity:.95;transform:scale(1.06)}
+  100%{opacity:.34;transform:scale(1)}
+}
+@keyframes breatheGlow{0%,100%{opacity:.34}50%{opacity:.46}}
+@keyframes flicker{0%,100%{transform:scale(1,1)}50%{transform:translateY(-.6px) scale(1.008,1.018)}}
+@keyframes flash{0%{filter:brightness(.46) saturate(.45)}40%{filter:brightness(1.22) saturate(1.1)}100%{filter:brightness(1) saturate(1)}}
+@keyframes breathe{0%,100%{opacity:.5}50%{opacity:.95}}
 
 @media (prefers-reduced-motion:reduce){
-  .play .t-h,.play .t-f,.play .t-i,.play .name,.play .glow{animation:none}
-  .play .glow{opacity:.4}
-  .dim .t-f,.dim .t-i{opacity:1}
+  .screen,.mark,.t-h,.name,.hint,.foot{transition-duration:1ms}
+  .screen.lit .t-f,.screen.lit .t-i,.screen.lit .glow,.screen.lit .mark{animation:none}
+  .screen.lit .t-f{opacity:1;transform:none}
+  .screen.lit .t-i{opacity:1;transform:none}
+  .screen.lit .glow{opacity:.34;transform:scale(1)}
+  .hint{animation:none;opacity:.85}
 }
 </style>
 </head>
 <body>
-<h1>The opening torch</h1>
-<p class="sub">Two ways it could work. Real size, real colours, real timing — this page is only a preview and changes nothing in Pitch Room.</p>
-
-<p class="kick">One · lights itself</p>
-<div class="card">
-  <div class="stage" id="s1">
+<div class="screen" id="screen">
+  <button class="torch" id="tap" aria-label="Light the torch">
     <span class="glow"></span>
-    <svg class="mark" viewBox="0 0 60 100" aria-hidden="true"><path class="t-f" d="M30 2C40 12 45 22 45 34A15 15 0 0 1 15 34C15 22 20 12 30 2Z"/><path class="t-i" d="M30 21C34.5 26.5 36.5 31 36.5 38A6.5 6.5 0 0 1 23.5 38C23.5 31 25.5 26.5 30 21Z"/><path class="t-h" d="M20 66A10 10 0 0 1 40 66L36.5 92A6.5 6.5 0 0 1 23.5 92Z"/></svg>
-  </div>
+    <svg class="mark" viewBox="0 0 60 100" aria-hidden="true">
+      <path class="t-f" d="M30 2C40 12 45 22 45 34A15 15 0 0 1 15 34C15 22 20 12 30 2Z"/>
+      <path class="t-i" d="M30 21C34.5 26.5 36.5 31 36.5 38A6.5 6.5 0 0 1 23.5 38C23.5 31 25.5 26.5 30 21Z"/>
+      <path class="t-h" d="M20 66A10 10 0 0 1 40 66L36.5 92A6.5 6.5 0 0 1 23.5 92Z"/>
+    </svg>
+  </button>
   <p class="name">Pitch <i>Room</i></p>
-  <p class="note">The handle arrives, the flame catches, the board opens. Under a second, no tap, and the lighting is the loading.</p>
-  <button class="btn quiet" data-play="s1">Play again</button>
+  <p class="hint" id="hint">Tap to light</p>
+  <p class="foot" id="foot">Preview only. Nothing in Pitch Room has changed.</p>
 </div>
-
-<p class="kick">Two · tap to light</p>
-<div class="card">
-  <div class="stage dim" id="s2">
-    <span class="glow"></span>
-    <svg class="mark" viewBox="0 0 60 100" aria-hidden="true"><path class="t-f" d="M30 2C40 12 45 22 45 34A15 15 0 0 1 15 34C15 22 20 12 30 2Z"/><path class="t-i" d="M30 21C34.5 26.5 36.5 31 36.5 38A6.5 6.5 0 0 1 23.5 38C23.5 31 25.5 26.5 30 21Z"/><path class="t-h" d="M20 66A10 10 0 0 1 40 66L36.5 92A6.5 6.5 0 0 1 23.5 92Z"/></svg>
-  </div>
-  <p class="hint" id="h2">Tap the torch</p>
-  <p class="note">The same thing, but it waits for you. Lovely once. Twenty times a day, it is a door you have to open before you can start work.</p>
-  <button class="btn quiet" data-reset="s2">Put it out</button>
-</div>
-
-<p class="kick">My reading</p>
-<div class="card" style="justify-items:start;text-align:left">
-  <p class="note" style="max-width:none">One, for every open. Two as a welcome the very first time someone signs in, then never again. That way it greets new people and stays out of the way of the five of you who live in it.</p>
-</div>
-
 <script>
-function play(id){ var s=document.getElementById(id); s.classList.remove("play","dim"); void s.offsetWidth; s.classList.add("play") }
-document.querySelectorAll("[data-play]").forEach(function(b){ b.addEventListener("click", function(){ play(b.dataset.play) }) });
-document.querySelectorAll("[data-reset]").forEach(function(b){ b.addEventListener("click", function(){ var s=document.getElementById(b.dataset.reset); s.classList.remove("play"); s.classList.add("dim"); document.getElementById("h2").textContent="Tap the torch" }) });
-document.getElementById("s2").addEventListener("click", function(){ if(!this.classList.contains("play")){ play("s2"); document.getElementById("h2").textContent="Lit" } });
-addEventListener("load", function(){ play("s1") });
+var s = document.getElementById("screen"), tap = document.getElementById("tap"),
+    foot = document.getElementById("foot"), meta = document.querySelector('meta[name="theme-color"]');
+function light(on){
+  s.classList.toggle("lit", on);
+  meta.content = on ? "#E6E9ED" : "#2A2D31";
+  tap.setAttribute("aria-label", on ? "Put the torch out" : "Light the torch");
+  foot.textContent = on ? "Tap the torch again to see it from the start." : "Preview only. Nothing in Pitch Room has changed.";
+}
+tap.addEventListener("click", function(){ light(!s.classList.contains("lit")) });
 </script>
 </body>
 </html>
