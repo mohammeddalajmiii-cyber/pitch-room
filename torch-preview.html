@@ -9,7 +9,9 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,800&family=Instrument+Sans:wght@400;600;700&display=swap">
 <style>
+@property --r{syntax:"<length>";initial-value:0px;inherits:true}
 :root{
+  --r:0px;
   --night:#062528; --night2:#03181B;        /* dark pine blue: the room before the torch */
   --silh:#144A50; --hintoff:#2A6B72;        /* everything unlit, in the same family */
   --flame:#5FB3A8; --cool:#7FC9D6;
@@ -31,6 +33,19 @@ body{margin:0;font:400 15px/1.5 "Instrument Sans",system-ui,-apple-system,"Segoe
   clip-path:circle(0px at var(--ox,50%) var(--oy,40%));
   transition:clip-path 860ms var(--curve)}
 .screen.lit .reveal{clip-path:circle(170vmax at var(--ox,50%) var(--oy,40%))}
+/* where the browser allows it, the light has a soft edge rather than a cut one */
+@supports (background:paint(x)) or (animation-timeline:scroll()){
+  .reveal{clip-path:none;transition:--r 920ms var(--curve);
+    -webkit-mask-image:radial-gradient(circle at var(--ox,50%) var(--oy,40%),#000 0,#000 calc(var(--r) - 110px),rgba(0,0,0,.45) calc(var(--r) - 34px),transparent var(--r));
+    mask-image:radial-gradient(circle at var(--ox,50%) var(--oy,40%),#000 0,#000 calc(var(--r) - 110px),rgba(0,0,0,.45) calc(var(--r) - 34px),transparent var(--r))}
+  .screen.lit .reveal{--r:200vmax}
+}
+
+/* the dark corners pull back as the light arrives */
+.vign{position:fixed;inset:0;z-index:1;pointer-events:none;
+  background:radial-gradient(120% 85% at var(--ox,50%) var(--oy,40%),rgba(3,24,27,0) 30%,rgba(3,24,27,.72) 100%);
+  opacity:1;transition:opacity 900ms var(--curve)}
+.screen.lit .vign{opacity:0}
 
 /* the light itself, over the reveal */
 .wash{position:fixed;top:var(--oy,40%);left:var(--ox,50%);width:160vmax;height:160vmax;margin:-80vmax 0 0 -80vmax;border-radius:50%;
@@ -53,6 +68,8 @@ body{margin:0;font:400 15px/1.5 "Instrument Sans",system-ui,-apple-system,"Segoe
 .t-h{fill:var(--silh);transition:fill 800ms var(--curve)}
 .screen.lit .t-h{fill:var(--handle)}
 .t-f{fill:var(--flame);opacity:.12;transform-box:fill-box;transform-origin:50% 100%;transform:scale(.72,.26)}
+.t-l{opacity:0;transition:opacity 700ms var(--curve)}
+.screen.lit .t-l{opacity:1}
 .t-i{fill:var(--inner);opacity:0;transform-box:fill-box;transform-origin:50% 100%;transform:scale(.5)}
 
 .name{font:800 30px/1.1 "Bricolage Grotesque","Instrument Sans",system-ui,sans-serif;margin:14px 0 0;letter-spacing:-.01em;
@@ -61,6 +78,8 @@ body{margin:0;font:400 15px/1.5 "Instrument Sans",system-ui,-apple-system,"Segoe
 .name i{font-style:normal;color:inherit;transition:color 800ms var(--curve)}
 .screen.lit .name{color:var(--nameink);opacity:1;transform:none}
 .screen.lit .name i{color:var(--accent)}
+.screen.lit .name{animation:caught 760ms var(--curve) 180ms}
+@keyframes caught{0%{filter:brightness(1)}30%{filter:brightness(1.5) drop-shadow(0 0 12px rgba(127,201,214,.5))}100%{filter:brightness(1)}}
 
 .hint{margin:16px 0 0;font:600 11.5px/1 "Instrument Sans",sans-serif;letter-spacing:.14em;text-transform:uppercase;
   color:var(--hintoff);position:relative;z-index:2;animation:breathe 3.4s ease-in-out infinite;transition:opacity 300ms var(--curve)}
@@ -88,7 +107,8 @@ body{margin:0;font:400 15px/1.5 "Instrument Sans",system-ui,-apple-system,"Segoe
 @keyframes breathe{0%,100%{opacity:.45}50%{opacity:.9}}
 
 @media (prefers-reduced-motion:reduce){
-  .reveal,.mark,.t-h,.name{transition-duration:1ms}
+  .reveal,.mark,.t-h,.t-l,.name,.vign{transition-duration:1ms}
+  .screen.lit .name{animation:none}
   .screen.lit .t-f,.screen.lit .t-i,.screen.lit .glow,.screen.lit .mark,.screen.lit .wash,.hint{animation:none}
   .screen.lit .t-f,.screen.lit .t-i{opacity:1;transform:none}
   .screen.lit .glow{opacity:.32;transform:scale(1)}
@@ -98,13 +118,20 @@ body{margin:0;font:400 15px/1.5 "Instrument Sans",system-ui,-apple-system,"Segoe
 <body>
 <div class="screen" id="screen">
   <span class="reveal"></span>
+  <span class="vign"></span>
   <span class="wash"></span>
   <button class="torch" id="tap" aria-label="Light the torch">
     <span class="glow"></span>
     <svg class="mark" id="mark" viewBox="0 0 60 100" aria-hidden="true">
+      <defs><linearGradient id="fall" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#CDEBE6" stop-opacity=".62"/>
+        <stop offset=".42" stop-color="#A8D8D0" stop-opacity=".16"/>
+        <stop offset="1" stop-color="#A8D8D0" stop-opacity="0"/>
+      </linearGradient></defs>
       <path class="t-f" id="flame" d="M30 2C40 12 45 22 45 34A15 15 0 0 1 15 34C15 22 20 12 30 2Z"/>
       <path class="t-i" d="M30 21C34.5 26.5 36.5 31 36.5 38A6.5 6.5 0 0 1 23.5 38C23.5 31 25.5 26.5 30 21Z"/>
       <path class="t-h" d="M20 66A10 10 0 0 1 40 66L36.5 92A6.5 6.5 0 0 1 23.5 92Z"/>
+      <path class="t-l" d="M20 66A10 10 0 0 1 40 66L36.5 92A6.5 6.5 0 0 1 23.5 92Z" fill="url(#fall)"/>
     </svg>
   </button>
   <p class="name">Pitch <i>Room</i></p>
