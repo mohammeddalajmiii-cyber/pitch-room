@@ -1126,7 +1126,7 @@ input,select,textarea{background-color:var(--field)}
   .topbar{padding-block:9px;margin-bottom:8px;gap:8px;background:color-mix(in srgb,var(--bg) 97%,transparent);backdrop-filter:none;-webkit-backdrop-filter:none;border-bottom:1px solid var(--line)}
   .brand{font-size:19px;gap:8px}
   .brand-sub{display:none}
-  .mark{width:15px;height:25px}
+  .mark:not(.mark-lg){width:15px;height:25px}   /* the small mark in the top bar; the large one keeps its own size */
   .brand{white-space:nowrap}
   #me-btn{display:none}
   .status{max-width:32vw;font-size:12px}
