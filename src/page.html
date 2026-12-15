@@ -2927,6 +2927,7 @@ body.sheet-open{overflow:hidden}
 @property --tb-r{syntax:"<length>";initial-value:0px;inherits:true}
 #boot.tb{position:fixed;inset:0;z-index:30;max-width:none;margin:0;padding:24px;display:grid;align-content:center;justify-items:center;gap:0;
   background:radial-gradient(130% 90% at 50% 38%,#062528 0%,#03181B 100%);--tb-r:0px}
+#boot.tb-gone{opacity:0;transition:opacity 440ms cubic-bezier(.2,.7,.2,1)}
 #boot.tb .bt-reveal{position:absolute;inset:0;background:var(--bg);clip-path:circle(0px at 50% var(--tb-oy,40%));transition:clip-path 900ms cubic-bezier(.2,.7,.2,1)}
 #boot.tb.lit .bt-reveal{clip-path:circle(175vmax at 50% var(--tb-oy,40%))}
 @supports (background:paint(x)) or (animation-timeline:scroll()){
@@ -3136,8 +3137,22 @@ body.sheet-open{overflow:hidden}
 <div class="toast" id="toast" hidden></div>
 <div class="pings" id="pings" aria-live="polite"></div>
 <script>
-  // Returning visitors skip the loading screen and see their page right away.
-  try { if (localStorage.getItem("pitchroom-cache-v1")) { document.getElementById("boot").hidden = true; document.getElementById("app").hidden = false } } catch (e) {}
+  // Returning visitors see their page right away. Once a day, the torch is lit over the top of it
+  // first: the board is already there underneath, so nothing is held back and nobody can be stranded.
+  try {
+    if (localStorage.getItem("pitchroom-cache-v1")) {
+      var _b = document.getElementById("boot"), _a = document.getElementById("app");
+      _a.hidden = false;
+      var _d = new Date(), _today = _d.getFullYear() + "-" + (_d.getMonth() + 1) + "-" + _d.getDate();
+      if (localStorage.getItem("torchDay") === _today) { _b.hidden = true }
+      else {
+        localStorage.setItem("torchDay", _today);
+        _b.classList.add("tb-over");
+        setTimeout(function () { _b.classList.add("tb-gone") }, 1150);
+        setTimeout(function () { _b.hidden = true; _b.classList.remove("tb-gone", "tb-over") }, 1620);
+      }
+    }
+  } catch (e) { try { document.getElementById("boot").hidden = true; document.getElementById("app").hidden = false } catch (e2) {} }
   // The opening torch. Only runs when the loading screen is actually shown.
   (function () {
     var b = document.getElementById("boot"); if (!b || b.hidden) return;
@@ -3147,6 +3162,7 @@ body.sheet-open{overflow:hidden}
     function light() { aim(); b.classList.add("lit") }
     b.addEventListener("click", light);
     aim(); addEventListener("resize", aim);
+    if (b.classList.contains("tb-over")) { var p = b.querySelector("p"); if (p) p.style.visibility = "hidden" }
     setTimeout(light, 260);   // lights itself: a tap only brings it forward
   })();
   // Never leave someone on "Loading…" forever: if the sign-in service can't load (weak or blocked connection),
