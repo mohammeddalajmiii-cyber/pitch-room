@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Pitch Room · pine, old and new</title>
+<meta name="theme-color" content="#0A3833">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,800&family=Instrument+Sans:wght@400;500;600;700&display=swap">
+<style>
+/* ---- the pine you have now ---- */
+.old{--bg:#0E4A44;--surface:rgba(9,54,49,.92);--solid:#0B3D38;--ink:#F2F6F5;--muted:#B4C9C5;--line:rgba(255,255,255,.12);
+  --accent:#A8D8D0;--fill:#454B53;--accent-soft:#185D55;--on-accent:#FFFFFF;--tone:#A8D8D0;
+  --keep:#6FD6A3;--keep-soft:#123F2E;--drop:#F59A86;--warn:#F3BE6A;--field:#0A3934}
+/* ---- the pine I am proposing ---- */
+.new{--bg:#0A3833;--surface:#08302A;--solid:#09332C;--ink:#EAF2F0;--muted:#9FBAB4;--line:rgba(168,216,208,.15);
+  --accent:#A8D8D0;--fill:#A8D8D0;--accent-soft:#12463F;--on-accent:#06302C;--tone:#A8D8D0;
+  --keep:#74D9AE;--keep-soft:#0C3A2C;--drop:#E3A79A;--warn:#E6C48F;--field:#072B26}
+*{box-sizing:border-box}
+body{margin:0;background:#04201D;color:#EAF2F0;font:15px/1.55 "Instrument Sans",system-ui,sans-serif;-webkit-font-smoothing:antialiased;
+  padding:18px max(14px,env(safe-area-inset-left,0px)) calc(32px + env(safe-area-inset-bottom,0px))}
+h1{font:800 24px/1.2 "Bricolage Grotesque","Instrument Sans",sans-serif;margin:0 0 4px}
+.lede{color:#8FB0AA;margin:0 0 20px;font-size:14px}
+.label{display:flex;align-items:center;gap:8px;margin:22px 0 8px;font:700 11.5px/1 "Instrument Sans";letter-spacing:.1em;text-transform:uppercase;color:#8FB0AA}
+.label::before{content:"";width:14px;height:3px;border-radius:2px;background:#A8D8D0}
+/* a slice of the real thing */
+.app{background:var(--bg);border-radius:20px;padding:16px 14px 18px;color:var(--ink);display:grid;gap:12px}
+.bar{display:flex;align-items:center;gap:9px;padding-bottom:12px;border-bottom:1px solid var(--line)}
+.torch{width:15px;height:25px;flex:none}
+.bar b{font:800 17px/1 "Bricolage Grotesque",sans-serif}
+.bar b i{font-style:normal;color:var(--accent)}
+.bar .sp{flex:1}
+.pill{font:600 11px/1 "Instrument Sans";padding:6px 10px;border-radius:999px;background:var(--accent-soft);color:var(--accent)}
+.hi{font:800 22px/1.15 "Bricolage Grotesque",sans-serif;margin:4px 0 0}
+.sub{color:var(--muted);font-size:13.5px;margin:2px 0 0}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:13px 14px;display:grid;gap:7px}
+.row{display:flex;align-items:center;gap:10px}
+.card b{font-size:14.5px;font-weight:700}
+.card .m{color:var(--muted);font-size:12.5px}
+.btn{font:600 13px/1 "Instrument Sans";border:0;border-radius:999px;padding:10px 15px;background:var(--fill);color:var(--on-accent);cursor:pointer}
+.btn.ghost{background:transparent;color:var(--accent);border:1px solid var(--line)}
+.btn.drop{background:transparent;color:var(--drop);border:1px solid var(--line)}
+.bar2{height:5px;border-radius:3px;background:var(--accent-soft);overflow:hidden}
+.bar2 i{display:block;height:100%;background:var(--keep);width:62%}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chip{font:600 11.5px/1 "Instrument Sans";padding:7px 11px;border-radius:999px;border:1px solid var(--line);color:var(--muted)}
+.chip.on{background:var(--accent-soft);color:var(--accent);border-color:transparent}
+.chip.keep{background:var(--keep-soft);color:var(--keep);border-color:transparent}
+.chip.warn{color:var(--warn)}
+.field{background:var(--field);border:1px solid var(--line);border-radius:14px;padding:11px 13px;color:var(--muted);font-size:13.5px}
+.msg{background:var(--accent-soft);color:var(--ink);border-radius:16px 16px 16px 5px;padding:9px 12px;font-size:13.5px;max-width:80%}
+.msg.me{background:var(--fill);color:var(--on-accent);border-radius:16px 16px 5px 16px;margin-left:auto}
+.note{color:#8FB0AA;font-size:12.5px;margin:8px 2px 0}
+</style>
+</head>
+<body>
+<h1>Pine, old and new</h1>
+<p class="lede">The same slice of Pitch Room in both. Scroll between them and watch the buttons, the progress bar and the chips.</p>
+
+<p class="label">What you have now</p>
+<div class="app old" id="a1"></div>
+<p class="note">Grey primary button on a green page, a vivid page colour that crowds everything, salmon and amber alerts against green.</p>
+
+<p class="label">What I am proposing</p>
+<div class="app new" id="a2"></div>
+<p class="note">Page calmed and deepened, cards sit below it as they do in your dark look, pale teal takes over the actions with deep pine text, and the alert colours are pulled back towards the family so they read without shouting.</p>
+
+<script>
+var TORCH = '<svg class="torch" viewBox="0 0 60 100" aria-hidden="true"><path d="M30 2C40 12 45 22 45 34A15 15 0 0 1 15 34C15 22 20 12 30 2Z" fill="#A8D8D0"/><path d="M30 21C34.5 26.5 36.5 31 36.5 38A6.5 6.5 0 0 1 23.5 38C23.5 31 25.5 26.5 30 21Z" fill="#FFFFFF"/><path d="M20 66A10 10 0 0 1 40 66L36.5 92A6.5 6.5 0 0 1 23.5 92Z" fill="#FFFFFF"/></svg>';
+var UI = TORCH + '<b>Pitch <i>Room</i></b><span class="sp"></span><span class="pill">8</span>';
+var BODY =
+  '<div class="bar">' + UI + '</div>' +
+  '<div><p class="hi">Good morning</p><p class="sub">2 things need you today</p></div>' +
+  '<div class="card"><div class="row"><div style="flex:1"><b>Confirm “mini man website”</b><div class="m">Keep won the vote. Only you can turn it into a project</div></div><button class="btn">Confirm</button></div></div>' +
+  '<div class="card"><b>Jumpedia · Website &amp; Staff Panel</b><div class="bar2"><i></i></div><div class="m">Stage 3 of 15 · Company profile</div>' +
+    '<div class="chips"><span class="chip on">High priority</span><span class="chip keep">On track</span><span class="chip warn">Payment late</span><span class="chip">M · 3 points</span></div></div>' +
+  '<div class="card"><div class="row" style="gap:8px"><span class="msg">Sent the quotation over this morning</span></div>' +
+    '<div class="row"><span class="msg me">Good. I will chase him tomorrow</span></div>' +
+    '<div class="field">Write a message…</div></div>' +
+  '<div class="row" style="gap:8px"><button class="btn">Save and send</button><button class="btn ghost">Not yet</button><span class="sp" style="flex:1"></span><button class="btn drop">Remove</button></div>';
+document.getElementById("a1").innerHTML = BODY;
+document.getElementById("a2").innerHTML = BODY;
+</script>
+</body>
+</html>
