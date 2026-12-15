@@ -2941,8 +2941,11 @@ body.sheet-open{overflow:hidden}
    and keeps its timing even when the main thread is busy loading the board. Nothing animates a
    colour, a filter, a clip-path or a mask: those are main-thread work and get skipped on a phone. */
 .tb{position:fixed;inset:0;z-index:30;max-width:none;margin:0;padding:0;display:block;
-  opacity:1;transition:opacity 420ms cubic-bezier(.2,.7,.2,1);will-change:opacity;contain:strict}
+  opacity:1;transition:opacity 420ms cubic-bezier(.2,.7,.2,1);will-change:opacity}
 .tb.tb-gone{opacity:0}
+.tb.tb-fly{pointer-events:none}
+.tb.tb-fly .tb-night,.tb.tb-fly .tb-disc,.tb.tb-fly .tb-glow,.tb.tb-fly .tb-mark.off,.tb.tb-fly .tb-name.off{
+  opacity:0;transition:opacity 400ms cubic-bezier(.2,.7,.2,1);animation:none}
 .tb-night{position:absolute;inset:0;background:radial-gradient(130% 90% at 50% 38%,#062528 0%,#03181B 100%)}
 /* the light: a disc of the page's own colour, grown out of the flame */
 .tb-disc{position:absolute;top:var(--tb-y,40%);left:50%;width:170vmax;height:170vmax;margin:-85vmax 0 0 -85vmax;
@@ -3193,12 +3196,47 @@ body.sheet-open{overflow:hidden}
     function leave() {
       if (left || !lightDone || !ready) return;
       left = true;
+      if (flyHome()) return;
       o.classList.add("tb-gone");
       setTimeout(function () {
         if (o.parentNode) o.parentNode.removeChild(o);
         clearNight();
         try { window.pitchBgHold && window.pitchBgHold(false) } catch (e) {}
       }, 440);
+    }
+    // The torch and the name fly up and land where they live in the top bar, then hand over to the
+    // real ones. Only transforms move, so this stays smooth on a phone like the rest of it.
+    function lift(el, target) {
+      var s = el.getBoundingClientRect(), t = target.getBoundingClientRect();
+      if (!s.width || !t.width) return false;
+      el.style.position = "fixed"; el.style.margin = "0";
+      el.style.left = s.left + "px"; el.style.top = s.top + "px";
+      el.style.width = s.width + "px"; el.style.height = s.height + "px";
+      el.style.transform = "none"; el.style.transformOrigin = "0 0";
+      el.getBoundingClientRect();
+      el.style.transition = "transform 560ms cubic-bezier(.2,.7,.2,1)";
+      el.style.transform = "translate(" + (t.left - s.left) + "px," + (t.top - s.top) + "px) scale(" + (t.width / s.width) + ")";
+      return true;
+    }
+    function flyHome() {
+      var brand = document.getElementById("brand");
+      if (!brand || app.hidden) return false;
+      var mk = brand.querySelector(".mark"), tx = brand.querySelector(".brand-txt > span");
+      if (!mk || !tx) return false;
+      var still = false;
+      try { still = matchMedia("(prefers-reduced-motion: reduce)").matches } catch (e) {}
+      if (still) return false;
+      o.classList.add("tb-fly");
+      var a = lift(o.querySelector(".tb-mark.on"), mk), b = lift(o.querySelector(".tb-name.on"), tx);
+      if (!a && !b) { o.classList.remove("tb-fly"); return false }
+      brand.style.visibility = "hidden";
+      setTimeout(function () {
+        brand.style.visibility = "";
+        if (o.parentNode) o.parentNode.removeChild(o);
+        clearNight();
+        try { window.pitchBgHold && window.pitchBgHold(false) } catch (e) {}
+      }, 580);
+      return true;
     }
     setTimeout(function () { lightDone = true; leave() }, 2150);
     if (!ready) {
