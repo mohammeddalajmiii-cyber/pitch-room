@@ -2776,6 +2776,10 @@ body.sheet-open{overflow:hidden}
 .np-who[aria-pressed=true],.np-who.on{background:var(--fill);border-color:var(--fill);color:var(--on-accent)}
 .np-who .av{width:28px;height:28px;border-color:transparent}
 .np-go{min-height:54px;font-size:16px}
+.refresh-btn svg{transition:transform 140ms cubic-bezier(.2,.7,.2,1)}
+.refresh-btn.spin svg{animation:rfSpin 760ms linear infinite}
+@keyframes rfSpin{to{transform:rotate(360deg)}}
+@media (min-width:760px){.refresh-btn{display:none}}
 </style>
 </head>
 <body>
@@ -2916,8 +2920,11 @@ body.sheet-open{overflow:hidden}
   }
   send.apply(null, ["size"].concat(dims()));
   send.apply(null, ["colours"].concat(colours()));
-  function start() { if (reduce || !on()) send("stop"); else send("start") }
-  window.pitchBackground = function () { send("stop"); setTimeout(start, 30) };   // the Look setting calls this
+  // On a phone that cannot draw this off the main thread, it is left still rather than fighting
+  // taps and scrolling for frames. The picture stays; only its movement goes.
+  function start() { if (reduce || !on() || (!inWorker && innerWidth < 760)) send("stop"); else send("start") }
+  window.pitchBackground = function () { send("stop"); setTimeout(start, 30) };
+  window.pitchBgHold = function (held) { try { send("hold", !!held) } catch (e) {} };   // the Look setting calls this
   new MutationObserver(function () { send.apply(null, ["colours"].concat(colours())) }).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme", "style"] });
   addEventListener("resize", function () { clearTimeout(start.t); start.t = setTimeout(function () { send.apply(null, ["size"].concat(dims())) }, 200) });
   document.addEventListener("visibilitychange", function () { send("hide", document.hidden) });
@@ -2930,59 +2937,58 @@ body.sheet-open{overflow:hidden}
 })();
 </script>
 <style id="torch-boot">
-/* The opening torch: the room starts dark pine blue and the torch's light opens it into your look.
-   Everything here is scoped to #boot, which only appears when there is no saved copy of the page
-   (a first open, a new device, or a cleared cache) — returning visitors never wait on it. */
-@property --tb-r{syntax:"<length>";initial-value:0px;inherits:true}
-.tb{position:fixed;inset:0;z-index:30;max-width:none;margin:0;padding:24px;display:grid;align-content:center;justify-items:center;gap:0;
-  background:radial-gradient(130% 90% at 50% 38%,#062528 0%,#03181B 100%);--tb-r:0px}
-.tb-gone{opacity:0;transition:opacity 440ms cubic-bezier(.2,.7,.2,1)}
-.tb .bt-reveal{position:absolute;inset:0;background:var(--bg);clip-path:circle(0px at 50% var(--tb-oy,40%));transition:clip-path 1180ms cubic-bezier(.2,.7,.2,1)}
-.tb.lit .bt-reveal{clip-path:circle(175vmax at 50% var(--tb-oy,40%))}
-@supports (background:paint(x)) or (animation-timeline:scroll()){
-  .tb .bt-reveal{clip-path:none;transition:--tb-r 1180ms cubic-bezier(.2,.7,.2,1);
-    -webkit-mask-image:radial-gradient(circle at 50% var(--tb-oy,40%),#000 0,#000 calc(var(--tb-r) - 110px),rgba(0,0,0,.45) calc(var(--tb-r) - 34px),transparent var(--tb-r));
-    mask-image:radial-gradient(circle at 50% var(--tb-oy,40%),#000 0,#000 calc(var(--tb-r) - 110px),rgba(0,0,0,.45) calc(var(--tb-r) - 34px),transparent var(--tb-r))}
-  .tb.lit .bt-reveal{--tb-r:200vmax}
-}
-.tb .bt-vign{position:absolute;inset:0;pointer-events:none;background:radial-gradient(120% 85% at 50% var(--tb-oy,40%),rgba(3,24,27,0) 30%,rgba(3,24,27,.72) 100%);transition:opacity 1180ms cubic-bezier(.2,.7,.2,1)}
-.tb.lit .bt-vign{opacity:0}
-.tb .bt-wrap{position:relative;z-index:2;display:grid;justify-items:center;padding:14px 22px 0}
-.tb .bt-glow{position:absolute;top:-14px;left:50%;width:clamp(176px,32vmin,300px);height:clamp(176px,32vmin,300px);margin-left:calc(clamp(176px,32vmin,300px) / -2);border-radius:50%;
-  background:radial-gradient(circle,rgba(127,201,214,.8) 0%,rgba(95,179,168,.3) 42%,rgba(95,179,168,0) 70%);filter:blur(10px);opacity:0;transform:scale(.5);pointer-events:none}
-/* on phones a later .mark rule shrinks every mark to 15x25, so the size is set again here */
-.tb .mark-lg{width:clamp(68px,14vmin,124px);height:auto;aspect-ratio:60/100;margin-bottom:clamp(10px,1.6vmin,18px);filter:brightness(.78) saturate(.66);transition:filter 1000ms cubic-bezier(.2,.7,.2,1)}
-.tb.lit .mark-lg{filter:brightness(1) saturate(1)}
-.tb .mark .t-h{fill:#2E7076;transition:fill 1000ms cubic-bezier(.2,.7,.2,1)}
-.tb .mark .t-f{opacity:.3;transform-box:fill-box;transform-origin:50% 100%;transform:translateY(17px) scale(.55,.2)}
-.tb .mark .t-i{opacity:0;transform-box:fill-box;transform-origin:50% 100%;transform:scale(.5)}
-.tb .bt-fall{opacity:0;transition:opacity 900ms cubic-bezier(.2,.7,.2,1)}
-.tb.lit .bt-fall{opacity:1}
-.tb h1,.tb p{position:relative;z-index:2}
-.tb h1{font-size:clamp(30px,5.2vmin,46px);color:#2E7076;opacity:.6;transform:translateY(6px);transition:color 1000ms cubic-bezier(.2,.7,.2,1),opacity 700ms cubic-bezier(.2,.7,.2,1),transform 700ms cubic-bezier(.2,.7,.2,1)}
-.tb h1 .brand-accent{color:inherit;transition:color 1000ms cubic-bezier(.2,.7,.2,1)}
-.tb p{color:#2A6B72;transition:color 1000ms cubic-bezier(.2,.7,.2,1)}
-.tb.lit h1{color:var(--ink);opacity:1;transform:none}
-.tb.lit h1 .brand-accent{color:var(--accent)}
-.tb.lit p{color:var(--muted)}
-.tb.lit .mark .t-h{fill:var(--tb-handle,#F2F4F5)}
-:root[data-theme="light"] .tb.lit .mark .t-h{fill:#2B2E33}
-:root[data-theme="pine"] .tb.lit .mark .t-h{fill:#FFFFFF}
-.tb.lit .mark .t-f{animation:tbCatch 460ms cubic-bezier(.2,.7,.2,1) 40ms forwards,tbFlicker 3.2s ease-in-out 430ms infinite}
-.tb.lit .mark .t-i{animation:tbInner 380ms cubic-bezier(.2,.7,.2,1) 260ms forwards}
-.tb.lit .bt-glow{animation:tbBloom 1180ms cubic-bezier(.2,.7,.2,1) 60ms forwards,tbBreathe 3.6s ease-in-out 1000ms infinite}
-.tb.lit .mark-lg{animation:tbFlash 1000ms cubic-bezier(.2,.7,.2,1) 60ms}
-@keyframes tbCatch{0%{opacity:.3;transform:translateY(17px) scale(.55,.2)}58%{opacity:1;transform:translateY(-1px) scale(1.05,1.08)}100%{opacity:1;transform:none}}
-@keyframes tbInner{from{opacity:0;transform:scale(.5)}to{opacity:1;transform:scale(1)}}
+/* The opening torch. Every moving part here is transform or opacity only, so it runs on the GPU
+   and keeps its timing even when the main thread is busy loading the board. Nothing animates a
+   colour, a filter, a clip-path or a mask: those are main-thread work and get skipped on a phone. */
+.tb{position:fixed;inset:0;z-index:30;max-width:none;margin:0;padding:0;display:block;
+  opacity:1;transition:opacity 420ms cubic-bezier(.2,.7,.2,1);will-change:opacity;contain:strict}
+.tb.tb-gone{opacity:0}
+.tb-night{position:absolute;inset:0;background:radial-gradient(130% 90% at 50% 38%,#062528 0%,#03181B 100%)}
+/* the light: a disc of the page's own colour, grown out of the flame */
+.tb-disc{position:absolute;top:var(--tb-y,40%);left:50%;width:170vmax;height:170vmax;margin:-85vmax 0 0 -85vmax;
+  border-radius:50%;background:radial-gradient(circle closest-side,var(--bg) 0%,var(--bg) 62%,rgba(0,0,0,0) 78%);
+  transform:scale(.02);opacity:0;will-change:transform,opacity}
+.tb.lit .tb-disc{animation:tbOpen 1180ms cubic-bezier(.2,.7,.2,1) 60ms forwards}
+.tb-mid{position:absolute;inset:0;display:grid;align-content:center;justify-items:center;padding:24px}
+.tb-stack{position:relative;display:grid;justify-items:center}
+.tb-glow{position:absolute;top:-14px;left:50%;width:clamp(176px,32vmin,300px);height:clamp(176px,32vmin,300px);
+  margin-left:calc(clamp(176px,32vmin,300px) / -2);border-radius:50%;
+  background:radial-gradient(circle,rgba(127,201,214,.8) 0%,rgba(95,179,168,.3) 42%,rgba(95,179,168,0) 70%);
+  opacity:0;transform:scale(.5);will-change:transform,opacity}
+.tb.lit .tb-glow{animation:tbBloom 1180ms cubic-bezier(.2,.7,.2,1) 60ms forwards,tbBreathe 3.6s ease-in-out 1240ms infinite}
+/* two torches and two names, stacked: the dim pair fades out as the bright pair fades in */
+.tb-mark{width:clamp(68px,14vmin,124px);height:auto;aspect-ratio:60/100;display:block;margin-bottom:clamp(10px,1.6vmin,18px)}
+.tb-mark.on{position:absolute;inset:0 auto auto 0;opacity:0;will-change:opacity}
+.tb.lit .tb-mark.on{animation:tbFade 460ms cubic-bezier(.2,.7,.2,1) 120ms forwards}
+.tb.lit .tb-mark.off,.tb.lit .tb-name.off{animation:tbOut 420ms cubic-bezier(.2,.7,.2,1) 140ms forwards}
+.tb-mark .f{fill:#5FB3A8}.tb-mark .i{fill:#A8D8D0}.tb-mark .h{fill:var(--tb-handle,#F2F4F5)}
+.tb-mark.off .f,.tb-mark.off .i{fill:#2E7076}.tb-mark.off .h{fill:#2E7076}
+.tb-mark.off .f{opacity:.3;transform-box:fill-box;transform-origin:50% 100%;transform:translateY(17%) scaleY(.2) scaleX(.55)}
+.tb-mark.off .i{opacity:0}
+.tb.lit .tb-mark.on .f{animation:tbCatch 460ms cubic-bezier(.2,.7,.2,1) 120ms both,tbFlicker 3.2s ease-in-out 620ms infinite}
+.tb.lit .tb-mark.on .i{animation:tbInner 380ms cubic-bezier(.2,.7,.2,1) 300ms both}
+.tb-name{font:800 clamp(30px,5.2vmin,46px)/1.1 var(--display,"Bricolage Grotesque",sans-serif);margin:0;letter-spacing:-.01em;white-space:nowrap}
+.tb-name.off{color:#2E7076;opacity:.6}
+.tb-name.on{position:absolute;top:0;left:50%;transform:translateX(-50%);opacity:0;color:var(--ink);will-change:opacity}
+.tb-name.on i{font-style:normal;color:var(--accent)}
+.tb.lit .tb-name.on{animation:tbFade 520ms cubic-bezier(.2,.7,.2,1) 320ms forwards}
+.tb-names{position:relative;display:grid;justify-items:center}
+@keyframes tbOpen{0%{transform:scale(.02);opacity:1}100%{transform:scale(1);opacity:1}}
+@keyframes tbFade{to{opacity:1}}
+@keyframes tbOut{to{opacity:0}}
+@keyframes tbCatch{0%{opacity:.3;transform:translateY(17%) scaleY(.2) scaleX(.55)}58%{opacity:1;transform:translateY(-1%) scaleY(1.08) scaleX(1.05)}100%{opacity:1;transform:none}}
+@keyframes tbInner{from{opacity:0;transform:scale(.5)}to{opacity:1;transform:none}}
 @keyframes tbBloom{0%{opacity:0;transform:scale(.5)}42%{opacity:1;transform:scale(1.08)}100%{opacity:.32;transform:scale(1)}}
 @keyframes tbBreathe{0%,100%{opacity:.32}50%{opacity:.46}}
-@keyframes tbFlicker{0%,100%{transform:scale(1,1)}50%{transform:translateY(-.6px) scale(1.008,1.018)}}
-@keyframes tbFlash{0%{filter:brightness(.78) saturate(.66)}38%{filter:brightness(1.26) saturate(1.14)}100%{filter:brightness(1) saturate(1)}}
+@keyframes tbFlicker{0%,100%{transform:none}50%{transform:translateY(-.6%) scaleY(1.02) scaleX(1.008)}}
+:root[data-theme="light"] .tb-mark .h{fill:#2B2E33}
+:root[data-theme="pine"] .tb-mark .h{fill:#FFFFFF}
 @media (prefers-reduced-motion:reduce){
-  .tb .bt-reveal,.tb .bt-vign,.tb .mark-lg,.tb .mark .t-h,.tb h1,.tb p,.tb .bt-fall{transition-duration:1ms}
-  .tb.lit .mark .t-f,.tb.lit .mark .t-i,.tb.lit .bt-glow,.tb.lit .mark-lg{animation:none}
-  .tb.lit .mark .t-f,.tb.lit .mark .t-i{opacity:1;transform:none}
-  .tb.lit .bt-glow{opacity:.32;transform:scale(1)}
+  .tb.lit .tb-disc,.tb.lit .tb-glow,.tb.lit .tb-mark.on,.tb.lit .tb-name.on,.tb.lit .tb-mark.on .f,.tb.lit .tb-mark.on .i{animation:none}
+  .tb.lit .tb-disc{transform:scale(1);opacity:1}
+  .tb.lit .tb-glow{opacity:.32;transform:scale(1)}
+  .tb.lit .tb-mark.on,.tb.lit .tb-name.on{opacity:1}
+  .tb.lit .tb-mark.on .f,.tb.lit .tb-mark.on .i{opacity:1;transform:none}
 }
 </style>
 <div class="wrap gate" id="boot">
@@ -3008,6 +3014,7 @@ body.sheet-open{overflow:hidden}
     <span class="spacer"></span>
     <span class="status" id="status"></span>
     <button class="bell" id="search-btn" aria-label="Search everything" aria-keyshortcuts="S" title="Search (S)"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><span class="sb-txt" aria-hidden="true">Search projects, tasks, people and messages</span><kbd class="sb-k" aria-hidden="true">S</kbd></button>
+    <button class="bell refresh-btn" id="refresh-btn" aria-label="Refresh Pitch Room" title="Refresh"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.5 12a8.5 8.5 0 1 1-2.49-6.01"/><path d="M20.5 3.5v5h-5"/></svg></button>
     <button class="bell asst-btn" id="asst-btn" aria-label="Assistant" title="Assistant"><span aria-hidden="true">✦</span></button>
     <button class="bell" id="bell" aria-label="Alerts"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.9 1.9 0 0 0 3.4 0"/></svg><span class="count" id="c-alerts" hidden>0</span></button>
     <button class="me-btn" id="me-btn" aria-label="My space"><img class="av" id="me-av" alt="" referrerpolicy="no-referrer"></button>
@@ -3146,10 +3153,9 @@ body.sheet-open{overflow:hidden}
 <div class="toast" id="toast" hidden></div>
 <div class="pings" id="pings" aria-live="polite"></div>
 <script>
-  // The opening torch, and the handover to the board.
-  // The torch always runs in an element of its own. app.js hides #boot in three places the moment
-  // sign-in resolves - on a warm phone that is a few hundred milliseconds - so anything living
-  // inside #boot gets cut off after a frame or two. This one cannot be.
+  // The opening torch. It owns an element of its own, because app.js hides #boot the moment
+  // sign-in resolves. Everything it animates is transform or opacity, so a busy main thread
+  // cannot skip it.
   (function () {
     var boot = document.getElementById("boot"), app = document.getElementById("app");
     var cached = false; try { cached = !!localStorage.getItem("pitchroom-cache-v1") } catch (e) {}
@@ -3158,27 +3164,41 @@ body.sheet-open{overflow:hidden}
     if (!window.TORCH_WILL_SHOW) { clearNight(); return }
     try { var d = new Date(); localStorage.setItem("torchDay", d.getFullYear() + "-" + (d.getMonth() + 1) + "-" + d.getDate()) } catch (e) {}
 
+    var P = '<path class="f" d="M30 2C40 12 45 22 45 34A15 15 0 0 1 15 34C15 22 20 12 30 2Z"/><path class="i" d="M30 21C34.5 26.5 36.5 31 36.5 38A6.5 6.5 0 0 1 23.5 38C23.5 31 25.5 26.5 30 21Z"/><path class="h" d="M20 66A10 10 0 0 1 40 66L36.5 92A6.5 6.5 0 0 1 23.5 92Z"/>';
     var o = document.createElement("div");
+    o.className = "tb";
     o.id = "torch-over";
-    o.className = "wrap gate tb";
-    o.innerHTML = boot.innerHTML.replace(/bt-fall-g/g, "bt-fall-o");
-    var p = o.querySelector("p"); if (p && cached) p.parentNode.removeChild(p);
+    o.innerHTML =
+      '<div class="tb-night"></div><div class="tb-disc"></div>' +
+      '<div class="tb-mid"><div class="tb-stack">' +
+        '<span class="tb-glow"></span>' +
+        '<svg class="tb-mark off" viewBox="0 0 60 100" aria-hidden="true">' + P + '</svg>' +
+        '<svg class="tb-mark on" viewBox="0 0 60 100" aria-hidden="true">' + P + '</svg>' +
+      '</div><div class="tb-names">' +
+        '<p class="tb-name off">Pitch Room</p>' +
+        '<p class="tb-name on">Pitch <i>Room</i></p>' +
+      '</div></div>';
     document.body.appendChild(o);
 
-    var m = o.querySelector(".mark-lg");
-    function aim() { try { var r = m.getBoundingClientRect(); o.style.setProperty("--tb-oy", ((r.top + r.height * 0.26) / innerHeight * 100) + "%") } catch (e) {} }
-    function light() { aim(); o.classList.add("lit") }
+    var mk = o.querySelector(".tb-mark.off");
+    function aim() { try { var r = mk.getBoundingClientRect(); o.style.setProperty("--tb-y", ((r.top + r.height * 0.26) / innerHeight * 100) + "%") } catch (e) {} }
+    function light() { o.classList.add("lit") }
     o.addEventListener("click", light);
     aim(); addEventListener("resize", aim);
+    // the background stops drawing while the torch is up, so the phone has nothing else to do
+    try { window.pitchBgHold && window.pitchBgHold(true) } catch (e) {}
     setTimeout(light, 620);
 
-    // It leaves once the light has finished AND there is something underneath to leave to.
     var lightDone = false, ready = cached, left = false;
     function leave() {
       if (left || !lightDone || !ready) return;
       left = true;
       o.classList.add("tb-gone");
-      setTimeout(function () { if (o.parentNode) o.parentNode.removeChild(o); clearNight() }, 520);
+      setTimeout(function () {
+        if (o.parentNode) o.parentNode.removeChild(o);
+        clearNight();
+        try { window.pitchBgHold && window.pitchBgHold(false) } catch (e) {}
+      }, 440);
     }
     setTimeout(function () { lightDone = true; leave() }, 2150);
     if (!ready) {
@@ -3186,8 +3206,18 @@ body.sheet-open{overflow:hidden}
         var mo = new MutationObserver(function () { if (boot.hidden) { ready = true; mo.disconnect(); leave() } });
         mo.observe(boot, { attributes: true, attributeFilter: ["hidden"] });
       } catch (e) { ready = true }
-      setTimeout(function () { ready = true; leave() }, 12000);   // never hold the page hostage
+      setTimeout(function () { ready = true; leave() }, 12000);
     }
+  })();
+
+  // Refresh, for phones: ?v= is what makes the service worker fetch the newest page rather than
+  // the saved copy, so this gets the real current Pitch Room, not a redraw of what is already here.
+  (function () {
+    var r = document.getElementById("refresh-btn"); if (!r) return;
+    r.addEventListener("click", function () {
+      r.classList.add("spin"); r.disabled = true;
+      location.href = location.pathname + "?v=" + Date.now() + location.hash;
+    });
   })();
 
   // Never leave someone on "Loading…" forever: if the sign-in service can't load (weak or blocked connection),
