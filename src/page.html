@@ -3143,8 +3143,9 @@ body.sheet-open{overflow:hidden}
     if (localStorage.getItem("pitchroom-cache-v1")) {
       var _b = document.getElementById("boot"), _a = document.getElementById("app");
       _a.hidden = false;
+      var TORCH_EVERY_OPEN = true;   // TEMPORARY TEST: set to false to go back to once a day
       var _d = new Date(), _today = _d.getFullYear() + "-" + (_d.getMonth() + 1) + "-" + _d.getDate();
-      if (localStorage.getItem("torchDay") === _today) { _b.hidden = true }
+      if (!TORCH_EVERY_OPEN && localStorage.getItem("torchDay") === _today) { _b.hidden = true }
       else {
         localStorage.setItem("torchDay", _today);
         _b.classList.add("tb-over");
