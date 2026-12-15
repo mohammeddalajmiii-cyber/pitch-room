@@ -2928,41 +2928,41 @@ body.sheet-open{overflow:hidden}
 #boot.tb{position:fixed;inset:0;z-index:30;max-width:none;margin:0;padding:24px;display:grid;align-content:center;justify-items:center;gap:0;
   background:radial-gradient(130% 90% at 50% 38%,#062528 0%,#03181B 100%);--tb-r:0px}
 #boot.tb-gone{opacity:0;transition:opacity 440ms cubic-bezier(.2,.7,.2,1)}
-#boot.tb .bt-reveal{position:absolute;inset:0;background:var(--bg);clip-path:circle(0px at 50% var(--tb-oy,40%));transition:clip-path 900ms cubic-bezier(.2,.7,.2,1)}
+#boot.tb .bt-reveal{position:absolute;inset:0;background:var(--bg);clip-path:circle(0px at 50% var(--tb-oy,40%));transition:clip-path 1180ms cubic-bezier(.2,.7,.2,1)}
 #boot.tb.lit .bt-reveal{clip-path:circle(175vmax at 50% var(--tb-oy,40%))}
 @supports (background:paint(x)) or (animation-timeline:scroll()){
-  #boot.tb .bt-reveal{clip-path:none;transition:--tb-r 940ms cubic-bezier(.2,.7,.2,1);
+  #boot.tb .bt-reveal{clip-path:none;transition:--tb-r 1180ms cubic-bezier(.2,.7,.2,1);
     -webkit-mask-image:radial-gradient(circle at 50% var(--tb-oy,40%),#000 0,#000 calc(var(--tb-r) - 110px),rgba(0,0,0,.45) calc(var(--tb-r) - 34px),transparent var(--tb-r));
     mask-image:radial-gradient(circle at 50% var(--tb-oy,40%),#000 0,#000 calc(var(--tb-r) - 110px),rgba(0,0,0,.45) calc(var(--tb-r) - 34px),transparent var(--tb-r))}
   #boot.tb.lit .bt-reveal{--tb-r:200vmax}
 }
-#boot.tb .bt-vign{position:absolute;inset:0;pointer-events:none;background:radial-gradient(120% 85% at 50% var(--tb-oy,40%),rgba(3,24,27,0) 30%,rgba(3,24,27,.72) 100%);transition:opacity 940ms cubic-bezier(.2,.7,.2,1)}
+#boot.tb .bt-vign{position:absolute;inset:0;pointer-events:none;background:radial-gradient(120% 85% at 50% var(--tb-oy,40%),rgba(3,24,27,0) 30%,rgba(3,24,27,.72) 100%);transition:opacity 1180ms cubic-bezier(.2,.7,.2,1)}
 #boot.tb.lit .bt-vign{opacity:0}
 #boot.tb .bt-wrap{position:relative;z-index:2;display:grid;justify-items:center;padding:14px 22px 0}
 #boot.tb .bt-glow{position:absolute;top:-14px;left:50%;width:176px;height:176px;margin-left:-88px;border-radius:50%;
   background:radial-gradient(circle,rgba(127,201,214,.8) 0%,rgba(95,179,168,.3) 42%,rgba(95,179,168,0) 70%);filter:blur(10px);opacity:0;transform:scale(.5);pointer-events:none}
 /* on phones a later .mark rule shrinks every mark to 15x25, so the size is set again here */
-#boot.tb .mark-lg{width:68px;height:112px;margin-bottom:10px;filter:brightness(.78) saturate(.66);transition:filter 820ms cubic-bezier(.2,.7,.2,1)}
+#boot.tb .mark-lg{width:68px;height:112px;margin-bottom:10px;filter:brightness(.78) saturate(.66);transition:filter 1000ms cubic-bezier(.2,.7,.2,1)}
 #boot.tb.lit .mark-lg{filter:brightness(1) saturate(1)}
-#boot.tb .mark .t-h{fill:#2E7076;transition:fill 820ms cubic-bezier(.2,.7,.2,1)}
+#boot.tb .mark .t-h{fill:#2E7076;transition:fill 1000ms cubic-bezier(.2,.7,.2,1)}
 #boot.tb .mark .t-f{opacity:.3;transform-box:fill-box;transform-origin:50% 100%;transform:translateY(17px) scale(.55,.2)}
 #boot.tb .mark .t-i{opacity:0;transform-box:fill-box;transform-origin:50% 100%;transform:scale(.5)}
-#boot.tb .bt-fall{opacity:0;transition:opacity 760ms cubic-bezier(.2,.7,.2,1)}
+#boot.tb .bt-fall{opacity:0;transition:opacity 900ms cubic-bezier(.2,.7,.2,1)}
 #boot.tb.lit .bt-fall{opacity:1}
 #boot.tb h1,#boot.tb p{position:relative;z-index:2}
-#boot.tb h1{color:#2E7076;opacity:.6;transform:translateY(6px);transition:color 820ms cubic-bezier(.2,.7,.2,1),opacity 580ms cubic-bezier(.2,.7,.2,1),transform 580ms cubic-bezier(.2,.7,.2,1)}
-#boot.tb h1 .brand-accent{color:inherit;transition:color 820ms cubic-bezier(.2,.7,.2,1)}
-#boot.tb p{color:#2A6B72;transition:color 820ms cubic-bezier(.2,.7,.2,1)}
+#boot.tb h1{color:#2E7076;opacity:.6;transform:translateY(6px);transition:color 1000ms cubic-bezier(.2,.7,.2,1),opacity 700ms cubic-bezier(.2,.7,.2,1),transform 700ms cubic-bezier(.2,.7,.2,1)}
+#boot.tb h1 .brand-accent{color:inherit;transition:color 1000ms cubic-bezier(.2,.7,.2,1)}
+#boot.tb p{color:#2A6B72;transition:color 1000ms cubic-bezier(.2,.7,.2,1)}
 #boot.tb.lit h1{color:var(--ink);opacity:1;transform:none}
 #boot.tb.lit h1 .brand-accent{color:var(--accent)}
 #boot.tb.lit p{color:var(--muted)}
 #boot.tb.lit .mark .t-h{fill:var(--tb-handle,#F2F4F5)}
 :root[data-theme="light"] #boot.tb.lit .mark .t-h{fill:#2B2E33}
 :root[data-theme="pine"] #boot.tb.lit .mark .t-h{fill:#FFFFFF}
-#boot.tb.lit .mark .t-f{animation:tbCatch 340ms cubic-bezier(.2,.7,.2,1) 40ms forwards,tbFlicker 3.2s ease-in-out 430ms infinite}
-#boot.tb.lit .mark .t-i{animation:tbInner 300ms cubic-bezier(.2,.7,.2,1) 200ms forwards}
-#boot.tb.lit .bt-glow{animation:tbBloom 940ms cubic-bezier(.2,.7,.2,1) 60ms forwards,tbBreathe 3.6s ease-in-out 1000ms infinite}
-#boot.tb.lit .mark-lg{animation:tbFlash 660ms cubic-bezier(.2,.7,.2,1) 60ms}
+#boot.tb.lit .mark .t-f{animation:tbCatch 460ms cubic-bezier(.2,.7,.2,1) 40ms forwards,tbFlicker 3.2s ease-in-out 430ms infinite}
+#boot.tb.lit .mark .t-i{animation:tbInner 380ms cubic-bezier(.2,.7,.2,1) 260ms forwards}
+#boot.tb.lit .bt-glow{animation:tbBloom 1180ms cubic-bezier(.2,.7,.2,1) 60ms forwards,tbBreathe 3.6s ease-in-out 1000ms infinite}
+#boot.tb.lit .mark-lg{animation:tbFlash 1000ms cubic-bezier(.2,.7,.2,1) 60ms}
 @keyframes tbCatch{0%{opacity:.3;transform:translateY(17px) scale(.55,.2)}58%{opacity:1;transform:translateY(-1px) scale(1.05,1.08)}100%{opacity:1;transform:none}}
 @keyframes tbInner{from{opacity:0;transform:scale(.5)}to{opacity:1;transform:scale(1)}}
 @keyframes tbBloom{0%{opacity:0;transform:scale(.5)}42%{opacity:1;transform:scale(1.08)}100%{opacity:.32;transform:scale(1)}}
@@ -3149,8 +3149,8 @@ body.sheet-open{overflow:hidden}
       else {
         localStorage.setItem("torchDay", _today);
         _b.classList.add("tb-over");
-        setTimeout(function () { _b.classList.add("tb-gone") }, 1150);
-        setTimeout(function () { _b.hidden = true; _b.classList.remove("tb-gone", "tb-over") }, 1620);
+        setTimeout(function () { _b.classList.add("tb-gone") }, 2150);
+        setTimeout(function () { _b.hidden = true; _b.classList.remove("tb-gone", "tb-over") }, 2660);
       }
     }
   } catch (e) { try { document.getElementById("boot").hidden = true; document.getElementById("app").hidden = false } catch (e2) {} }
@@ -3164,7 +3164,7 @@ body.sheet-open{overflow:hidden}
     b.addEventListener("click", light);
     aim(); addEventListener("resize", aim);
     if (b.classList.contains("tb-over")) { var p = b.querySelector("p"); if (p) p.style.visibility = "hidden" }
-    setTimeout(light, 260);   // lights itself: a tap only brings it forward
+    setTimeout(light, 620);   // lights itself: a tap only brings it forward
   })();
   // Never leave someone on "Loading…" forever: if the sign-in service can't load (weak or blocked connection),
   // say so and offer a retry button, right away on a load error or after 20 seconds of waiting.
