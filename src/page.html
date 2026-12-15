@@ -3147,44 +3147,46 @@ body.sheet-open{overflow:hidden}
 <div class="pings" id="pings" aria-live="polite"></div>
 <script>
   // The opening torch, and the handover to the board.
-  // The torch gets an element of its own on repeat visits, because app.js hides #boot the moment
-  // sign-in resolves - which on a warm phone is a few hundred milliseconds, and used to cut the
-  // animation off after a frame or two.
+  // The torch always runs in an element of its own. app.js hides #boot in three places the moment
+  // sign-in resolves - on a warm phone that is a few hundred milliseconds - so anything living
+  // inside #boot gets cut off after a frame or two. This one cannot be.
   (function () {
     var boot = document.getElementById("boot"), app = document.getElementById("app");
     var cached = false; try { cached = !!localStorage.getItem("pitchroom-cache-v1") } catch (e) {}
-    function stamp() { try { var d = new Date(); localStorage.setItem("torchDay", d.getFullYear() + "-" + (d.getMonth() + 1) + "-" + d.getDate()) } catch (e) {} }
-    function runTorch(el, onDone) {
-      el.classList.add("tb");
-      var m = el.querySelector(".mark-lg");
-      function aim() { try { var r = m.getBoundingClientRect(); el.style.setProperty("--tb-oy", ((r.top + r.height * 0.26) / innerHeight * 100) + "%") } catch (e) {} }
-      function light() { aim(); el.classList.add("lit") }
-      el.addEventListener("click", light);
-      aim(); addEventListener("resize", aim);
-      setTimeout(light, 620);
-      if (onDone) {
-        setTimeout(function () { el.classList.add("tb-gone") }, 2150);
-        setTimeout(onDone, 2660);
-      }
-    }
     function clearNight() { try { document.documentElement.style.backgroundColor = "" } catch (e) {} }
-    if (cached) {
-      app.hidden = false;
-      boot.hidden = true;            // this one belongs to the app; the torch uses its own
-      if (window.TORCH_WILL_SHOW) {
-        stamp();
-        var o = document.createElement("div");
-        o.id = "torch-over";
-        o.className = "wrap gate tb";
-        o.innerHTML = boot.innerHTML.replace(/bt-fall-g/g, "bt-fall-o");
-        var p = o.querySelector("p"); if (p) p.parentNode.removeChild(p);
-        document.body.appendChild(o);
-        runTorch(o, function () { if (o.parentNode) o.parentNode.removeChild(o); clearNight() });
-      } else { clearNight() }
-    } else {
-      stamp();
-      runTorch(boot);                // first ever open: the app hides it once it is ready
-      setTimeout(clearNight, 2660);
+    if (cached) { app.hidden = false; boot.hidden = true }
+    if (!window.TORCH_WILL_SHOW) { clearNight(); return }
+    try { var d = new Date(); localStorage.setItem("torchDay", d.getFullYear() + "-" + (d.getMonth() + 1) + "-" + d.getDate()) } catch (e) {}
+
+    var o = document.createElement("div");
+    o.id = "torch-over";
+    o.className = "wrap gate tb";
+    o.innerHTML = boot.innerHTML.replace(/bt-fall-g/g, "bt-fall-o");
+    var p = o.querySelector("p"); if (p && cached) p.parentNode.removeChild(p);
+    document.body.appendChild(o);
+
+    var m = o.querySelector(".mark-lg");
+    function aim() { try { var r = m.getBoundingClientRect(); o.style.setProperty("--tb-oy", ((r.top + r.height * 0.26) / innerHeight * 100) + "%") } catch (e) {} }
+    function light() { aim(); o.classList.add("lit") }
+    o.addEventListener("click", light);
+    aim(); addEventListener("resize", aim);
+    setTimeout(light, 620);
+
+    // It leaves once the light has finished AND there is something underneath to leave to.
+    var lightDone = false, ready = cached, left = false;
+    function leave() {
+      if (left || !lightDone || !ready) return;
+      left = true;
+      o.classList.add("tb-gone");
+      setTimeout(function () { if (o.parentNode) o.parentNode.removeChild(o); clearNight() }, 520);
+    }
+    setTimeout(function () { lightDone = true; leave() }, 2150);
+    if (!ready) {
+      try {
+        var mo = new MutationObserver(function () { if (boot.hidden) { ready = true; mo.disconnect(); leave() } });
+        mo.observe(boot, { attributes: true, attributeFilter: ["hidden"] });
+      } catch (e) { ready = true }
+      setTimeout(function () { ready = true; leave() }, 12000);   // never hold the page hostage
     }
   })();
 
