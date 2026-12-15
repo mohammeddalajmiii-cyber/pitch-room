@@ -16,7 +16,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:image" content="https://mohammeddalajmiii-cyber.github.io/pitch-room/og.png?v=4">
 <meta name="apple-mobile-web-app-title" content="Pitch Room">
-<meta name="build" content="20261215070327">
+<meta name="build" content="20261215071003">
 <link rel="manifest" href="manifest.json?v=5">
 <link rel="icon" href="favicon.ico" sizes="48x48">
 <link rel="icon" href="torch-32.png" type="image/png" sizes="32x32">
@@ -37,12 +37,21 @@
     var m = document.querySelector('meta[name="theme-color"]'); if (m) m.content = t === "light" ? "#E6E9ED" : t === "pine" ? "#0E4A44" : "#2A2D31";
   };
   applyTheme();
+  // The torch owns the first paint, so the page never flashes grey before the room appears.
+  window.TORCH_EVERY_OPEN = true;   // TEMPORARY TEST: set to false for once a day
+  window.TORCH_WILL_SHOW = (function () {
+    try {
+      var d = new Date(), t = d.getFullYear() + "-" + (d.getMonth() + 1) + "-" + d.getDate();
+      return window.TORCH_EVERY_OPEN || localStorage.getItem("torchDay") !== t;
+    } catch (e) { return true }
+  })();
+  if (window.TORCH_WILL_SHOW) document.documentElement.style.backgroundColor = "#062528";
   try { matchMedia("(prefers-color-scheme: light)").addEventListener("change", applyTheme) } catch (e) {}
 </script>
 <meta name="apple-mobile-web-app-capable" content="yes">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://firestore.googleapis.com">
-<link rel="modulepreload" href="assets/app-20261215070327.js">
+<link rel="modulepreload" href="assets/app-20261215071003.js">
 <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js">
 <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js">
 <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js">
@@ -3000,10 +3009,10 @@ h3{font-weight:800}
 #boot.tb .bt-vign{position:absolute;inset:0;pointer-events:none;background:radial-gradient(120% 85% at 50% var(--tb-oy,40%),rgba(3,24,27,0) 30%,rgba(3,24,27,.72) 100%);transition:opacity 1180ms cubic-bezier(.2,.7,.2,1)}
 #boot.tb.lit .bt-vign{opacity:0}
 #boot.tb .bt-wrap{position:relative;z-index:2;display:grid;justify-items:center;padding:14px 22px 0}
-#boot.tb .bt-glow{position:absolute;top:-14px;left:50%;width:176px;height:176px;margin-left:-88px;border-radius:50%;
+#boot.tb .bt-glow{position:absolute;top:-14px;left:50%;width:clamp(176px,32vmin,300px);height:clamp(176px,32vmin,300px);margin-left:calc(clamp(176px,32vmin,300px) / -2);border-radius:50%;
   background:radial-gradient(circle,rgba(127,201,214,.8) 0%,rgba(95,179,168,.3) 42%,rgba(95,179,168,0) 70%);filter:blur(10px);opacity:0;transform:scale(.5);pointer-events:none}
 /* on phones a later .mark rule shrinks every mark to 15x25, so the size is set again here */
-#boot.tb .mark-lg{width:68px;height:112px;margin-bottom:10px;filter:brightness(.78) saturate(.66);transition:filter 1000ms cubic-bezier(.2,.7,.2,1)}
+#boot.tb .mark-lg{width:clamp(68px,14vmin,124px);height:auto;aspect-ratio:60/100;margin-bottom:clamp(10px,1.6vmin,18px);filter:brightness(.78) saturate(.66);transition:filter 1000ms cubic-bezier(.2,.7,.2,1)}
 #boot.tb.lit .mark-lg{filter:brightness(1) saturate(1)}
 #boot.tb .mark .t-h{fill:#2E7076;transition:fill 1000ms cubic-bezier(.2,.7,.2,1)}
 #boot.tb .mark .t-f{opacity:.3;transform-box:fill-box;transform-origin:50% 100%;transform:translateY(17px) scale(.55,.2)}
@@ -3011,7 +3020,7 @@ h3{font-weight:800}
 #boot.tb .bt-fall{opacity:0;transition:opacity 900ms cubic-bezier(.2,.7,.2,1)}
 #boot.tb.lit .bt-fall{opacity:1}
 #boot.tb h1,#boot.tb p{position:relative;z-index:2}
-#boot.tb h1{color:#2E7076;opacity:.6;transform:translateY(6px);transition:color 1000ms cubic-bezier(.2,.7,.2,1),opacity 700ms cubic-bezier(.2,.7,.2,1),transform 700ms cubic-bezier(.2,.7,.2,1)}
+#boot.tb h1{font-size:clamp(30px,5.2vmin,46px);color:#2E7076;opacity:.6;transform:translateY(6px);transition:color 1000ms cubic-bezier(.2,.7,.2,1),opacity 700ms cubic-bezier(.2,.7,.2,1),transform 700ms cubic-bezier(.2,.7,.2,1)}
 #boot.tb h1 .brand-accent{color:inherit;transition:color 1000ms cubic-bezier(.2,.7,.2,1)}
 #boot.tb p{color:#2A6B72;transition:color 1000ms cubic-bezier(.2,.7,.2,1)}
 #boot.tb.lit h1{color:var(--ink);opacity:1;transform:none}
@@ -3204,14 +3213,13 @@ h3{font-weight:800}
     if (localStorage.getItem("pitchroom-cache-v1")) {
       var _b = document.getElementById("boot"), _a = document.getElementById("app");
       _a.hidden = false;
-      var TORCH_EVERY_OPEN = true;   // TEMPORARY TEST: set to false to go back to once a day
       var _d = new Date(), _today = _d.getFullYear() + "-" + (_d.getMonth() + 1) + "-" + _d.getDate();
-      if (!TORCH_EVERY_OPEN && localStorage.getItem("torchDay") === _today) { _b.hidden = true }
+      if (!window.TORCH_WILL_SHOW) { _b.hidden = true; document.documentElement.style.backgroundColor = "" }
       else {
         localStorage.setItem("torchDay", _today);
         _b.classList.add("tb-over");
         setTimeout(function () { _b.classList.add("tb-gone") }, 2150);
-        setTimeout(function () { _b.hidden = true; _b.classList.remove("tb-gone", "tb-over") }, 2660);
+        setTimeout(function () { _b.hidden = true; _b.classList.remove("tb-gone", "tb-over"); document.documentElement.style.backgroundColor = "" }, 2660);
       }
     }
   } catch (e) { try { document.getElementById("boot").hidden = true; document.getElementById("app").hidden = false } catch (e2) {} }
@@ -3248,7 +3256,7 @@ h3{font-weight:800}
     setTimeout(function () { stuck(false) }, 20000);
   })();
 </script>
-<script type="module" src="assets/app-20261215070327.js"></script>
+<script type="module" src="assets/app-20261215071003.js"></script>
     <svg width="0" height="0" style="position:absolute" aria-hidden="true" id="nc-icons">
       <symbol id="ni-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></symbol>
       <symbol id="ni-edit" viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></symbol>
