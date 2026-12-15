@@ -16,7 +16,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:image" content="https://mohammeddalajmiii-cyber.github.io/pitch-room/og.png?v=4">
 <meta name="apple-mobile-web-app-title" content="Pitch Room">
-<meta name="build" content="20261215075440">
+<meta name="build" content="20261215080425">
 <link rel="manifest" href="manifest.json?v=5">
 <link rel="icon" href="favicon.ico" sizes="48x48">
 <link rel="icon" href="torch-32.png" type="image/png" sizes="32x32">
@@ -51,7 +51,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://firestore.googleapis.com">
-<link rel="modulepreload" href="assets/app-20261215075440.js">
+<link rel="modulepreload" href="assets/app-20261215080425.js">
 <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js">
 <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js">
 <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js">
@@ -2782,6 +2782,19 @@ body.sheet-open{overflow:hidden}
 @keyframes rfSpin{to{transform:rotate(360deg)}}
 @media (min-width:760px){.refresh-btn{display:none}}
 </style>
+<style id="phone-smooth">
+/* Phone smoothness. Everything here is about how much the phone has to paint on each frame
+   while you scroll. The brand asks for no shadows anyway, so those go first. */
+@media (max-width:759px){
+  :root,:root[data-theme="light"],:root[data-theme="pine"]{--lift:none}
+  .nav,:root[data-theme="light"] .nav,.add-fab,.tab[aria-selected="true"] .ico,
+  .idea,.compose,.nowcard,.newscard,.focus,.profile,.cstatus,.pcard,.setlist,.setprofile{box-shadow:none}
+  /* a card below the fold costs nothing until it is scrolled to */
+  .mx-card,.pj-card,.idea,.pcard,.nowcard,.mx-proj{content-visibility:auto;contain-intrinsic-size:auto 128px}
+  /* let the phone hand scrolling to the compositor instead of waiting on script */
+  .wrap,#cv,.nc-list{-webkit-overflow-scrolling:touch}
+}
+</style>
 <style id="redesign">
 /* ===== The brand look, on top of the page's own styles (left out with CLASSIC=1) =====
    The same screens and features, held strictly to the Ardent Creative Studios brand:
@@ -2983,7 +2996,9 @@ h3{font-weight:800}
   send.apply(null, ["colours"].concat(colours()));
   // On a phone that cannot draw this off the main thread, it is left still rather than fighting
   // taps and scrolling for frames. The picture stays; only its movement goes.
-  function start() { if (reduce || !on() || (!inWorker && innerWidth < 760)) send("stop"); else send("start") }
+  // Phones: the map is drawn once and left still. Measuring its own cost and stepping down through
+  // slower levels is what makes it feel slow, glitchy and then stop; on a phone that is not worth it.
+  function start() { if (reduce || !on() || innerWidth < 760) send("stop"); else send("start") }
   window.pitchBackground = function () { send("stop"); setTimeout(start, 30) };
   window.pitchBgHold = function (held) { try { send("hold", !!held) } catch (e) {} };   // the Look setting calls this
   new MutationObserver(function () { send.apply(null, ["colours"].concat(colours())) }).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme", "style"] });
@@ -3340,7 +3355,7 @@ h3{font-weight:800}
     setTimeout(function () { stuck(false) }, 20000);
   })();
 </script>
-<script type="module" src="assets/app-20261215075440.js"></script>
+<script type="module" src="assets/app-20261215080425.js"></script>
     <svg width="0" height="0" style="position:absolute" aria-hidden="true" id="nc-icons">
       <symbol id="ni-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></symbol>
       <symbol id="ni-edit" viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></symbol>

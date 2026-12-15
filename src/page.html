@@ -2781,6 +2781,19 @@ body.sheet-open{overflow:hidden}
 @keyframes rfSpin{to{transform:rotate(360deg)}}
 @media (min-width:760px){.refresh-btn{display:none}}
 </style>
+<style id="phone-smooth">
+/* Phone smoothness. Everything here is about how much the phone has to paint on each frame
+   while you scroll. The brand asks for no shadows anyway, so those go first. */
+@media (max-width:759px){
+  :root,:root[data-theme="light"],:root[data-theme="pine"]{--lift:none}
+  .nav,:root[data-theme="light"] .nav,.add-fab,.tab[aria-selected="true"] .ico,
+  .idea,.compose,.nowcard,.newscard,.focus,.profile,.cstatus,.pcard,.setlist,.setprofile{box-shadow:none}
+  /* a card below the fold costs nothing until it is scrolled to */
+  .mx-card,.pj-card,.idea,.pcard,.nowcard,.mx-proj{content-visibility:auto;contain-intrinsic-size:auto 128px}
+  /* let the phone hand scrolling to the compositor instead of waiting on script */
+  .wrap,#cv,.nc-list{-webkit-overflow-scrolling:touch}
+}
+</style>
 </head>
 <body>
 <div id="sky" aria-hidden="true"></div>
@@ -2922,7 +2935,9 @@ body.sheet-open{overflow:hidden}
   send.apply(null, ["colours"].concat(colours()));
   // On a phone that cannot draw this off the main thread, it is left still rather than fighting
   // taps and scrolling for frames. The picture stays; only its movement goes.
-  function start() { if (reduce || !on() || (!inWorker && innerWidth < 760)) send("stop"); else send("start") }
+  // Phones: the map is drawn once and left still. Measuring its own cost and stepping down through
+  // slower levels is what makes it feel slow, glitchy and then stop; on a phone that is not worth it.
+  function start() { if (reduce || !on() || innerWidth < 760) send("stop"); else send("start") }
   window.pitchBackground = function () { send("stop"); setTimeout(start, 30) };
   window.pitchBgHold = function (held) { try { send("hold", !!held) } catch (e) {} };   // the Look setting calls this
   new MutationObserver(function () { send.apply(null, ["colours"].concat(colours())) }).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme", "style"] });
