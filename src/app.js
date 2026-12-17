@@ -474,7 +474,7 @@ function renderAll() {
   pushTick();
   renderAssistant();
   renderUniversalProblemPop();
-  const meAv = $("#me-av"); const src = (people[me] || {}).pic || (myProfile && myProfile.photo) || (people[me] || {}).photo || AV; if (meAv.getAttribute("src") !== src) meAv.src = src;
+  const meAv = $("#me-av"); const src = (people[me] || {}).pic || (myProfile && myProfile.photo) || (people[me] || {}).photo || initialsAv(me); if (meAv.getAttribute("src") !== src) meAv.src = src;
   sheetCleanup();
   saveCache();
   renderChat();
@@ -598,9 +598,11 @@ function spRow(p, t) {
     el("button", { class: "btn small primary", onclick: () => approveCheck(p, t, null) }, "Looks good"),
     el("button", { class: "btn small", onclick: () => { changesFor = key; openTask = key; render(); setTimeout(() => { const n = document.getElementById("chg-" + key); if (n) n.focus() }, 60) } }, "Needs changes"));
   else {
-    const bits = [checking ? `Waiting for ${checkWho(t)} to check` : "", !t.done && t.changes && t.changes.text ? `${cap(firstName(t.changes.by))} asked for changes` : "", hi ? "High priority" : "",
-      !t.done && t.due ? (late ? "Late · " + fmtDate(t.due) : dueText(t.due, false)) : ""].filter(Boolean);
-    sub = bits.length ? el("span", { class: "sp-sub" + (late || hi ? " strong" : "") }, bits.join(" · ")) : null;
+    // each fact is a small chip, so a glance finds what's late, what's today and what's waiting
+    const today = !t.done && t.due && t.due === todayStr();
+    const bits = [checking ? [`Waiting for ${checkWho(t)} to check`, "wait"] : null, !t.done && t.changes && t.changes.text ? [`${cap(firstName(t.changes.by))} asked for changes`, "wait"] : null, hi ? [t.priority === "urgent" ? "Urgent" : "High priority", "hi"] : null,
+      !t.done && t.due ? (late ? ["Late · " + fmtDate(t.due), "late"] : [dueText(t.due, false), today ? "today" : "due"]) : null].filter(Boolean);
+    sub = bits.length ? el("span", { class: "sp-sub" + (late || hi ? " strong" : "") }, bits.map(([txt, kind]) => el("span", { class: "sp-chip " + kind }, kind === "late" || kind === "today" || kind === "due" ? nIc("clock") : null, txt))) : null;
   }
   const tick = e => {
     if (checking && cc) { approveCheck(p, t, null); return }
@@ -612,7 +614,8 @@ function spRow(p, t) {
     el("button", { class: "sp-tick" + (t.done ? " on" : checking ? " half" : ""), disabled: !(can || cc), title: t.done ? "Done. Tap to undo" : checking ? (cc ? "Looks good" : "Waiting for a check. Tap to take it back") : "Mark as done",
       "aria-label": (t.done ? "Done: " : checking ? "Waiting for a check: " : "Mark as done: ") + t.text, onclick: tick }, meIc(ME_IC.tick)),
     el("span", { class: "sp-main" }, el("button", { class: "sp-text", "aria-haspopup": "dialog", onclick: openIt }, t.text), sub,
-      el("span", { class: "sp-mob" }, [sizeTxt, whoTxt].filter(Boolean).join(" · "))),
+      el("span", { class: "sp-mob" }, sz ? el("span", { class: "sp-chip size", title: `Size ${sz.id}, ${sz.pts} ${sz.pts === 1 ? "point" : "points"}` }, el("b", {}, sz.id), `${sz.pts} ${sz.pts === 1 ? "pt" : "pts"}`) : null,
+        el("span", { class: "sp-mwho" + (people.length ? "" : " none") }, people.length ? el("span", { class: "sp-av xs", "aria-hidden": "true" }, (people[0] === me ? "Y" : (realName(people[0]) || "?").slice(0, 1).toUpperCase())) : null, whoTxt))),
     el("span", { class: "sp-size" }, sizeTxt || "–"),
     el("span", { class: "sp-who" }, people.length ? el("span", { class: "sp-av", "aria-hidden": "true" }, (people[0] === me ? "Y" : (realName(people[0]) || "?").slice(0, 1).toUpperCase())) : null, whoTxt));
 }
@@ -3681,8 +3684,15 @@ let ncNodes = new Map(), ncNodesFor = null;
 function ncKeep(key, sig, make) { const n = ncNodes.get(key); if (n && n._sig === sig) return n; const x = make(); x._sig = sig; ncNodes.set(key, x); return x }
 // put the chat's pieces in order, leaving the ones already in place alone (so the browser doesn't lay the whole chat out again)
 function ncPatch(box, want) {
+  // Nodes that are no longer wanted are dropped as they're met. Without this, one message leaving the top of the
+  // window (a new one arriving in a long chat) moved every bubble after it, and the phone restyled and re-measured them all.
+  const keep = new Set(want);
   let cur = box.firstChild;
-  for (const n of want) { if (n === cur) { cur = cur.nextSibling; continue } box.insertBefore(n, cur) }
+  for (const n of want) {
+    while (cur && cur !== n && !keep.has(cur)) { const nx = cur.nextSibling; cur.remove(); cur = nx }
+    if (n === cur) { cur = cur.nextSibling; continue }
+    box.insertBefore(n, cur);
+  }
   while (cur) { const nx = cur.nextSibling; cur.remove(); cur = nx }
 }
 function ncSeenBy(put, k, u, others, m) {
@@ -3702,8 +3712,10 @@ function weeklyCard(m) {
       return el("div", { class: "r" }, nIc(ic), i > 0 ? el("span", {}, el("b", {}, l.slice(0, i)), el("span", { dir: "auto" }, l.slice(i + 2))) : el("span", {}, el("b", {}, l)));
     })));
 }
+const NC_RTL = /^[^\p{L}]*[\u0590-\u08FF\uFB1D-\uFDFF\uFE70-\uFEFF]/u;   // a message written right to left (Arabic, Hebrew)
 function renderLog(k, fresh) {
   const log = $("#chatlog"), all = listOf(k), u = chatWith(), p = projOfKey(k);
+  log.classList.toggle("dm", !!u);   // a private chat has no names or photos beside the bubbles
   // saved bubbles belong to one chat, and names or photos changing means building them all again
   if (ncNodesFor !== k || ncNodes.size > 1500) { ncNodes = new Map(); ncNodesFor = k }
   // only the newest messages are drawn, so a long chat opens instantly; searching or jumping to an old message loads the rest
@@ -3745,7 +3757,9 @@ function renderLog(k, fresh) {
     const kept = sig && ncNodes.get(m.id);
     if (kept && kept._sig === sig) { put(kept); lastBy = m.by; lastAt = m.at; if (m === lastMine && others.length) ncSeenBy(put, k, u, others, m); continue }
     const time = timeFmt.format(m.at);
-    const b = el("div", { class: "nc-b" + (rich ? " rich" : "") + (hit ? " hl" : "") + (emo ? " emo" : ""), tabindex: "0", role: "button", "aria-label": "Message options",
+    // a plain text message keeps its time on its last line when there's room, like other chat apps, instead of a line of its own
+    const inl = !!m.text && !rich && !emo && !m.edited && !chatLeadCount(m.text), rtl = inl && NC_RTL.test(m.text);
+    const b = el("div", { class: "nc-b" + (rich ? " rich" : "") + (hit ? " hl" : "") + (emo ? " emo" : "") + (inl ? " tm" : "") + (rtl ? " rtl" : ""), tabindex: "0", role: "button", "aria-label": "Message options",
       onclick: e => { if (String(getSelection()) || e.target.closest("a, button, audio, video")) return; openSheet(m.id) },
       onkeydown: e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); openSheet(m.id) } } },
       m.fwd ? el("span", { class: "nc-fwd" }, nIc("fwd"), "Forwarded") : null,
@@ -5042,12 +5056,16 @@ function needCard(y, today) {
       const ref = doc(db, "private", me, "tasks", t.id);
       write(() => setDoc(ref, { done: true, doneAt: Date.now() }, { merge: true })).then(ok => { if (ok) toastAction("Done", "Undo", () => write(() => setDoc(ref, { done: false, doneAt: null }, { merge: true })), 7000) });
     };
-    const meta = [x.personal ? "Just for you" : x.p.title, sz ? `${sz.id} · ${ptsText(sz.pts)}` : "", y.why].filter(Boolean).join(" · ");
-    return el("div", { class: "mx-card mx-task" + (t.due && t.due < today ? " mx-late" : "") },
+    // where it's from on one line, then small chips: how late or when it's due, its priority, its size
+    const late = t.due && t.due < today, meta = x.personal ? "Just for you" : x.p.title;
+    const chips = el("span", { class: "mx-chips" },
+      y.why ? el("span", { class: "sp-chip " + (late ? "late" : t.due === today ? "today" : "due") }, t.due ? nIc("clock") : null, cap(y.why)) : null,
+      hi ? el("span", { class: "sp-chip hi" }, t.priority === "urgent" ? "Urgent" : "High priority") : null,
+      sz ? el("span", { class: "sp-chip size" }, el("b", {}, sz.id), ptsText(sz.pts)) : null);
+    return el("div", { class: "mx-card mx-task" + (late ? " mx-late" : "") },
       el("button", { class: "mx-tick", "aria-label": `Mark “${t.text}” as done`, title: "Mark as done", onclick: e => { e.currentTarget.classList.add("on"); e.currentTarget.disabled = true; setTimeout(finish, 180) } }, meIc(ME_IC.tick)),
-      x.personal ? el("span", { class: "mx-tt" }, el("b", {}, t.text), el("span", {}, meta))
-        : el("button", { class: "mx-tt", onclick: () => { location.hash = taskLink(x.p, t) } }, el("b", {}, t.text), el("span", {}, meta)),
-      hi ? el("span", { class: "mx-hi" }, "High") : null);
+      x.personal ? el("span", { class: "mx-tt" }, el("b", {}, t.text), el("span", {}, meta), chips)
+        : el("button", { class: "mx-tt", onclick: () => { location.hash = taskLink(x.p, t) } }, el("b", {}, t.text), el("span", {}, meta), chips));
   }
   const card = (letter, title, sub, btn, go) => el("div", { class: "mx-card mx-task" },
     el("span", { class: "mx-av", "aria-hidden": "true" }, letter),
@@ -5556,7 +5574,7 @@ function renderSettings() {
 
   box.append(el("h1", { class: "set-title" }, "Settings"),
     el("button", { class: "setprofile", onclick: goto("profile") },
-      el("img", { class: "av", src: prof.pic || (myProfile && myProfile.photo) || prof.photo || AV, alt: "", referrerpolicy: "no-referrer" }),
+      el("img", { class: "av", src: prof.pic || (myProfile && myProfile.photo) || prof.photo || initialsAv(me), alt: "", referrerpolicy: "no-referrer" }),
       el("span", { class: "who-n" }, el("b", {}, realName(me) || (myProfile && myProfile.name) || ""), el("span", { class: "label" }, "Your photo and name")), el("span", { class: "chev2", "aria-hidden": "true" }, "›")),
     group("You",
       lookRow,
@@ -5602,7 +5620,7 @@ function renderSettingsClassic() {
   box.append(q);
   // profile card on top
   box.append(el("button", { class: "setprofile", onclick: () => { location.hash = "settings-profile" } },
-    el("img", { class: "av", src: prof.pic || (myProfile && myProfile.photo) || prof.photo || AV, alt: "", referrerpolicy: "no-referrer" }),
+    el("img", { class: "av", src: prof.pic || (myProfile && myProfile.photo) || prof.photo || initialsAv(me), alt: "", referrerpolicy: "no-referrer" }),
     el("span", { class: "who-n" }, el("b", {}, realName(me) || (myProfile && myProfile.name) || ""), el("span", { class: "label" }, ((myProfile && myProfile.email) || "") + " · Photo, name")), el("span", { class: "chev2" }, "›")));
   const ver = rulesNow().version || 1, agreed = ((prof.moneyAgreed || {}).version === ver), perm = "Notification" in window ? Notification.permission : "unsupported";
   const themeName = (THEMES.find(t => t[0] === getTheme()) || [, "Dark"])[1];
@@ -5654,7 +5672,7 @@ function settingsPage(box, sub, prof) {
     const saveName = () => { const v = nick.value.trim(); write(() => setDoc(doc(db, "users", me), { nick: v }, { merge: true }), v ? "Name saved" : "Using your Google name again") };
     nick.addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); saveName() } });
     box.append(card(
-      el("div", { class: "setrow" }, el("img", { class: "av av-lg", src: prof.pic || (myProfile && myProfile.photo) || prof.photo || AV, alt: "", referrerpolicy: "no-referrer" }),
+      el("div", { class: "setrow" }, el("img", { class: "av av-lg", src: prof.pic || (myProfile && myProfile.photo) || prof.photo || initialsAv(me), alt: "", referrerpolicy: "no-referrer" }),
         el("div", { class: "setrow-t" }, el("b", {}, realName(me) || ""), el("span", {}, (myProfile && myProfile.email) || "")),
         el("div", { class: "setrow-c" }, el("button", { class: "btn small", onclick: pickProfilePhoto }, "Change photo"),
           prof.pic ? el("button", { class: "btn quiet small", onclick: () => write(() => setDoc(doc(db, "users", me), { pic: DEL() }, { merge: true }), "Back to your Google photo") }, "Use Google photo") : null)),
@@ -5725,7 +5743,7 @@ function renderMore() {
   const tab = $("#more-tab"); if (tab) tab.setAttribute("aria-expanded", "true");
   const act = (fn) => () => { moreOpen = false; render(); fn() };
   box.append(
-    el("button", { class: "morehead", onclick: go("skills") }, el("img", { class: "av", src: prof.pic || (myProfile && myProfile.photo) || prof.photo || AV, alt: "", referrerpolicy: "no-referrer" }),
+    el("button", { class: "morehead", onclick: go("skills") }, el("img", { class: "av", src: prof.pic || (myProfile && myProfile.photo) || prof.photo || initialsAv(me), alt: "", referrerpolicy: "no-referrer" }),
       el("span", { class: "who-n" }, el("b", {}, realName(me) || (myProfile && myProfile.name) || ""), el("span", { class: "label" }, "Your profile and skills"))),
     item(nIc("brief"), "Company", go("company")),
     item(nIc("sparkle"), "Agent", go("agent")),

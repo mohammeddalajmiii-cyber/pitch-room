@@ -16,7 +16,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:image" content="https://mohammeddalajmiii-cyber.github.io/pitch-room/og.png?v=4">
 <meta name="apple-mobile-web-app-title" content="Pitch Room">
-<meta name="build" content="20261215080425">
+<meta name="build" content="20261217103025">
 <link rel="manifest" href="manifest.json?v=5">
 <link rel="icon" href="favicon.ico" sizes="48x48">
 <link rel="icon" href="torch-32.png" type="image/png" sizes="32x32">
@@ -51,7 +51,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://firestore.googleapis.com">
-<link rel="modulepreload" href="assets/app-20261215080425.js">
+<link rel="modulepreload" href="assets/app-20261217103025.js">
 <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js">
 <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js">
 <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js">
@@ -2854,6 +2854,62 @@ h3{font-weight:800}
 .mx-tt b{font-size:16px}
 .mx-tt span{line-height:1.45}
 
+/* ===== Small designs, Dec 17: chat ===== */
+/* bubbles: a calmer line height, and the time tucked into the last line when there's room */
+.nc-b{line-height:1.42;padding:7px 12px}
+.nc-b.tm{position:relative}
+.nc-b.tm>.nc-text::after{content:"";display:inline-block;width:54px;height:1px}
+.nc-m.mine .nc-b.tm>.nc-text::after{width:72px}
+.nc-b.tm>.nc-meta{position:absolute;right:11px;bottom:9px}
+.nc-b.tm.rtl>.nc-meta{right:auto;left:11px}
+/* a little air where the speaker changes; messages from one person stay close together */
+.nc-log>.nc-m:not(.g){margin-top:8px}
+.nc-log>.nc-mname+.nc-m,.nc-log>.nc-day+.nc-m,.nc-log>.nc-newdiv+.nc-m,.nc-log>.nc-m:first-child{margin-top:0}
+.nc-mname{margin-top:12px}
+/* private chats: no empty column for photos, the bubbles start at the edge */
+.nc-log.dm .nc-avs{display:none}
+/* the day: a quieter label between days */
+.nc-day{font-size:11.5px;letter-spacing:.02em;padding:4px 11px}
+/* taps answer at once */
+.nc-b:active{filter:brightness(.96)}
+.nc-row:active{background:var(--field)}
+/* the Ideas chat icon: flat, like every other icon */
+.nc-av.ideas{background:var(--fill)!important;background-image:none!important}
+
+/* ===== Small designs, Dec 17: task rows ===== */
+/* what's late, due today, waiting or urgent reads as a small chip instead of a line of grey text */
+.sp-sub{display:flex;flex-wrap:wrap;gap:6px;margin-top:2px}
+.sp-chip{display:inline-flex;align-items:center;gap:5px;min-height:22px;padding:2px 9px;box-sizing:border-box;border-radius:999px;font:600 12px/1.2 var(--body);background:var(--field);color:var(--muted);white-space:nowrap}
+.sp-chip .nic{width:13px;height:13px}
+.sp-chip .nic svg{width:100%;height:100%;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.sp-chip.late{background:var(--ink);color:var(--bg)}
+.sp-chip.today,.sp-chip.hi{background:var(--accent-soft);color:var(--accent)}
+.sp-chip.wait{background:var(--field);color:var(--ink)}
+.sp-chip.size{background:none;border:1px solid var(--line);color:var(--muted);gap:4px}
+.sp-chip.size b{color:var(--ink);font-weight:800}
+.sp-mob{align-items:center;gap:8px;flex-wrap:wrap}
+.sp-mwho{display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--ink)}
+.sp-mwho.none{color:var(--muted)}
+.sp-av.xs{width:18px;height:18px;font-size:9.5px}
+.sp-row.done .sp-chip,.sp-row.done .sp-mwho{opacity:.6}
+@media (max-width:759px){.sp-mob{display:flex}}
+
+/* ===== Small designs, Dec 17: Me ===== */
+/* Needs you today: the same chips as the task list */
+.mx-tt .mx-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px;font-size:12px;line-height:1.2}
+.mx-tt .mx-chips .sp-chip{color:var(--muted)}
+.mx-tt .mx-chips .sp-chip.late{color:var(--bg)}
+.mx-tt .mx-chips .sp-chip.today,.mx-tt .mx-chips .sp-chip.hi{color:var(--accent)}
+.mx-tt .mx-chips .sp-chip.size b{color:var(--ink)}
+/* the project cards' progress bar was there but had no width */
+.mx-proj .mx-bar{align-self:stretch;width:100%}
+
+/* ===== Small designs, Dec 17: buttons that are links ===== */
+/* a link styled as a button (Read, Open…) centres its words like every other button */
+a.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;box-sizing:border-box}
+/* an emoji on its own has no bubble, so its time is grey and on one line (it was white on the light background) */
+.nc-b.emo .nc-meta,.nc-m.mine .nc-b.emo .nc-meta{color:var(--muted)!important;white-space:nowrap}
+
 </style>
 </head>
 <body>
@@ -3355,7 +3411,7 @@ h3{font-weight:800}
     setTimeout(function () { stuck(false) }, 20000);
   })();
 </script>
-<script type="module" src="assets/app-20261215080425.js"></script>
+<script type="module" src="assets/app-20261217103025.js"></script>
     <svg width="0" height="0" style="position:absolute" aria-hidden="true" id="nc-icons">
       <symbol id="ni-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></symbol>
       <symbol id="ni-edit" viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></symbol>
