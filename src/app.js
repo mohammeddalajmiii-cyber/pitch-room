@@ -1550,9 +1550,9 @@ function renderProjects(all) {
   // the other lists are quiet links under this one
   const foot = () => el("div", { class: "pj-foot" }, [["active", `Building (${live.length})`], ["hold", `On hold (${held.length})`], ["done", `Done (${done.length})`]]
     .filter(([id]) => id !== projShow).map(([id, l]) => el("button", { class: "linkbtn", onclick: pick(id) }, l)));
-  box.append(el("div", { class: "pj-head" },
-    el("h1", {}, projShow === "hold" ? "On hold" : projShow === "done" ? "Done" : "Projects"), el("span", { class: "spacer" }),
-    projShow === "active" ? el("button", { class: "btn small primary", onclick: () => { location.hash = "new-project" } }, nIc("plus"), "Client project") : el("button", { class: "linkbtn", onclick: pick("active") }, "Back to Building")));
+  box.append(pageHead(projShow === "active" ? [`${live.length} active`, held.length ? `${held.length} on hold` : "", done.length ? `${done.length} done` : ""].filter(Boolean).join(" · ") : "Work",
+    projShow === "hold" ? "On hold" : projShow === "done" ? "Done" : "Projects",
+    projShow === "active" ? el("button", { class: "btn small primary", onclick: () => { location.hash = "new-project" } }, nIc("plus"), "Client project") : el("button", { class: "linkbtn", onclick: pick("active") }, "Back to projects")));
   if (projShow === "done") { renderCompleted(box, done); catEls.projects.replaceChildren(); box.append(foot()); return }
   if (projShow === "hold") {
     catEls.projects.replaceChildren();
@@ -1566,7 +1566,9 @@ function renderProjects(all) {
   const shown = catBar("projects", sorted);
   if (live.length && !shown.length) { box.append(el("div", { class: "empty" }, "No projects in this category.")); return }
   if (!shown.length) { box.append(el("div", { class: "empty" }, "No projects yet. Start a client project, or pitch an idea in the Ideas chat.")); return }
-  box.append(el("div", { class: "list pl-list" }, shown.map(p => projCard(p))));
+  { const bad = p => { const h = projHealth(p).id; return h === "stuck" || h === "attn" }, need = shown.filter(bad), okay = shown.filter(p => !bad(p));
+    const grp = (t, list) => list.length ? [el("div", { class: "mx-k" }, el("span", {}, t)), el("div", { class: "list pl-list" }, list.map(p => projCard(p)))] : [];
+    box.append(...grp("Needs attention", need), ...grp(need.length ? "On track" : "Building", okay)) }
   // ideas that wait on someone show here too, so nothing waits unseen
   { const vote = ideas.filter(needsMyVote).length, won = ideas.filter(i => i.status === "voting" && i.author === me && ideaState(i).won).length;
     if (vote || won) box.append(el("button", { class: "mx-more pj-ideas", onclick: () => { location.hash = "chat-ideas" } },
@@ -5078,6 +5080,9 @@ function needsToday(all, today) {
   needsMemo = { k, v: res };
   return res;
 }
+/* ----- one header for every main page: a small line saying where you are, the page's name, and at most one button ----- */
+const pageHead = (kicker, title, action) => el("header", { class: "pg-head" }, el("div", { class: "pg-t" }, el("span", { class: "pg-k" }, kicker), el("h1", {}, title)), action || null);
+
 /* ----- Today: the team's week in one line ----- */
 // Points the team finished this week (Monday to now), and how many projects are stuck. Shown when there's sized work.
 function teamWeek() {
@@ -5209,7 +5214,8 @@ function renderMe() {
   // hello
   const need = needsToday(all, today).filter(y => y.score >= 50).length;
   const sub = need ? `${need} ${need === 1 ? "thing needs" : "things need"} you today` : doneToday ? "All done for today. Nice work." : "Nothing needs you today.";
-  colA.append(el("header", { class: "mx-hello td-hello" }, el("span", { class: "td-date" }, dtf({ weekday: "long", day: "numeric", month: "long" }).format(new Date())), el("h1", {}, "Today"), need ? null : el("p", {}, sub)));
+  colA.append(pageHead(dtf({ weekday: "long", day: "numeric", month: "long" }).format(new Date()), "Today", addWide() ? null : el("button", { class: "btn small primary", onclick: () => openAdd() }, nIc("plus"), "Add")));
+  if (!need) colA.append(el("p", { class: "pg-sub" }, sub));
   { const wk = teamWeek(); if (wk) colA.append(wk) }
   if (privErr) colA.append(el("div", { class: "notice" }, privErr === "rules"
     ? "Your personal tasks and notes can't load yet. The admin needs to publish the latest database rules in Firebase. This page will try again by itself."
@@ -5676,7 +5682,7 @@ function renderSettings() {
   const alertsOn = pushOn && perm === "granted";
   const rulesAttn = isAdmin && prof.rulesPublished !== RULES_VERSION;
 
-  box.append(el("h1", { class: "set-title" }, "Settings"),
+  box.append(pageHead("You and the team", "Settings"),
     el("button", { class: "setprofile", onclick: goto("profile") },
       el("img", { class: "av", src: prof.pic || (myProfile && myProfile.photo) || prof.photo || initialsAv(me), alt: "", referrerpolicy: "no-referrer" }),
       el("span", { class: "who-n" }, el("b", {}, realName(me) || (myProfile && myProfile.name) || ""), el("span", { class: "label" }, "Your photo and name")), el("span", { class: "chev2", "aria-hidden": "true" }, "›")),
@@ -7894,7 +7900,7 @@ function renderMoneyPage() {
     if (moneyTab === "rules") return renderRulesTab(body, all, F, R, ver, agreed);
     return renderMoneyClassic(body, moneyTab);
   }
-  box.append(el("h1", { class: "set-title" }, "Money"));
+  box.append(pageHead(dtf({ month: "long", year: "numeric" }).format(new Date()), "Money", addWide() ? null : el("button", { class: "btn small primary", onclick: () => openAdd() }, nIc("plus"), "Add")));
   if (!agreed) box.append(el("div", { class: "sp-line" }, el("span", {}, rulesChanges(R).length ? "The money rules changed. Please read them and agree." : "Please read the money rules and agree."),
     el("a", { class: "btn small primary", href: "#money-rules" }, "Read")));
   // what you're owed
@@ -8586,7 +8592,7 @@ function addWide() { return matchMedia("(min-width:1024px)").matches }
 function addFabTick() {
   let b = document.getElementById("add-fab");
   // phones: the + floats only where adding is the main thing (Me, the project list, Money); pages that have their own add button don't get a second one
-  const r = route(), phoneOk = (r.view === "me" || (r.view === "projects" && !r.sub) || (r.view === "money" && (!r.tab || r.tab === "overview")));
+  const r = route(), phoneOk = false;   // phones: Add sits in the page's header (Today, Money), so nothing floats over the cards
   const want = !!me && !partnerMode && !clientMode && !$("#app").hidden && (addWide() || phoneOk);
   document.documentElement.classList.toggle("has-add", want);
   if (!want) { if (b) b.hidden = true; document.documentElement.classList.toggle("has-add", addWide()); return }

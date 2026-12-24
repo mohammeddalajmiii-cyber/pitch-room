@@ -140,3 +140,18 @@ a.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;box-
 .bs-foot .btn{height:46px}
 .sp-next{border-left:3px solid var(--fill)}
 .pj-ideas{margin-top:10px}
+
+/* ===== One look for every page (Dec 24) ===== */
+/* plain Mist behind everything: the moving contour map is left out, so the cards are the only thing to look at */
+#stars{display:none!important}
+/* the app refreshes itself; Refresh this device stays in Settings */
+#refresh-btn{display:none!important}
+/* every main page starts the same way: where you are, the page's name, and one button */
+.pg-head{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;margin:8px 0 12px}
+.pg-t{display:flex;flex-direction:column;gap:2px;min-width:0}
+.pg-k{font-size:13px;color:var(--muted);font-weight:500}
+.pg-head h1{margin:0;font:800 clamp(28px,7.5vw,34px)/1.05 var(--display);letter-spacing:-.02em}
+.pg-head .btn{flex:none}
+.pg-sub{margin:-4px 0 8px;font-size:15px;color:var(--muted)}
+/* room under the last card, so the + button and the tab bar never cover it */
+.has-add main,.has-add #view-me,.has-add #view-projects,.has-add #view-money{padding-bottom:96px}
