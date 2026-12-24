@@ -5230,82 +5230,8 @@ function needCard(y, today) {
 /* ----- Me: the approved sample. Hello, the 3 things that need you today, your projects, your notepad. ----- */
 // Everything else (the rest of today, coming up, waiting) sits behind "All my tasks", one tap away.
 let meAll = false, meNeedsAll = false;
-/* ----- three ways to lay out Today, to choose from on the test copy ----- */
-// A: the next step on its own, then the rest. B: one list, by when. C: numbers first, then your list and the team.
-const TODAY_LAYOUTS = [["a", "Next step"], ["b", "One list"], ["c", "Overview"]];
-function todayLayout() {
-  const q = new URLSearchParams(location.search).get("tv"); if (q && TODAY_LAYOUTS.some(l => l[0] === q)) return q;
-  try { const v = localStorage.getItem("pr-today-layout"); if (v && TODAY_LAYOUTS.some(l => l[0] === v)) return v } catch { }
-  return "a";
-}
-function layoutPicker() {
-  if (!TEST_COPY) return null;
-  const cur = todayLayout();
-  return el("div", { class: "tv-pick", role: "group", "aria-label": "Layout of this page" }, el("span", {}, "Try a layout"),
-    TODAY_LAYOUTS.map(([k, l]) => el("button", { type: "button", "aria-pressed": String(cur === k), onclick: () => { try { localStorage.setItem("pr-today-layout", k) } catch { } if (new URLSearchParams(location.search).get("tv")) history.replaceState(null, "", location.pathname + location.hash); render() } }, l)));
-}
-function todayData() {
-  const today = todayStr(), all = myTasks().filter(x => !x.closed), items = needsToday(all, today);
-  const t0 = new Date(); t0.setHours(0, 0, 0, 0);
-  const doneToday = all.filter(x => !x.check && x.t.done && (x.t.doneAt || 0) >= t0.getTime()).length;
-  return { today, all, items, doneToday };
-}
-const todayAdd = () => addWide() ? null : el("button", { class: "btn small primary", onclick: () => openAdd() }, nIc("plus"), "Add");
-const todayDate = () => dtf({ weekday: "long", day: "numeric", month: "long" }).format(new Date());
-// B: one list, grouped by when. Rows, not cards, so the whole day fits on one screen.
-function renderTodayList(box) {
-  const { today, all, items, doneToday } = todayData();
-  const now = items.filter(y => y.score >= 50 && y.kind !== "wait"), wait = items.filter(y => y.kind === "wait"), later = items.filter(y => y.score < 50 && y.kind !== "wait");
-  const week = plusDays(6), soon = all.filter(x => !x.check && !x.t.done && x.t.due && x.t.due > today && x.t.due <= week && !items.some(y => y.x === x));
-  const openN = now.length + soon.length + later.length, pct = doneToday + openN ? Math.round(doneToday / (doneToday + openN) * 100) : 0;
-  const colA = el("div", { class: "mx-col" }), colB = el("div", { class: "mx-col" });
-  colA.append(pageHead(todayDate(), "Today", todayAdd()), layoutPicker(),
-    el("div", { class: "tl-prog" }, el("span", {}, doneToday ? `${doneToday} done today` : "Nothing done yet today", el("b", {}, ` · ${openN} to go`)), el("span", { class: "mx-bar td-bar", "aria-hidden": "true" }, el("i", { style: `width:${pct}%` }))));
-  const group = (t, list) => { if (list.length) colA.append(el("div", { class: "mx-k" }, el("span", {}, t), el("span", { class: "tl-n" }, String(list.length))), el("div", { class: "tl-list" }, list)) };
-  group("Now", now.map(y => needCard(y, today)));
-  group("This week", [...soon.map(x => needCard({ kind: "task", x, score: 0, why: "due " + fmtDate(x.t.due) }, today)), ...later.map(y => needCard(y, today))]);
-  group("Waiting on others", wait.map(y => needCard(y, today)));
-  if (!now.length && !soon.length && !later.length) colA.append(el("div", { class: "mx-card mx-empty" }, el("b", {}, "All clear"), el("span", {}, "Nothing is waiting on you.")));
-  todaySide(colB, false);
-  box.append(el("div", { class: "mx tv-b" }, colA, colB));
-}
-// C: four numbers first, then your list on one side and the team on the other
-function renderTodayDash(box) {
-  const { today, all, items } = todayData();
-  const late = all.filter(x => !x.check && !x.t.done && x.t.due && x.t.due < today).length, dueT = all.filter(x => !x.check && !x.t.done && x.t.due === today).length, checks = all.filter(x => x.check).length;
-  const t0 = new Date(); t0.setHours(0, 0, 0, 0); t0.setDate(t0.getDate() - (t0.getDay() + 6) % 7);
-  let myPts = 0; for (const p of ideas) if (p.status === "approved") for (const t of tasksOf(p)) if (t.done && (t.doneAt || 0) >= t0.getTime() && isAssignee(t, me)) myPts += sizePts(t.size);
-  const hot = late ? "Late" : dueT ? "Due today" : checks ? "To check" : "";
-  const n = (k, v, sub) => el("div", { class: "tc-n" + (k === hot ? " hot" : "") }, el("b", {}, String(v)), el("span", {}, k), sub ? el("small", {}, sub) : null);
-  box.append(el("div", { class: "tv-c" }, pageHead(todayDate(), "Today", todayAdd()), layoutPicker(),
-    el("div", { class: "tc-nums" }, n("Late", late), n("Due today", dueT), n("To check", checks), n("Your points this week", myPts))));
-  const colA = el("div", { class: "mx-col" }), colB = el("div", { class: "mx-col" });
-  colA.append(el("div", { class: "mx-k" }, el("span", {}, "Your list")));
-  const top = items.slice(0, 6);
-  if (!top.length) colA.append(el("div", { class: "mx-card mx-empty" }, el("b", {}, "All clear"), el("span", {}, "Nothing is waiting on you.")));
-  for (const y of top) colA.append(needCard(y, today));
-  if (items.length > 6) colA.append(el("button", { class: "mx-more", onclick: () => openMyTasks() }, el("span", {}, `All my tasks (${items.length})`), meIc(ME_IC.chev)));
-  // the team: who's around and what they're on
-  const team = teamIds().filter(u => u !== me);
-  colB.append(el("div", { class: "mx-k" }, el("span", {}, "The team")), el("div", { class: "mx-card tc-team" }, team.map(u => {
-    let open = 0, doing = null; for (const p of ideas) if (p.status === "approved" && !isPaused(p)) for (const t of tasksOf(p)) if (!t.done && isAssignee(t, u)) { open++; if (!doing && (t.status === "doing" || (t.due && t.due <= today))) doing = t }
-    return el("div", { class: "tc-row" }, av(u), el("span", { class: "tc-who" }, el("b", {}, realName(u) || "A friend"), el("span", {}, doing ? doing.text : open ? `${open} open task${open === 1 ? "" : "s"}` : "Nothing open")),
-      el("span", { class: "tc-on" + (isOnline(u) ? " on" : "") }, isOnline(u) ? "Online" : lastSeenText(u).replace("Last seen ", "")));
-  })));
-  todaySide(colB, true);
-  box.append(el("div", { class: "mx" }, colA, colB));
-}
-// the side column of B and C: the team's week, your projects, the notepad
-function todaySide(colB, slim) {
-  const kicker = t => el("div", { class: "mx-k" }, el("span", {}, t));
-  const wk = teamWeek(); if (wk && !slim) colB.append(kicker("This week"), wk);
-  const mine = ideas.filter(p => p.status === "approved" && projTeam(p).includes(me) && !isPaused(p));
-  if (mine.length) colB.append(kicker("Your projects"), el("div", { class: "mx-card tl-projs" }, mine.slice(0, 5).map(p => { const h = projHealth(p);
-    return el("button", { class: "tl-proj", onclick: () => { location.hash = "project-" + p.id } }, el("b", {}, p.title), el("span", { class: "pt-h " + h.id }, h.label)) })));
-}
 function renderMe() {
   const box = $("#me"); box.replaceChildren();
-  { const tv = todayLayout(); if (tv === "b") return renderTodayList(box); if (tv === "c") return renderTodayDash(box) }
   const prof = people[me] || {}, fullName = realName(me) || (myProfile && myProfile.name) || "";
   const today = todayStr();
   const t0 = new Date(); t0.setHours(0, 0, 0, 0); const dayStart = t0.getTime();
@@ -5325,28 +5251,29 @@ function renderMe() {
   const need = needsToday(all, today).filter(y => y.score >= 50).length;
   const sub = need ? `${need} ${need === 1 ? "thing needs" : "things need"} you today` : doneToday ? "All done for today. Nice work." : "Nothing needs you today.";
   colA.append(pageHead(dtf({ weekday: "long", day: "numeric", month: "long" }).format(new Date()), "Today", addWide() ? null : el("button", { class: "btn small primary", onclick: () => openAdd() }, nIc("plus"), "Add")));
-  if (!need) colA.append(el("p", { class: "pg-sub" }, sub));
-  { const lp = layoutPicker(); if (lp) colA.append(lp) }
 
   if (privErr) colA.append(el("div", { class: "notice" }, privErr === "rules"
     ? "Your personal tasks and notes can't load yet. The admin needs to publish the latest database rules in Firebase. This page will try again by itself."
     : "Your personal tasks and notes can't load right now. Check your connection. Trying again…"));
 
-  // needs you today: the 3 things that matter most right now, each with the reason it's here.
-  // Late work first, then checks people are waiting on, sizes that agree by themselves soon, work that unblocks
-  // a teammate, ideas that won your vote, then (for planners) late payments and tasks with no size.
+  // one list, grouped by when (Hamo picked this layout on Dec 24): Now, This week, Waiting on others
   const items = needsToday(all, today);
-  const urgent = items.filter(y => y.score >= 50);
-  const pool = urgent.length ? urgent : items;
-  const top = pool.slice(0, meNeedsAll ? 12 : 5);
+  const now = items.filter(y => y.score >= 50 && y.kind !== "wait"), wait = items.filter(y => y.kind === "wait"), later = items.filter(y => y.score < 50 && y.kind !== "wait");
+  const week = plusDays(6), soon = openW.filter(x => x.t.due && x.t.due > today && x.t.due <= week && !items.some(y => y.x === x))
+    .map(x => ({ kind: "task", x, score: 0, why: "due " + fmtDate(x.t.due) }));
+  const thisWeek = [...soon, ...later], togo = now.length + thisWeek.length;
+  const pct = doneToday + togo ? Math.round(doneToday / (doneToday + togo) * 100) : 0;
+  colA.append(el("div", { class: "tl-prog", role: "status" }, el("span", {}, doneToday ? `${doneToday} done today` : need ? sub : "Nothing done yet today", el("b", {}, togo ? ` · ${togo} to go` : "")),
+    el("span", { class: "mx-bar td-bar", "aria-hidden": "true" }, el("i", { style: `width:${pct}%` }))));
   const kicker = (t, extra) => el("div", { class: "mx-k" }, el("span", {}, t), extra || null);
-  if (!top.length) colA.append(el("div", { class: "mx-card mx-empty" }, el("b", {}, "All clear"), el("span", {}, "Nothing is waiting on you. Tap Add to add something.")));
-  else {
-    colA.append(el("section", { class: "td-focus", "aria-label": "Your next step" }, el("span", { class: "td-fk" }, urgent.length ? "Your next step" : "Up next"), needCard(top[0], today)));
-    if (top.length > 1) colA.append(kicker(urgent.length > 1 ? `${urgent.length - 1} more need${urgent.length - 1 === 1 ? "s" : ""} you` : "Also coming up"));
-    for (const y of top.slice(1)) colA.append(needCard(y, today));
-  }
-  if (pool.length > 5) colA.append(el("button", { class: "linkbtn", style: "justify-self:start;margin:2px 4px 0", onclick: () => { meNeedsAll = !meNeedsAll; render() } }, meNeedsAll ? "Show the top 5" : `${pool.length - 5} more ${pool.length - 5 === 1 ? "thing needs" : "things need"} you`));
+  const MAXW = 8, top = [];
+  const group = (t, list, cap) => { if (!list.length) return; const shown = cap && !meNeedsAll ? list.slice(0, cap) : list; top.push(...shown);
+    colA.append(kicker(t, el("span", { class: "tl-n" }, String(list.length))), el("div", { class: "tl-list" }, shown.map(y => needCard(y, today))));
+    if (shown.length < list.length || (cap && meNeedsAll && list.length > cap)) colA.append(el("button", { class: "linkbtn", style: "justify-self:start;margin:2px 4px 0", onclick: () => { meNeedsAll = !meNeedsAll; render() } }, meNeedsAll ? "Show fewer" : `Show ${list.length - shown.length} more`)) };
+  group("Now", now);
+  group("This week", thisWeek, MAXW);
+  group("Waiting on others", wait, 4);
+  if (!now.length && !thisWeek.length) colA.append(el("div", { class: "mx-card mx-empty" }, el("b", {}, "All clear"), el("span", {}, "Nothing is waiting on you. Tap Add to add something.")));
   if (top.some(y => y.kind === "task")) colA.append(el("p", { class: "mx-hint" }, "Tap the circle when it's done. If it needs a check, your planner gets it."));
 
   // all my tasks: one button, opens the full list
