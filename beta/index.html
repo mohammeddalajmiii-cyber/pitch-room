@@ -17,7 +17,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:image" content="https://mohammeddalajmiii-cyber.github.io/pitch-room/og.png?v=4">
 <meta name="apple-mobile-web-app-title" content="Pitch Room">
-<meta name="build" content="20261224113545">
+<meta name="build" content="20261224114804">
 <link rel="manifest" href="manifest.json?v=5">
 <link rel="icon" href="favicon.ico" sizes="48x48">
 <link rel="icon" href="torch-32.png" type="image/png" sizes="32x32">
@@ -52,7 +52,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://firestore.googleapis.com">
-<link rel="modulepreload" href="assets/app-20261224113545.js">
+<link rel="modulepreload" href="assets/app-20261224114804.js">
 <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js">
 <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js">
 <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js">
@@ -2911,6 +2911,35 @@ a.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;box-
 /* an emoji on its own has no bubble, so its time is grey and on one line (it was white on the light background) */
 .nc-b.emo .nc-meta,.nc-m.mine .nc-b.emo .nc-meta{color:var(--muted)!important;white-space:nowrap}
 
+/* ===== Today (Dec 24): the date over the title, the team's week, and sizing many tasks at once ===== */
+.td-hello .td-date{display:block;font-size:13px;color:var(--muted);font-weight:500}
+.td-hello h1{margin-top:2px}
+.td-week{display:grid;gap:8px;padding:12px 14px;margin:2px 0 6px}
+.td-wrow{display:flex;justify-content:space-between;gap:10px;font-size:13.5px;align-items:baseline}
+.td-wsub{color:var(--muted);white-space:nowrap}
+.td-bar{display:block;height:6px;border-radius:3px;background:var(--accent-soft);overflow:hidden}
+.td-bar i{display:block;height:100%;border-radius:3px;background:var(--fill)}
+.bs-sheet{position:fixed;inset:0;z-index:80;background:rgba(34,38,43,.38);display:flex;align-items:flex-end;justify-content:center}
+@media (min-width:720px){.bs-sheet{align-items:center}}
+.bs-card{background:var(--bg);color:var(--ink);width:min(520px,100%);max-height:92dvh;display:flex;flex-direction:column;border-radius:18px 18px 0 0;padding:20px 18px calc(14px + env(safe-area-inset-bottom));box-sizing:border-box}
+@media (min-width:720px){.bs-card{border-radius:18px}}
+.bs-head span{font-size:13px;color:var(--muted)}
+.bs-head h2{margin:2px 0 0;font:800 26px/1.1 var(--display);letter-spacing:-.015em}
+.bs-help{margin:8px 0 12px;font-size:13.5px;line-height:1.45;color:var(--muted)}
+.bs-list{overflow-y:auto;display:grid;gap:8px;padding-bottom:4px;min-height:0;flex:1}
+.bs-row{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:10px 12px;display:grid;gap:8px}
+.bs-top{display:flex;justify-content:space-between;gap:10px;align-items:baseline}
+.bs-top b{font-size:14.5px;font-weight:600;line-height:1.3}
+.bs-top span{font-size:11.5px;color:var(--muted);white-space:nowrap}
+.bs-seg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.bs-seg button{height:38px;border:0;border-radius:10px;background:var(--field);color:var(--ink);font:700 13px var(--body);cursor:pointer}
+.bs-seg button[aria-pressed="true"]{background:var(--fill);color:#fff}
+.bs-foot{display:flex;gap:8px;padding-top:12px}
+.bs-foot .btn.primary{flex:1;height:46px}
+.bs-foot .btn{height:46px}
+.sp-next{border-left:3px solid var(--fill)}
+.pj-ideas{margin-top:10px}
+
 </style>
 </head>
 <body>
@@ -3412,7 +3441,7 @@ a.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;box-
     setTimeout(function () { stuck(false) }, 20000);
   })();
 </script>
-<script type="module" src="assets/app-20261224113545.js"></script>
+<script type="module" src="assets/app-20261224114804.js"></script>
     <svg width="0" height="0" style="position:absolute" aria-hidden="true" id="nc-icons">
       <symbol id="ni-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></symbol>
       <symbol id="ni-edit" viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></symbol>
