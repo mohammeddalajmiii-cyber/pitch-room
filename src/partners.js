@@ -903,7 +903,7 @@ function renderPartnerHome(box) {
   const nm = fName(partnerName()), now = Date.now(), mine = l => l.to === (pMe && pMe.id) || l.claimBy === me || l.foundBy === me;
   const hasMine = pLeads.some(mine), pool = pLeads.filter(l => mine(l) || (!l.to && !l.claimBy));
   const late = pool.filter(isLate), meets = pool.filter(l => l.status === "meeting"), toCall = pool.filter(l => TO_CALL.includes(l.status || "new"));
-  box.append(el("div", { class: "ph-hi" }, el("span", { class: "ph-sub" }, new Date().toLocaleDateString([], { weekday: "long", day: "numeric", month: "long" })), el("h1", { class: "ph-h1" }, "Hi " + nm)),
+  box.append(el("header", { class: "pg-head ph-hi2" }, el("div", { class: "pg-t" }, el("span", { class: "pg-k" }, new Date().toLocaleDateString([], { weekday: "long", day: "numeric", month: "long" })), el("h1", {}, "Hi " + nm))),
     el("div", { class: "ph-today" }, el("div", {}, el("b", {}, toCall.length), el("span", {}, "To call")), el("div", {}, el("b", {}, late.length), el("span", {}, "Call-backs now")), el("div", {}, el("b", {}, meets.length), el("span", {}, "Meetings"))));
   const next = nextLead(null);
   if (next) {

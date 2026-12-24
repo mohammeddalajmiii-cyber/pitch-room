@@ -3665,9 +3665,23 @@ function renderChatList(cur, rows) {
     el("span", { class: "nc-cmeta" + (r.unread && !r.muted ? " unread" : "") }, r.last ? whenShort(r.last.at) : "",
       el("span", { class: "nc-badges" }, r.muted ? nIc("mute") : null, r.mention ? el("span", { class: "nc-at" }, "@") : null, r.unread ? el("span", { class: "nc-count" + (r.muted ? " muted" : "") }, String(r.unread)) : null)));
   const out = [];
+  if (ncFilter === "all" && !q) {
+    // Ideas and Everyone as two tiles side by side, then one group each for projects, people and partners
+    const pin = r => el("button", { type: "button", class: "nc-pin" + (r.unread && !r.muted ? " unread" : ""), "aria-current": String(r.k === cur), onclick: () => openRow(r) }, rowAv(r),
+      el("span", { class: "nc-pin-t" }, el("b", {}, r.title), r.unread ? el("span", { class: "nc-count" + (r.muted ? " muted" : "") }, String(r.unread)) : r.kind === "ideas" && r.needVote ? el("span", { class: "nc-tag vote" }, `${r.needVote} to vote`) : null),
+      previewEl(r));
+    if (pinned.length) out.push(el("div", { class: "nc-pins" }, pinned.map(pin)));
+    const byRecent = l => [...l.filter(r => r.last), ...l.filter(r => !r.last)];
+    const sect = (t, l) => { if (l.length) out.push(el("div", { class: "nc-sect" }, t), ...byRecent(l).map(row)) };
+    sect("Projects", rest.filter(r => r.kind === "project"));
+    sect("People", rest.filter(r => r.kind === "dm" && !r.partner));
+    sect("Partners", rest.filter(r => r.partner));
+    sect("Other", rest.filter(r => r.kind !== "project" && !(r.kind === "dm") && !r.partner));
+  } else {
   out.push(...pinned.map(row));
   if (talking.length) { if (pinned.length) out.push(el("div", { class: "nc-sect" }, "Recent")); out.push(...talking.map(row)) }
   if (quiet.length) { out.push(el("div", { class: "nc-sect" }, "Start a conversation")); out.push(...quiet.map(row)) }
+  }
   if (q.length > 1) {
     const hits = [];
     const look = (k, list) => { for (const m of list) if (m.text && m.text.toLowerCase().includes(q)) hits.push({ k, m }) };
@@ -5878,15 +5892,21 @@ function renderMore() {
   // the More tab: everything that isn't Me, Work, Chat or Money, in one short list
   const tab = $("#more-tab"); if (tab) tab.setAttribute("aria-expanded", "true");
   const act = (fn) => () => { moreOpen = false; render(); fn() };
+  // tiles in two groups: the team's things and your own, each with a line saying what's inside
+  const tile = (sym, label, sub, fn) => el("button", { class: "moretile", onclick: fn }, el("span", { class: "moreico" }, sym), el("b", {}, label), el("span", {}, sub));
   box.append(
     el("button", { class: "morehead", onclick: go("skills") }, el("img", { class: "av", src: prof.pic || (myProfile && myProfile.photo) || prof.photo || initialsAv(me), alt: "", referrerpolicy: "no-referrer" }),
       el("span", { class: "who-n" }, el("b", {}, realName(me) || (myProfile && myProfile.name) || ""), el("span", { class: "label" }, "Your profile and skills"))),
-    item(nIc("brief"), "Company", go("company")),
-    item(nIc("sparkle"), "Agent", go("agent")),
-    item(nIc("globe"), "Partners", go("partners")),
-    item(nIc("gear"), "Settings", go("settings")),
-    isHomeScreenApp() ? null : item(nIc("phone"), "Install the app", go("settings-install")),
-    item(nIc("help"), "Help", go("settings-help")),
+    el("div", { class: "more-k" }, "The team"),
+    el("div", { class: "moregrid" },
+      tile(nIc("brief"), "Company", "Profile, quotes and invoices", go("company")),
+      tile(nIc("globe"), "Partners", "Countries, partners and leads", go("partners")),
+      tile(nIc("sparkle"), "Agent", "Ask it to plan or update work", go("agent"))),
+    el("div", { class: "more-k" }, "You"),
+    el("div", { class: "moregrid" },
+      tile(nIc("gear"), "Settings", "Look, alerts and the team", go("settings")),
+      isHomeScreenApp() ? null : tile(nIc("phone"), "Install the app", "Pitch Room on your home screen", go("settings-install")),
+      tile(nIc("help"), "Help", "How Pitch Room works", go("settings-help"))),
     el("div", { class: "morediv" }),
     item(nIc("out"), "Sign out", () => { moreOpen = false; doSignOut() }, true));
 }

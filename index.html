@@ -16,7 +16,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:image" content="https://mohammeddalajmiii-cyber.github.io/pitch-room/og.png?v=4">
 <meta name="apple-mobile-web-app-title" content="Pitch Room">
-<meta name="build" content="20261224121012">
+<meta name="build" content="20261224122127">
 <link rel="manifest" href="manifest.json?v=5">
 <link rel="icon" href="favicon.ico" sizes="48x48">
 <link rel="icon" href="torch-32.png" type="image/png" sizes="32x32">
@@ -51,7 +51,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://firestore.googleapis.com">
-<link rel="modulepreload" href="assets/app-20261224121012.js">
+<link rel="modulepreload" href="assets/app-20261224122127.js">
 <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js">
 <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js">
 <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js">
@@ -3005,6 +3005,38 @@ a.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;box-
 #money .mo-hero .mo-k{color:#A8D8D0}
 #money .mo-hero .mo-sub{color:#D5DADF}
 @media (min-width:1024px){#money>.setlist2:last-of-type{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}}
+/* Chat: Ideas and Everyone as two tiles, then Projects, People and Partners as groups */
+.nc-pins{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;padding:4px 2px 8px}
+.nc-pin{all:unset;box-sizing:border-box;cursor:pointer;display:grid;gap:6px;align-content:start;background:var(--field);border-radius:16px;padding:12px;min-width:0;font-family:var(--body);color:var(--ink)}
+.nc-pin[aria-current="true"]{outline:2px solid var(--fill)}
+.nc-pin:focus-visible{outline:2px solid var(--fill)}
+.nc-pin .nc-av{width:38px;height:38px}
+.nc-pin-t{display:flex;align-items:center;justify-content:space-between;gap:6px;min-width:0}
+.nc-pin-t b{font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.nc-pin .nc-cprev{font-size:12.5px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;white-space:normal}
+.nc-pin.unread{background:var(--accent-soft)}
+.nc-sect{font:700 11.5px/1 var(--body)!important;letter-spacing:.12em!important;text-transform:uppercase;color:var(--muted)!important;padding:14px 10px 6px!important}
+/* More: tiles in two groups */
+.more-k{font:700 11px/1 var(--body);letter-spacing:.12em;text-transform:uppercase;color:var(--muted);padding:12px 6px 6px}
+.moregrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;padding:0 2px}
+.moretile{all:unset;box-sizing:border-box;cursor:pointer;display:grid;gap:4px;align-content:start;background:var(--field);border-radius:14px;padding:12px;min-height:96px;font-family:var(--body);color:var(--ink)}
+.moretile:focus-visible{outline:2px solid var(--fill)}
+.moretile:active{filter:brightness(.96)}
+.moretile .moreico{width:32px;height:32px;border-radius:10px;background:var(--accent-soft);color:var(--accent);display:grid;place-items:center;margin-bottom:4px}
+.moretile b{font-size:15px}
+.moretile span:last-child{font-size:12.5px;color:var(--muted);line-height:1.35}
+@media (max-width:1023px){.morebox{width:auto!important;left:10px!important;right:10px!important}}
+/* Partner screen: the call to make now stands out on Graphite, like Today */
+.ph-hi2{margin-top:4px}
+#partner .ph-next{background:#2A2D31!important;color:#fff!important;border:0!important}
+#partner .ph-next .k{color:#A8D8D0!important}
+#partner .ph-next .m,#partner .ph-next .note{color:#D5DADF!important;background:transparent!important}
+#partner .ph-next .btn:not(.primary){background:transparent!important;color:#fff!important;border-color:rgba(255,255,255,.35)!important}
+#partner .ph-today>div{background:var(--surface);border:1px solid var(--line);border-radius:18px}
+.moretile{min-height:0;padding:10px 12px}
+.moretile .moreico{width:28px;height:28px;margin-bottom:2px}
+.moregrid>.moretile:last-child:nth-child(odd){grid-column:1/-1}
+.morebox{max-height:calc(100dvh - 150px);overflow-y:auto}
 
 </style>
 </head>
@@ -3507,7 +3539,7 @@ a.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;box-
     setTimeout(function () { stuck(false) }, 20000);
   })();
 </script>
-<script type="module" src="assets/app-20261224121012.js"></script>
+<script type="module" src="assets/app-20261224122127.js"></script>
     <svg width="0" height="0" style="position:absolute" aria-hidden="true" id="nc-icons">
       <symbol id="ni-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></symbol>
       <symbol id="ni-edit" viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></symbol>
