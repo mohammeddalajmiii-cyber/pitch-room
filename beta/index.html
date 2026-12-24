@@ -17,7 +17,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:image" content="https://mohammeddalajmiii-cyber.github.io/pitch-room/og.png?v=4">
 <meta name="apple-mobile-web-app-title" content="Pitch Room">
-<meta name="build" content="20261224120114">
+<meta name="build" content="20261224121012">
 <link rel="manifest" href="manifest.json?v=5">
 <link rel="icon" href="favicon.ico" sizes="48x48">
 <link rel="icon" href="torch-32.png" type="image/png" sizes="32x32">
@@ -52,7 +52,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://firestore.googleapis.com">
-<link rel="modulepreload" href="assets/app-20261224120114.js">
+<link rel="modulepreload" href="assets/app-20261224121012.js">
 <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js">
 <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js">
 <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js">
@@ -2955,6 +2955,58 @@ a.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;box-
 /* room under the last card, so the + button and the tab bar never cover it */
 .has-add main,.has-add #view-me,.has-add #view-projects,.has-add #view-money{padding-bottom:96px}
 
+/* ===== Bold layout (Dec 24, round 3) ===== */
+/* Today: the next step stands on its own on Graphite; everything else follows */
+.td-focus{background:#2A2D31;border-radius:18px;padding:14px 12px 12px;display:grid;gap:10px;margin:4px 0 6px}
+.td-fk{font:700 11.5px/1 var(--body);letter-spacing:.12em;text-transform:uppercase;color:#A8D8D0;padding:2px 4px 0}
+.td-focus .mx-card{border:0}
+/* Projects: a board. Three columns on a computer, three groups on a phone */
+.pb{display:grid;gap:18px;margin-top:4px}
+@media (min-width:900px){.pb{grid-template-columns:repeat(3,minmax(0,1fr));align-items:start}}
+.pb-col{display:grid;gap:10px;align-content:start}
+@media (min-width:900px){.pb-col{background:color-mix(in srgb,var(--surface) 45%,transparent);border:1px solid var(--line);border-radius:18px;padding:12px}}
+.pb-h{display:flex;align-items:center;gap:8px;padding:2px 4px;font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.pb-h b{font-weight:700}
+.pb-n{min-width:22px;height:22px;border-radius:11px;background:var(--accent-soft);color:var(--accent);display:inline-grid;place-items:center;font:700 12px/1 var(--body);letter-spacing:0}
+.pb-empty{padding:14px;border:1px dashed var(--line);border-radius:18px;color:var(--muted);font-size:14px;text-align:center}
+.pt-card{all:unset;box-sizing:border-box;cursor:pointer;display:grid;gap:9px;background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:14px 16px;color:var(--ink);font-family:var(--body)}
+.pt-card:active{filter:brightness(.97)}
+.pt-card:focus-visible{outline:2px solid var(--fill);outline-offset:2px}
+.pt-card.bad{border-left:4px solid var(--ink)}
+.pt-top{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+.pt-top b{font:700 16.5px/1.25 var(--body)}
+.pt-h{flex:none;font:700 11.5px/1 var(--body);padding:6px 9px;border-radius:999px;background:var(--accent-soft);color:var(--accent)}
+.pt-h.stuck,.pt-h.attn{background:#2A2D31;color:#fff}
+.pt-h.hold,.pt-h.new{background:var(--field);color:var(--muted)}
+.pt-next{font-size:14px;line-height:1.4;color:var(--muted)}
+.pt-steps{display:flex;gap:4px}
+.pt-steps i{flex:1;height:6px;border-radius:3px;background:var(--accent-soft)}
+.pt-steps i.done{background:var(--fill)}
+.pt-steps i.now{background:linear-gradient(90deg,var(--fill) 50%,var(--accent-soft) 50%)}
+.pt-foot{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:13px;color:var(--muted)}
+.pt-avs{display:flex}.pt-avs .av{width:24px;height:24px;border-radius:50%;border:2px solid var(--surface);margin-right:-6px}
+/* a project's hero: state, stages and three numbers, on every tab */
+.sp-hero{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:16px 16px 14px;margin:6px 0 12px;display:grid;gap:10px}
+.sp-hero p{margin:0}
+.sh-top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+.sh-top h1{margin:0}
+.sh-steps{list-style:none;margin:0;padding:0;display:flex;gap:6px;overflow-x:auto}
+.sh-steps li{flex:1;min-width:84px;display:grid;gap:6px;font-size:12.5px;color:var(--muted)}
+.sh-steps li i{height:6px;border-radius:3px;background:var(--accent-soft)}
+.sh-steps li.done i{background:var(--fill)}
+.sh-steps li.now i{background:var(--fill)}
+.sh-steps li.now span{color:var(--ink);font-weight:700}
+.sh-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.sh-tile{background:var(--field);border-radius:12px;padding:10px 12px;display:grid;gap:3px;min-width:0}
+.sh-tile span{font-size:11.5px;color:var(--muted);letter-spacing:.04em}
+.sh-tile b{font:700 15px/1.25 var(--body);overflow:hidden;text-overflow:ellipsis}
+@media (min-width:1024px){.sh-tile b{font-size:17px}}
+/* Money: your balance stands out on Graphite; the money pages sit side by side on a computer */
+#money .mo-hero{background:#2A2D31;color:#fff;border:0}
+#money .mo-hero .mo-k{color:#A8D8D0}
+#money .mo-hero .mo-sub{color:#D5DADF}
+@media (min-width:1024px){#money>.setlist2:last-of-type{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}}
+
 </style>
 </head>
 <body>
@@ -3456,7 +3508,7 @@ a.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;box-
     setTimeout(function () { stuck(false) }, 20000);
   })();
 </script>
-<script type="module" src="assets/app-20261224120114.js"></script>
+<script type="module" src="assets/app-20261224121012.js"></script>
     <svg width="0" height="0" style="position:absolute" aria-hidden="true" id="nc-icons">
       <symbol id="ni-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></symbol>
       <symbol id="ni-edit" viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></symbol>
