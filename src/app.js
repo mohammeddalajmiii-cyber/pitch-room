@@ -527,6 +527,12 @@ function renderProjectSimple(box, p, back, ctx) {
     canAdd ? el("button", { class: "btn small primary", onclick: () => openAdd({ phase: sel && sel.ph.id }) }, nIc("plus"), "Add task") : null));
   box.append(spHead(p), projTabsBar(p, "tasks"));
   { const nx = upcomingMeets(p)[0]; if (nx) box.append(nextMeetStrip(p, nx)) }
+  // what this project needs next, in one line with one button
+  if (live && inTeam(p)) {
+    const un = planner ? tasksOf(p).filter(t => !t.done && !t.size && !taskHeld(p, t)).length : 0, h = projHealth(p, st);
+    if (un) box.append(el("div", { class: "sp-line sp-next" }, el("span", {}, `${un} open task${un === 1 ? " has" : "s have"} no size, so ${un === 1 ? "it earns" : "they earn"} no points yet.`), el("button", { class: "btn small primary", onclick: () => openSizing(p) }, "Size them")));
+    else if ((h.id === "stuck" || h.id === "attn") && h.why) box.append(el("div", { class: "sp-line sp-next" }, el("span", {}, h.why)));
+  }
   if (p.status === "completed") box.append(el("div", { class: "sp-line" }, el("span", {}, `Completed ${fmtDay(p.completedAt)}.`), planner ? el("button", { class: "btn small", onclick: () => reopenProject(p) }, "Reopen") : null));
   else if (isPaused(p)) box.append(el("div", { class: "sp-line" }, el("span", {}, "On hold. Its tasks wait until it's resumed."), planner ? el("button", { class: "btn small primary", onclick: () => resumeProject(p) }, "Resume") : null));
   // not on the team: one plain line with one button (instead of two notes saying the same thing)
@@ -1560,7 +1566,12 @@ function renderProjects(all) {
   const shown = catBar("projects", sorted);
   if (live.length && !shown.length) { box.append(el("div", { class: "empty" }, "No projects in this category.")); return }
   if (!shown.length) { box.append(el("div", { class: "empty" }, "No projects yet. Start a client project, or pitch an idea in the Ideas chat.")); return }
-  box.append(el("div", { class: "list pl-list" }, shown.map(p => projCard(p))), foot());
+  box.append(el("div", { class: "list pl-list" }, shown.map(p => projCard(p))));
+  // ideas that wait on someone show here too, so nothing waits unseen
+  { const vote = ideas.filter(needsMyVote).length, won = ideas.filter(i => i.status === "voting" && i.author === me && ideaState(i).won).length;
+    if (vote || won) box.append(el("button", { class: "mx-more pj-ideas", onclick: () => { location.hash = "chat-ideas" } },
+      el("span", {}, [won ? `${won} idea${won === 1 ? "" : "s"} of yours won the vote` : "", vote ? `${vote} idea${vote === 1 ? "" : "s"} wait${vote === 1 ? "s" : ""} for your vote` : ""].filter(Boolean).join(" · ")), meIc(ME_IC.chev))) }
+  box.append(foot());
 }
 
 /* ----- a new client project: no vote (the client already said yes), a ready-made plan, and the team ----- */
@@ -1746,6 +1757,7 @@ function projCard(p) {
   const mine = p.status === "approved" ? ts.filter(t => !t.done && isAssignee(t, me)).length : 0, bad = h.id === "stuck" || h.id === "attn";
   // the word on the right already says On hold / Completed / No plan yet, so this line says where it is, or since when
   const line = isPaused(p) ? `Since ${fmtDay(p.paused.at)}` : p.status === "completed" ? (p.completedAt ? `On ${fmtDay(p.completedAt)}` : "")
+    : bad && h.why ? h.why.replace(/\.$/, "")
     : !n ? (canPlan(p) ? "Open it to make the plan" : "A planner will add the plan") : st.cur ? `Stage ${st.cur.i + 1} of ${n} · ${st.cur.ph.name}` : "All stages done";
   return el("button", { class: "pj-card", onclick: () => { location.hash = "project-" + p.id } },
     el("span", { class: "pj-t" }, el("b", {}, p.title), el("span", { class: "pj-h" + (bad ? " bad" : "") }, h.label)),
@@ -5052,7 +5064,7 @@ function needsToday(all, today) {
         // open tasks without a size earn no points
         if (!p.money || p.money.split === "points" || !p.money.split) {
           const un = tasksOf(p).filter(t => !t.done && !t.size && !taskHeld(p, t)).length;
-          if (un) out.push({ kind: "unsized", p, score: un >= 5 ? 45 : 30, why: `${un} open task${un === 1 ? " has" : "s have"} no size, so ${un === 1 ? "it earns" : "they earn"} no points yet` });
+          if (un) out.push({ kind: "unsized", p, score: un >= 5 ? 58 : 40, why: `${un} open task${un === 1 ? " has" : "s have"} no size, so ${un === 1 ? "it earns" : "they earn"} no points yet` });
         }
       }
     }
@@ -5066,6 +5078,76 @@ function needsToday(all, today) {
   needsMemo = { k, v: res };
   return res;
 }
+/* ----- Today: the team's week in one line ----- */
+// Points the team finished this week (Monday to now), and how many projects are stuck. Shown when there's sized work.
+function teamWeek() {
+  const t0 = new Date(); t0.setHours(0, 0, 0, 0); t0.setDate(t0.getDate() - (t0.getDay() + 6) % 7); const from = t0.getTime();
+  const sunday = plusDays(6 - (new Date().getDay() + 6) % 7);
+  let done = 0, left = 0, mine = 0, stuck = 0;
+  for (const p of ideas) {
+    if (p.status !== "approved" || isPaused(p)) continue;
+    if (projHealth(p).id === "stuck") stuck++;
+    for (const t of tasksOf(p)) {
+      const pts = sizePts(t.size); if (!pts) continue;
+      if (t.done && (t.doneAt || 0) >= from) { done += pts; if (isAssignee(t, me)) mine += pts }
+      else if (!t.done && !taskHeld(p, t) && t.due && t.due <= sunday) left += pts;
+    }
+  }
+  if (!done && !left && !stuck) return null;
+  const all = done + left, pct = all ? Math.round(done / all * 100) : 0;
+  return el("div", { class: "mx-card td-week" },
+    el("div", { class: "td-wrow" }, el("span", {}, el("b", {}, "Team this week "), all ? `${done} of ${all} points` : `${done} points`),
+      el("span", { class: "td-wsub" }, [stuck ? `${stuck} stuck` : "", mine ? `you ${mine}` : ""].filter(Boolean).join(" · "))),
+    all ? el("span", { class: "mx-bar td-bar", "aria-hidden": "true" }, el("i", { style: `width:${pct}%` })) : null);
+}
+
+/* ----- sizing many tasks at once (planners) ----- */
+// Each open task without a size gets a suggestion from finished or sized tasks with similar words, across all projects.
+// The planner taps another size where it's wrong, then saves them all. The team still agrees as usual.
+const sizeWords = t => new Set(String(t || "").toLowerCase().replace(/[^a-z\u0600-\u06ff ]+/g, " ").split(/\s+/).filter(w => w.length > 2 && !["the", "and", "for", "with", "from", "our", "your"].includes(w)));
+function suggestSize(t) {
+  const w = sizeWords(t.text); if (!w.size) return { id: "M", n: 0 };
+  const votes = {}; let n = 0;
+  for (const p of ideas) for (const o of tasksOf(p)) {
+    if (o.id === t.id || !sizeOf(o.size)) continue;
+    const ow = sizeWords(o.text); let same = 0; for (const x of w) if (ow.has(x)) same++;
+    const sim = same / (w.size + ow.size - same);
+    if (sim >= 0.34) { votes[o.size] = (votes[o.size] || 0) + sim; n++ }
+  }
+  const best = Object.entries(votes).sort((a, b) => b[1] - a[1])[0];
+  return best ? { id: best[0], n } : { id: "M", n: 0 };
+}
+let sizingFor = null, sizingPick = {}, sizingBusy = false;
+function openSizing(p) { sizingFor = p.id; sizingPick = {}; sizingBusy = false; drawSizing() }
+function closeSizing() { sizingFor = null; const s = $("#bs-sheet"); if (s) s.remove() }
+addEventListener("keydown", e => { if (e.key === "Escape" && sizingFor) closeSizing() });
+function drawSizing() {
+  let sh = $("#bs-sheet"); const p = ideas.find(i => i.id === sizingFor);
+  if (!p) { closeSizing(); return }
+  const list = tasksOf(p).filter(t => !t.done && !t.size && !taskHeld(p, t));
+  for (const t of list) if (!sizingPick[t.id]) { const g = suggestSize(t); sizingPick[t.id] = { id: g.id, n: g.n, auto: true } }
+  const save = async () => {
+    if (sizingBusy) return; sizingBusy = true; drawSizing();
+    let ok = 0;
+    for (const t of list) { const id = sizingPick[t.id].id; if (await write(() => upd(p.id, { [t.path + ".size"]: id, [t.path + ".sizeBy"]: me, [t.path + ".sizeAt"]: Date.now(), [t.path + ".sizeVotes"]: DEL() }))) ok++ }
+    closeSizing(); toast(ok === list.length ? `${ok} size${ok === 1 ? "" : "s"} saved. The team is asked to agree` : `${ok} of ${list.length} sizes saved. Try the rest again`);
+  };
+  const rows = list.map(t => { const pk = sizingPick[t.id];
+    return el("div", { class: "bs-row" },
+      el("div", { class: "bs-top" }, el("b", {}, t.text), el("span", {}, pk.auto ? (pk.n ? `like ${pk.n} past task${pk.n === 1 ? "" : "s"}` : "the usual size") : "your pick")),
+      el("div", { class: "bs-seg", role: "group", "aria-label": `Size of ${t.text}` }, TASK_SIZES.map(z =>
+        el("button", { type: "button", "aria-pressed": String(pk.id === z.id), title: z.time, onclick: () => { sizingPick[t.id] = { id: z.id, n: 0, auto: false }; drawSizing() } }, z.id)))) });
+  const body = el("div", { class: "bs-card", role: "dialog", "aria-modal": "true", "aria-labelledby": "bs-h" },
+    el("div", { class: "bs-head" }, el("span", {}, p.title), el("h2", { id: "bs-h" }, "Sizes to agree")),
+    el("p", { class: "bs-help" }, "Each teal size is suggested from similar tasks. Tap another size to change one. S 1 point, M 3, L 8, XL 15."),
+    list.length ? el("div", { class: "bs-list" }, rows) : el("p", { class: "bs-help" }, "Every open task here has a size."),
+    el("div", { class: "bs-foot" },
+      list.length ? el("button", { class: "btn primary", disabled: sizingBusy, onclick: save }, sizingBusy ? "Saving…" : `Save all ${list.length} size${list.length === 1 ? "" : "s"}`) : null,
+      el("button", { class: "btn", onclick: closeSizing }, list.length ? "Later" : "Close")));
+  const fresh = el("div", { id: "bs-sheet", class: "bs-sheet", onclick: e => { if (e.target.id === "bs-sheet") closeSizing() } }, body);
+  if (sh) { const y = (sh.querySelector(".bs-list") || {}).scrollTop || 0; sh.replaceWith(fresh); const l = fresh.querySelector(".bs-list"); if (l) l.scrollTop = y } else document.body.append(fresh);
+}
+
 function needCard(y, today) {
   if (y.kind === "task") {
     const x = y.x, t = x.t, sz = !x.personal && t.size ? sizeOf(t.size) : null, hi = t.priority === "high" || t.priority === "urgent";
@@ -5096,7 +5178,10 @@ function needCard(y, today) {
     return card((realName(by) || "?").slice(0, 1).toUpperCase(), `Check ${by ? firstName(by) + "’s" : "a"} task: ${t.text}`, `${x.p.title} · ${y.why}`, "Check", taskLink(x.p, t)) }
   if (y.kind === "size") return card(y.t.size, `Agree on the size: ${y.t.text}`, `${y.p.title} · ${y.why}`, "Size", taskLink(y.p, y.t));
   if (y.kind === "pay") return card("$", `Late payment: ${y.p.title}`, y.why, "Open", "part-money-" + y.p.id);
-  if (y.kind === "unsized") return card("S", `Size the tasks in ${y.p.title}`, y.why, "Size them", "project-" + y.p.id);
+  if (y.kind === "unsized") return el("div", { class: "mx-card mx-task" },
+    el("span", { class: "mx-av", "aria-hidden": "true" }, "S"),
+    el("button", { class: "mx-tt", onclick: () => openSizing(y.p) }, el("b", {}, `Size the tasks in ${y.p.title}`), el("span", {}, y.why)),
+    el("button", { class: "btn small primary", onclick: () => openSizing(y.p) }, "Size them"));
   if (y.kind === "idea") return card("✓", `Confirm “${y.p.title}”`, y.why, "Confirm", "chat-ideas");
   if (y.kind === "vote") return card("?", y.n === 1 ? "Vote on an idea" : `Vote on ${y.n} ideas`, y.why, "Vote", "chat-ideas");
   return el("div");
@@ -5124,7 +5209,8 @@ function renderMe() {
   // hello
   const need = needsToday(all, today).filter(y => y.score >= 50).length;
   const sub = need ? `${need} ${need === 1 ? "thing needs" : "things need"} you today` : doneToday ? "All done for today. Nice work." : "Nothing needs you today.";
-  colA.append(el("header", { class: "mx-hello" }, el("h1", {}, greeting()), el("p", {}, sub)));
+  colA.append(el("header", { class: "mx-hello td-hello" }, el("span", { class: "td-date" }, dtf({ weekday: "long", day: "numeric", month: "long" }).format(new Date())), el("h1", {}, "Today"), need ? null : el("p", {}, sub)));
+  { const wk = teamWeek(); if (wk) colA.append(wk) }
   if (privErr) colA.append(el("div", { class: "notice" }, privErr === "rules"
     ? "Your personal tasks and notes can't load yet. The admin needs to publish the latest database rules in Firebase. This page will try again by itself."
     : "Your personal tasks and notes can't load right now. Check your connection. Trying again…"));
@@ -5135,12 +5221,12 @@ function renderMe() {
   const items = needsToday(all, today);
   const urgent = items.filter(y => y.score >= 50);
   const pool = urgent.length ? urgent : items;
-  const top = pool.slice(0, meNeedsAll ? 12 : 3);
+  const top = pool.slice(0, meNeedsAll ? 12 : 5);
   const kicker = (t, extra) => el("div", { class: "mx-k" }, el("span", {}, t), extra || null);
-  colA.append(kicker(urgent.length ? "Needs you today" : "Up next"));
+  colA.append(kicker(urgent.length ? (urgent.length === 1 ? "1 thing needs you" : `${urgent.length} things need you`) : "Up next"));
   if (!top.length) colA.append(el("div", { class: "mx-card mx-empty" }, el("b", {}, "All clear"), el("span", {}, "Nothing is waiting on you. Tap + to add something.")));
   for (const y of top) colA.append(needCard(y, today));
-  if (pool.length > 3) colA.append(el("button", { class: "linkbtn", style: "justify-self:start;margin:2px 4px 0", onclick: () => { meNeedsAll = !meNeedsAll; render() } }, meNeedsAll ? "Show the top 3" : `${pool.length - 3} more ${pool.length - 3 === 1 ? "thing needs" : "things need"} you`));
+  if (pool.length > 5) colA.append(el("button", { class: "linkbtn", style: "justify-self:start;margin:2px 4px 0", onclick: () => { meNeedsAll = !meNeedsAll; render() } }, meNeedsAll ? "Show the top 5" : `${pool.length - 5} more ${pool.length - 5 === 1 ? "thing needs" : "things need"} you`));
   if (top.some(y => y.kind === "task")) colA.append(el("p", { class: "mx-hint" }, "Tap the circle when it's done. If it needs a check, your planner gets it."));
 
   // all my tasks: one button, opens the full list
