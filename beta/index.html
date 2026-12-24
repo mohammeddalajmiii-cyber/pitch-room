@@ -17,7 +17,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:image" content="https://mohammeddalajmiii-cyber.github.io/pitch-room/og.png?v=4">
 <meta name="apple-mobile-web-app-title" content="Pitch Room">
-<meta name="build" content="20261224122127">
+<meta name="build" content="20261224135449">
 <link rel="manifest" href="manifest.json?v=5">
 <link rel="icon" href="favicon.ico" sizes="48x48">
 <link rel="icon" href="torch-32.png" type="image/png" sizes="32x32">
@@ -52,7 +52,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://firestore.googleapis.com">
-<link rel="modulepreload" href="assets/app-20261224122127.js">
+<link rel="modulepreload" href="assets/app-20261224135449.js">
 <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js">
 <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js">
 <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js">
@@ -3038,6 +3038,40 @@ a.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;box-
 .moretile .moreico{width:28px;height:28px;margin-bottom:2px}
 .moregrid>.moretile:last-child:nth-child(odd){grid-column:1/-1}
 .morebox{max-height:calc(100dvh - 150px);overflow-y:auto}
+/* ===== Today layouts to choose from (test copy) ===== */
+.tv-pick{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:-2px 0 10px;font-size:12.5px;color:var(--muted)}
+.tv-pick button{height:32px;padding:0 12px;border-radius:999px;border:1px solid var(--line);background:var(--surface);color:var(--ink);font:600 13px var(--body);cursor:pointer}
+.tv-pick button[aria-pressed="true"]{background:var(--fill);color:#fff;border-color:var(--fill)}
+/* B: one list */
+.tl-prog{display:grid;gap:8px;font-size:14px;color:var(--muted);margin:0 2px 4px}
+.tl-prog b{color:var(--ink);font-weight:600}
+.tl-n{min-width:22px;height:20px;padding:0 6px;border-radius:10px;background:var(--accent-soft);color:var(--accent);display:inline-grid;place-items:center;letter-spacing:0;flex:none!important}
+.tl-list{background:var(--surface);border:1px solid var(--line);border-radius:18px;overflow:hidden}
+.tl-list>.mx-card{border:0!important;border-radius:0!important;margin:0!important;background:transparent}
+.tl-list>.mx-card+.mx-card{border-top:1px solid var(--line)!important}
+.tv-b .mx-col>.mx-k{margin-top:16px}
+.tl-projs{padding:4px 0!important;display:grid}
+.tl-proj{all:unset;box-sizing:border-box;cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px 14px;font-family:var(--body)}
+.tl-proj+.tl-proj{border-top:1px solid var(--line)}
+.tl-proj b{font-size:14.5px;font-weight:600;color:var(--ink)}
+.tl-proj:focus-visible{outline:2px solid var(--fill)}
+/* C: numbers first */
+.tc-nums{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:2px 0 4px}
+@media (min-width:720px){.tc-nums{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.tc-n{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:14px 16px;display:grid;gap:2px}
+.tc-n.hot{background:#2A2D31;color:#fff;border:0}
+.tc-n.hot span{color:#D5DADF}
+.tc-n b{font:800 34px/1 var(--display)}
+.tc-n span{font-size:13px;color:var(--muted)}
+.tc-team{padding:4px 0!important;display:grid}
+.tc-row{display:flex;align-items:center;gap:10px;padding:10px 14px}
+.tc-row+.tc-row{border-top:1px solid var(--line)}
+.tc-row .av{width:32px;height:32px;border-radius:50%}
+.tc-who{flex:1;min-width:0;display:grid}
+.tc-who b{font-size:14.5px}
+.tc-who span{font-size:12.5px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tc-on{font-size:12px;color:var(--muted);white-space:nowrap}
+.tc-on.on{color:var(--accent);font-weight:700}
 
 </style>
 </head>
@@ -3540,7 +3574,7 @@ a.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;box-
     setTimeout(function () { stuck(false) }, 20000);
   })();
 </script>
-<script type="module" src="assets/app-20261224122127.js"></script>
+<script type="module" src="assets/app-20261224135449.js"></script>
     <svg width="0" height="0" style="position:absolute" aria-hidden="true" id="nc-icons">
       <symbol id="ni-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></symbol>
       <symbol id="ni-edit" viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></symbol>
