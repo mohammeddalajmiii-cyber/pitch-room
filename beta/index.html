@@ -17,7 +17,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:image" content="https://mohammeddalajmiii-cyber.github.io/pitch-room/og.png?v=4">
 <meta name="apple-mobile-web-app-title" content="Pitch Room">
-<meta name="build" content="20261212011629">
+<meta name="build" content="20261224113545">
 <link rel="manifest" href="manifest.json?v=5">
 <link rel="icon" href="favicon.ico" sizes="48x48">
 <link rel="icon" href="torch-32.png" type="image/png" sizes="32x32">
@@ -38,16 +38,26 @@
     var m = document.querySelector('meta[name="theme-color"]'); if (m) m.content = t === "light" ? "#E6E9ED" : t === "pine" ? "#0E4A44" : "#2A2D31";
   };
   applyTheme();
+  // The torch owns the first paint, so the page never flashes grey before the room appears.
+  window.TORCH_EVERY_OPEN = true;   // TEMPORARY TEST: set to false for once a day
+  window.TORCH_WILL_SHOW = (function () {
+    try {
+      var d = new Date(), t = d.getFullYear() + "-" + (d.getMonth() + 1) + "-" + d.getDate();
+      return window.TORCH_EVERY_OPEN || localStorage.getItem("torchDay") !== t;
+    } catch (e) { return true }
+  })();
+  if (window.TORCH_WILL_SHOW) document.documentElement.style.backgroundColor = "#062528";
   try { matchMedia("(prefers-color-scheme: light)").addEventListener("change", applyTheme) } catch (e) {}
 </script>
 <meta name="apple-mobile-web-app-capable" content="yes">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://firestore.googleapis.com">
-<link rel="modulepreload" href="assets/app-20261212011629.js">
+<link rel="modulepreload" href="assets/app-20261224113545.js">
 <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js">
 <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js">
 <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&family=Instrument+Sans:wght@400;500;600;700&display=swap">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&family=Instrument+Sans:wght@400;500;600;700&display=swap" media="print" onload="this.media='all'">
 <style>
 :root{color-scheme:dark}
@@ -77,11 +87,11 @@ body{margin:0}
 }
 
 :root[data-theme="pine"]{
-  --bg:#0E4A44; --surface:rgba(9,54,49,.92); --solid:#0B3D38; --ink:#F2F6F5; --muted:#B4C9C5; --line:rgba(255,255,255,.12); --hero:rgba(10,60,55,.96);
-  --accent:#A8D8D0; --fill:#454B53; --accent-soft:#185D55; --on-accent:#FFFFFF; --tone:#A8D8D0;
-  --keep:#6FD6A3; --keep-soft:#123F2E; --drop:#F59A86; --drop-soft:#4A2620; --warn:#F3BE6A; --warn-soft:#46361A;
-  --topbar:rgba(14,74,68,.66); --notch:rgba(14,74,68,.95); --chatbg:rgba(9,54,49,.92); --field:#0A3934;
-  --sky:#0E4A44;
+  --bg:#0A3833; --surface:rgba(8,48,42,.92); --solid:#09332C; --ink:#EAF2F0; --muted:#9FBAB4; --line:rgba(168,216,208,.15); --hero:rgba(9,52,46,.96);
+  --accent:#A8D8D0; --fill:#A8D8D0; --accent-soft:#12463F; --on-accent:#06302C; --tone:#A8D8D0;
+  --keep:#74D9AE; --keep-soft:#0C3A2C; --drop:#E3A79A; --drop-soft:#3C2420; --warn:#E6C48F; --warn-soft:#3B3220;
+  --topbar:rgba(10,56,51,.72); --notch:rgba(10,56,51,.96); --chatbg:rgba(8,48,41,.94); --field:#072B26;
+  --sky:#0A3833;
   color-scheme:dark;
 }
 
@@ -185,7 +195,7 @@ a.btn{text-decoration:none;color:inherit;display:inline-block}
 .msg-leads{display:block;margin-top:8px;border:0;border-radius:999px;padding:5px 12px;font:inherit;font-size:13px;font-weight:700;cursor:pointer;background:rgba(127,127,127,.18);color:inherit}
 .msg-leads:hover{background:rgba(127,127,127,.3)}
 .leadpick{position:fixed;inset:0;z-index:45;background:rgba(10,14,18,.6);display:grid;place-items:center;padding:16px}
-.leadpick-card{background:var(--solid);color:var(--ink);border:1px solid var(--line);border-radius:18px;width:min(580px,100%);max-height:calc(100vh - 32px);overflow-y:auto;padding:16px;display:grid;gap:12px;box-sizing:border-box;box-shadow:0 16px 50px rgba(0,0,0,.35)}
+.leadpick-card{background:var(--solid);color:var(--ink);border:1px solid var(--line);border-radius:18px;width:min(580px,100%);max-height:calc(100vh - 32px);max-height:calc(100dvh - 32px);overflow-y:auto;padding:16px;display:grid;gap:12px;box-sizing:border-box;box-shadow:0 16px 50px rgba(0,0,0,.35)}
 .lp-list{display:grid}
 .lp-row{display:grid;grid-template-columns:1fr auto;gap:10px;align-items:center;padding:9px 0;border-top:1px solid var(--line)}
 .lp-row.off b{opacity:.55}
@@ -210,7 +220,7 @@ a.btn{text-decoration:none;color:inherit;display:inline-block}
 .stages li:first-child::before{display:none}
 .stages li.done::before,.stages li.now::before{background:var(--fill)}
 .stages .dot{position:relative;z-index:1;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font:700 12px var(--body);background:var(--field);border:2px solid var(--line);color:var(--muted)}
-.stages li.done .dot{background:var(--fill);border-color:var(--fill);color:#fff}
+.stages li.done .dot{background:var(--fill);border-color:var(--fill);color:var(--on-accent)}
 .stages li.now .dot{border-color:var(--accent);color:var(--accent);box-shadow:0 0 0 4px var(--accent-soft)}
 .stages li.now .sname{color:var(--ink);font-weight:700}
 .sname{overflow-wrap:anywhere}
@@ -867,7 +877,7 @@ input,select,textarea{background-color:var(--field)}
 .me-btn .av{width:36px;height:36px;border-width:0;box-shadow:0 0 0 1px var(--line),0 0 0 3px color-mix(in srgb,var(--accent) 22%,transparent)}
 .tab .ico{transition:background .2s,color .2s,transform .2s}
 .tab[aria-selected="true"]{color:var(--ink)}
-.tab[aria-selected="true"] .ico{background:var(--fill);color:#fff;box-shadow:0 4px 12px color-mix(in srgb,var(--fill) 40%,transparent)}
+.tab[aria-selected="true"] .ico{background:var(--fill);color:var(--on-accent);box-shadow:0 4px 12px color-mix(in srgb,var(--fill) 40%,transparent)}
 .profile{border:1px solid var(--line);background:radial-gradient(120% 90% at 0% 0%,color-mix(in srgb,var(--fill) 30%,transparent),transparent 60%),var(--hero)}
 .stats{gap:1px;background:var(--line);border-radius:var(--r-sm);overflow:hidden;margin-top:8px}
 .stat{border-radius:0;background:var(--solid);text-align:center;padding:10px 4px;align-content:center}
@@ -1011,7 +1021,7 @@ input,select,textarea{background-color:var(--field)}
 .who-n b{font-size:15px;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .who-n .label{text-transform:none;letter-spacing:0}
 .who-lock{font-size:12px;color:var(--muted);white-space:nowrap}
-.teamdot{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:7px;background:var(--fill);color:#fff;font:800 12px/1 var(--body);flex:none}
+.teamdot{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:7px;background:var(--fill);color:var(--on-accent);font:800 12px/1 var(--body);flex:none}
 .teamdot.big{width:34px;height:34px;border-radius:11px;font-size:16px}
 .pchip[aria-pressed="true"] .teamdot{background:rgba(255,255,255,.22)}
 .rolebadge{display:inline-block;justify-self:start;font:700 10.5px/1 var(--body);letter-spacing:.04em;text-transform:uppercase;padding:4px 7px;border-radius:999px;background:var(--accent-soft);color:var(--accent);margin-left:6px;vertical-align:1px;white-space:nowrap}
@@ -1127,7 +1137,7 @@ input,select,textarea{background-color:var(--field)}
   .topbar{padding-block:9px;margin-bottom:8px;gap:8px;background:color-mix(in srgb,var(--bg) 97%,transparent);backdrop-filter:none;-webkit-backdrop-filter:none;border-bottom:1px solid var(--line)}
   .brand{font-size:19px;gap:8px}
   .brand-sub{display:none}
-  .mark{width:15px;height:25px}
+  .mark:not(.mark-lg){width:15px;height:25px}   /* the small mark in the top bar; the large one keeps its own size */
   .brand{white-space:nowrap}
   #me-btn{display:none}
   .status{max-width:32vw;font-size:12px}
@@ -2203,7 +2213,7 @@ fieldset.co-fs{border:1px solid var(--line)}
 .co-journey{list-style:none;margin:0;padding:0;display:grid;gap:8px}
 .co-journey li{display:grid;grid-template-columns:auto 1fr;column-gap:12px;row-gap:2px;padding:14px;border:1px solid var(--line);border-radius:14px}
 .co-journey li.last{background:#0D5E63;border-color:#0D5E63;color:#fff}
-.co-jn{grid-row:span 3;align-self:start;min-width:34px;height:26px;border-radius:999px;background:var(--fill);color:#fff;font:700 12.5px/26px var(--body);text-align:center}
+.co-jn{grid-row:span 3;align-self:start;min-width:34px;height:26px;border-radius:999px;background:var(--fill);color:var(--on-accent);font:700 12.5px/26px var(--body);text-align:center}
 .co-journey li.last .co-jn{background:#A8D8D0;color:#0F3F42}
 .co-jk{font:600 11.5px/1.3 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.12em;text-transform:uppercase;color:var(--accent)}
 .co-journey li.last .co-jk{color:#A8D8D0}
@@ -2481,7 +2491,7 @@ fieldset.co-fs{border:1px solid var(--line)}
 .ph-st{font-size:11.5px;font-weight:700;border-radius:999px;padding:2px 9px;white-space:nowrap}
 .ph-st.call{background:var(--field);color:var(--ink)}
 .ph-st.hot{background:var(--accent-soft);color:var(--accent)}
-.ph-st.meet{background:var(--fill);color:#fff}
+.ph-st.meet{background:var(--fill);color:var(--on-accent)}
 .ph-st.won,.ph-st.late{background:var(--ph-gr);color:var(--ph-on)}
 .ph-st.lost{background:var(--field);color:var(--muted)}
 .ph-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:12px}
@@ -2559,7 +2569,7 @@ button.ph-ccard:hover{border-color:var(--fill)}
 .ld .outs{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
 .ld .out{display:grid;gap:3px;justify-items:center;padding:10px 6px;border:1px solid var(--line);border-radius:12px;background:var(--surface);font:700 12.5px var(--body);color:var(--ink);text-align:center;cursor:pointer}
 .ld .out .nic{width:20px;height:20px;color:var(--accent)}
-.ld .out[aria-pressed=true]{background:var(--fill);border-color:var(--fill);color:#fff}
+.ld .out[aria-pressed=true]{background:var(--fill);border-color:var(--fill);color:var(--on-accent)}
 .ld .out[aria-pressed=true] .nic{color:#fff}
 .ld-in{width:100%;min-height:42px;border:1px solid var(--line);border-radius:12px;background:var(--field);color:var(--ink);padding:10px 12px;font:14.5px var(--body);outline:0;box-sizing:border-box;resize:none}
 .ld-in:focus{border-color:var(--fill)}
@@ -2632,7 +2642,7 @@ button.ph-ccard:hover{border-color:var(--fill)}
 /* ----- projects, made simple: stages, the Now card, quiet task rows, tasks open as a sheet ----- */
 :root{--now-bg:#0D5E63;--now-ink:#FFFFFF;--now-sub:rgba(255,255,255,.8);--now-line:rgba(255,255,255,.24)}
 :root[data-theme="light"]{--now-bg:#2A2D31}
-:root[data-theme="pine"]{--now-bg:#454B53}
+:root[data-theme="pine"]{--now-bg:#0E443D}
 .pp-top{display:flex;align-items:center;gap:8px;margin:0 0 8px}
 .pp-back{display:inline-flex;align-items:center;gap:4px;min-height:44px;border:0;background:none;padding:0 6px 0 0;color:var(--accent);font:600 15px var(--body);cursor:pointer}
 .pp-ic{width:44px;height:44px;flex:none;display:grid;place-items:center;border-radius:12px;border:1px solid var(--line);background:var(--surface);color:var(--ink);cursor:pointer;padding:0}
@@ -2662,7 +2672,7 @@ button.ph-ccard:hover{border-color:var(--fill)}
 .step+.step::before{content:"";position:absolute;top:13px;left:calc(-50% + 18px);right:calc(50% + 18px);height:2px;border-radius:1px;background:var(--line)}
 .step.done+.step::before,.step.skip+.step::before{background:var(--fill)}
 .step .dot{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;box-sizing:border-box;border:2px solid var(--line);font:700 12.5px/1 var(--body);color:var(--muted);background:var(--surface);position:relative;z-index:1}
-.step.done .dot{background:var(--fill);border-color:var(--fill);color:#fff}
+.step.done .dot{background:var(--fill);border-color:var(--fill);color:var(--on-accent)}
 .step.now .dot{background:var(--ink);border-color:var(--ink);color:var(--bg);box-shadow:0 0 0 4px var(--accent-soft)}
 .step.now{color:var(--ink);font-weight:700}
 .step.done{color:var(--accent)}
@@ -2691,7 +2701,7 @@ button.ph-ccard:hover{border-color:var(--fill)}
 .sf-row+.sf-row{border-top:1px solid var(--line)}
 .sf-row:hover{background:color-mix(in srgb,var(--accent-soft) 40%,transparent)}
 .sf-row .sd{width:24px;height:24px;flex:none;border-radius:50%;display:grid;place-items:center;box-sizing:border-box;border:2px solid var(--line);font:700 11px/1 var(--body);color:var(--muted)}
-.sf-row.done .sd{background:var(--fill);border-color:var(--fill);color:#fff}
+.sf-row.done .sd{background:var(--fill);border-color:var(--fill);color:var(--on-accent)}
 .sf-row .sm{flex:1;min-width:0}.sf-row .sm b{font-weight:700}.sf-row .sm span{color:var(--muted)}
 .sf-row>.nic{color:var(--muted);width:18px;height:18px}
 .idea.phase{gap:8px}
@@ -2765,9 +2775,142 @@ body.sheet-open{overflow:hidden}
 .np-plan b{display:block;font-size:15px}.np-plan .s{display:block;font-size:13px;color:var(--muted);margin-top:3px}.np-plan .s.ok{color:var(--accent);font-weight:600}
 .np-team{display:flex;flex-wrap:wrap;gap:8px}
 .np-who{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:0 14px 0 6px;border-radius:999px;border:1px solid var(--line);background:var(--surface);color:var(--ink);font:600 14px var(--body);cursor:pointer}
-.np-who[aria-pressed=true],.np-who.on{background:var(--fill);border-color:var(--fill);color:#fff}
+.np-who[aria-pressed=true],.np-who.on{background:var(--fill);border-color:var(--fill);color:var(--on-accent)}
 .np-who .av{width:28px;height:28px;border-color:transparent}
 .np-go{min-height:54px;font-size:16px}
+.refresh-btn svg{transition:transform 140ms cubic-bezier(.2,.7,.2,1)}
+.refresh-btn.spin svg{animation:rfSpin 760ms linear infinite}
+@keyframes rfSpin{to{transform:rotate(360deg)}}
+@media (min-width:760px){.refresh-btn{display:none}}
+</style>
+<style id="phone-smooth">
+/* Phone smoothness. Everything here is about how much the phone has to paint on each frame
+   while you scroll. The brand asks for no shadows anyway, so those go first. */
+@media (max-width:759px){
+  :root,:root[data-theme="light"],:root[data-theme="pine"]{--lift:none}
+  .nav,:root[data-theme="light"] .nav,.add-fab,.tab[aria-selected="true"] .ico,
+  .idea,.compose,.nowcard,.newscard,.focus,.profile,.cstatus,.pcard,.setlist,.setprofile{box-shadow:none}
+  /* a card below the fold costs nothing until it is scrolled to */
+  .mx-card,.pj-card,.idea,.pcard,.nowcard,.mx-proj{content-visibility:auto;contain-intrinsic-size:auto 128px}
+  /* let the phone hand scrolling to the compositor instead of waiting on script */
+  .wrap,#cv,.nc-list{-webkit-overflow-scrolling:touch}
+}
+</style>
+<style id="redesign">
+/* ===== The brand look, on top of the page's own styles (left out with CLASSIC=1) =====
+   The same screens and features, held strictly to the Ardent Creative Studios brand:
+   Mist background, white cards with 18 px corners, no shadows, deep teal for actions, Graphite for dark areas,
+   Ink for text, and no red, orange, yellow, navy or purple anywhere (warnings use Graphite and teal instead).
+   Headings in Bricolage Grotesque 800, text in Instrument Sans. Calmer spacing and one clear action per card. */
+
+/* colours: light is the brand's Mist and Ink; dark is Graphite */
+:root[data-theme="light"]{
+  --bg:#E9ECEF; --surface:#FFFFFF; --solid:#F4F6F7; --ink:#22262B; --muted:#5D646C; --line:rgba(34,38,43,.10); --hero:#FFFFFF;
+  --accent:#0D5E63; --fill:#0D5E63; --accent-soft:#DDECEC; --tone:#0D5E63; --on-accent:#FFFFFF;
+  --keep:#0D5E63; --keep-soft:#DDECEC; --drop:#2A2D31; --drop-soft:#E2E5E8; --warn:#0D5E63; --warn-soft:#DDECEC;
+  --topbar:rgba(233,236,239,.92); --notch:#E9ECEF; --chatbg:#FFFFFF; --field:#F1F3F5; --sky:#E9ECEF;
+}
+:root,:root[data-theme="dark"]{
+  --bg:#2A2D31; --surface:#32363B; --solid:#2E3236; --ink:#F1F3F4; --muted:#A9B0B7; --line:rgba(255,255,255,.08); --hero:#32363B;
+  --accent:#7DB8BA; --fill:#0D5E63; --accent-soft:#21474A; --tone:#0D5E63;
+  --keep:#7DB8BA; --keep-soft:#21474A; --drop:#E9ECEF; --drop-soft:#41464C; --warn:#7DB8BA; --warn-soft:#21474A;
+}
+
+/* no shadows anywhere: depth comes from white on Mist and a hairline */
+*,*::before,*::after{box-shadow:none!important;text-shadow:none!important}
+.mx-card,.idea,.setlist2,.tsheet,.mt-card,.ph-card,.mo-hero,.cstatus,.notice{border:1px solid var(--line)}
+
+/* one corner size for every card */
+.mx-card,.idea,.setlist2,.mt-card,.ph-card,.ph-pcard,.cstatus,.notice,.goalform,.mform,.setdetails,.tsheet,.sched,.mstat,.mtile{border-radius:18px!important}
+
+/* actions: flat deep teal, no gradients */
+.btn.primary,.btn.primary:hover{background:var(--fill)!important;background-image:none!important;border-color:var(--fill)!important;color:#fff!important}
+.btn{border-radius:12px}
+
+/* counts on the tabs and the bell: teal, not red */
+.count{background:var(--fill)!important;color:#fff!important}
+
+/* priority and paused: teal and Graphite instead of orange and yellow */
+.prio-urgent{color:var(--ink)!important;background:var(--drop-soft)!important;font-weight:700}
+.task.tp-urgent{background:linear-gradient(90deg,var(--drop-soft),transparent 75%)!important;border-left-color:var(--ink)!important}
+.task.tp-high{background:linear-gradient(90deg,var(--accent-soft),transparent 75%)!important;border-left-color:var(--accent)!important}
+.pill.pill-paused,.focus .pill.pill-paused{background:var(--drop-soft)!important;color:var(--ink)!important;border-color:var(--line)!important}
+.paused-line{background:var(--drop-soft)!important;border-color:var(--line)!important}
+.mx-hi{background:var(--accent-soft)!important;color:var(--accent)!important}
+
+/* late and warning states read clearly without red: Graphite text, a teal edge */
+.sched.late,.mstat.late,.mlink.late,.changeline{background:var(--drop-soft)!important;color:var(--ink)!important}
+.sched.late{border-left:3px solid var(--ink)}
+.due.late,.stat.late b,.mtile.late b,.sched.late .sched-s,.setrow2-val.attn{color:var(--ink)!important;font-weight:700}
+
+/* type: brand headings, a calmer scale */
+h1,h2,h3,.ts-title,.mx-hello h1{font-family:var(--display);font-weight:800;letter-spacing:-.015em}
+h3{font-weight:800}
+.mx-k span,.mo-k,.label{letter-spacing:.06em}
+.mx-hello p{font-size:16px}
+
+/* spacing: a little more air between cards on phones */
+.mx-col>.mx-card+.mx-card{margin-top:10px}
+.mx-task{padding:14px 16px 14px 14px}
+.mx-tt b{font-size:16px}
+.mx-tt span{line-height:1.45}
+
+/* ===== Small designs, Dec 17: chat ===== */
+/* bubbles: a calmer line height, and the time tucked into the last line when there's room */
+.nc-b{line-height:1.42;padding:7px 12px}
+.nc-b.tm{position:relative}
+.nc-b.tm>.nc-text::after{content:"";display:inline-block;width:54px;height:1px}
+.nc-m.mine .nc-b.tm>.nc-text::after{width:72px}
+.nc-b.tm>.nc-meta{position:absolute;right:11px;bottom:9px}
+.nc-b.tm.rtl>.nc-meta{right:auto;left:11px}
+/* a little air where the speaker changes; messages from one person stay close together */
+.nc-log>.nc-m:not(.g){margin-top:8px}
+.nc-log>.nc-mname+.nc-m,.nc-log>.nc-day+.nc-m,.nc-log>.nc-newdiv+.nc-m,.nc-log>.nc-m:first-child{margin-top:0}
+.nc-mname{margin-top:12px}
+/* private chats: no empty column for photos, the bubbles start at the edge */
+.nc-log.dm .nc-avs{display:none}
+/* the day: a quieter label between days */
+.nc-day{font-size:11.5px;letter-spacing:.02em;padding:4px 11px}
+/* taps answer at once */
+.nc-b:active{filter:brightness(.96)}
+.nc-row:active{background:var(--field)}
+/* the Ideas chat icon: flat, like every other icon */
+.nc-av.ideas{background:var(--fill)!important;background-image:none!important}
+
+/* ===== Small designs, Dec 17: task rows ===== */
+/* what's late, due today, waiting or urgent reads as a small chip instead of a line of grey text */
+.sp-sub{display:flex;flex-wrap:wrap;gap:6px;margin-top:2px}
+.sp-chip{display:inline-flex;align-items:center;gap:5px;min-height:22px;padding:2px 9px;box-sizing:border-box;border-radius:999px;font:600 12px/1.2 var(--body);background:var(--field);color:var(--muted);white-space:nowrap}
+.sp-chip .nic{width:13px;height:13px}
+.sp-chip .nic svg{width:100%;height:100%;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.sp-chip.late{background:var(--ink);color:var(--bg)}
+.sp-chip.today,.sp-chip.hi{background:var(--accent-soft);color:var(--accent)}
+.sp-chip.wait{background:var(--field);color:var(--ink)}
+.sp-chip.size{background:none;border:1px solid var(--line);color:var(--muted);gap:4px}
+.sp-chip.size b{color:var(--ink);font-weight:800}
+.sp-mob{align-items:center;gap:8px;flex-wrap:wrap}
+.sp-mwho{display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--ink)}
+.sp-mwho.none{color:var(--muted)}
+.sp-av.xs{width:18px;height:18px;font-size:9.5px}
+.sp-row.done .sp-chip,.sp-row.done .sp-mwho{opacity:.6}
+@media (max-width:759px){.sp-mob{display:flex}}
+
+/* ===== Small designs, Dec 17: Me ===== */
+/* Needs you today: the same chips as the task list */
+.mx-tt .mx-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px;font-size:12px;line-height:1.2}
+.mx-tt .mx-chips .sp-chip{color:var(--muted)}
+.mx-tt .mx-chips .sp-chip.late{color:var(--bg)}
+.mx-tt .mx-chips .sp-chip.today,.mx-tt .mx-chips .sp-chip.hi{color:var(--accent)}
+.mx-tt .mx-chips .sp-chip.size b{color:var(--ink)}
+/* the project cards' progress bar was there but had no width */
+.mx-proj .mx-bar{align-self:stretch;width:100%}
+
+/* ===== Small designs, Dec 17: buttons that are links ===== */
+/* a link styled as a button (Read, Open…) centres its words like every other button */
+a.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;box-sizing:border-box}
+/* an emoji on its own has no bubble, so its time is grey and on one line (it was white on the light background) */
+.nc-b.emo .nc-meta,.nc-m.mine .nc-b.emo .nc-meta{color:var(--muted)!important;white-space:nowrap}
+
 </style>
 </head>
 <body>
@@ -2908,8 +3051,13 @@ body.sheet-open{overflow:hidden}
   }
   send.apply(null, ["size"].concat(dims()));
   send.apply(null, ["colours"].concat(colours()));
-  function start() { if (reduce || !on()) send("stop"); else send("start") }
-  window.pitchBackground = function () { send("stop"); setTimeout(start, 30) };   // the Look setting calls this
+  // On a phone that cannot draw this off the main thread, it is left still rather than fighting
+  // taps and scrolling for frames. The picture stays; only its movement goes.
+  // Phones: the map is drawn once and left still. Measuring its own cost and stepping down through
+  // slower levels is what makes it feel slow, glitchy and then stop; on a phone that is not worth it.
+  function start() { if (reduce || !on() || innerWidth < 760) send("stop"); else send("start") }
+  window.pitchBackground = function () { send("stop"); setTimeout(start, 30) };
+  window.pitchBgHold = function (held) { try { send("hold", !!held) } catch (e) {} };   // the Look setting calls this
   new MutationObserver(function () { send.apply(null, ["colours"].concat(colours())) }).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme", "style"] });
   addEventListener("resize", function () { clearTimeout(start.t); start.t = setTimeout(function () { send.apply(null, ["size"].concat(dims())) }, 200) });
   document.addEventListener("visibilitychange", function () { send("hide", document.hidden) });
@@ -2921,8 +3069,71 @@ body.sheet-open{overflow:hidden}
   start();
 })();
 </script>
+<style id="torch-boot">
+/* The opening torch. Every moving part here is transform or opacity only, so it runs on the GPU
+   and keeps its timing even when the main thread is busy loading the board. Nothing animates a
+   colour, a filter, a clip-path or a mask: those are main-thread work and get skipped on a phone. */
+.tb{position:fixed;inset:0;z-index:30;max-width:none;margin:0;padding:0;display:block;
+  opacity:1;transition:opacity 420ms cubic-bezier(.2,.7,.2,1);will-change:opacity}
+.tb.tb-gone{opacity:0}
+.tb.tb-fly{pointer-events:none}
+.tb.tb-fly .tb-night,.tb.tb-fly .tb-disc,.tb.tb-fly .tb-glow,.tb.tb-fly .tb-mark.off,.tb.tb-fly .tb-name.off{
+  opacity:0;transition:opacity 400ms cubic-bezier(.2,.7,.2,1);animation:none}
+.tb-night{position:absolute;inset:0;background:radial-gradient(130% 90% at 50% 38%,#062528 0%,#03181B 100%)}
+/* the light: a disc of the page's own colour, grown out of the flame */
+.tb-disc{position:absolute;top:var(--tb-y,40%);left:50%;width:170vmax;height:170vmax;margin:-85vmax 0 0 -85vmax;
+  border-radius:50%;background:radial-gradient(circle closest-side,var(--bg) 0%,var(--bg) 62%,rgba(0,0,0,0) 78%);
+  transform:scale(.02);opacity:0;will-change:transform,opacity}
+.tb.lit .tb-disc{animation:tbOpen 1180ms cubic-bezier(.2,.7,.2,1) 60ms forwards}
+.tb-mid{position:absolute;inset:0;display:grid;align-content:center;justify-items:center;padding:24px}
+.tb-stack{position:relative;display:grid;justify-items:center}
+.tb-glow{position:absolute;top:-14px;left:50%;width:clamp(176px,32vmin,300px);height:clamp(176px,32vmin,300px);
+  margin-left:calc(clamp(176px,32vmin,300px) / -2);border-radius:50%;
+  background:radial-gradient(circle,rgba(127,201,214,.8) 0%,rgba(95,179,168,.3) 42%,rgba(95,179,168,0) 70%);
+  opacity:0;transform:scale(.5);will-change:transform,opacity}
+.tb.lit .tb-glow{animation:tbBloom 1180ms cubic-bezier(.2,.7,.2,1) 60ms forwards,tbBreathe 3.6s ease-in-out 1240ms infinite}
+/* two torches and two names, stacked: the dim pair fades out as the bright pair fades in */
+.tb-mark{width:clamp(68px,14vmin,124px);height:auto;aspect-ratio:60/100;display:block;margin-bottom:clamp(10px,1.6vmin,18px)}
+.tb-mark.on{position:absolute;inset:0 auto auto 0;opacity:0;will-change:opacity}
+.tb.lit .tb-mark.on{animation:tbFade 460ms cubic-bezier(.2,.7,.2,1) 120ms forwards}
+.tb.lit .tb-mark.off,.tb.lit .tb-name.off{animation:tbOut 420ms cubic-bezier(.2,.7,.2,1) 140ms forwards}
+.tb-mark .f{fill:#5FB3A8}.tb-mark .i{fill:#A8D8D0}.tb-mark .h{fill:var(--tb-handle,#F2F4F5)}
+.tb-mark.off .f,.tb-mark.off .i{fill:#2E7076}.tb-mark.off .h{fill:#2E7076}
+.tb-mark.off .f{opacity:.3;transform-box:fill-box;transform-origin:50% 100%;transform:translateY(17%) scaleY(.2) scaleX(.55)}
+.tb-mark.off .i{opacity:0}
+.tb.lit .tb-mark.on .f{animation:tbCatch 460ms cubic-bezier(.2,.7,.2,1) 120ms both,tbFlicker 3.2s ease-in-out 620ms infinite}
+.tb.lit .tb-mark.on .i{animation:tbInner 380ms cubic-bezier(.2,.7,.2,1) 300ms both}
+.tb-name{font:800 clamp(30px,5.2vmin,46px)/1.1 var(--display,"Bricolage Grotesque",sans-serif);margin:0;letter-spacing:-.01em;white-space:nowrap}
+.tb-name.off{color:#2E7076;opacity:.6}
+.tb-name.on{position:absolute;top:0;left:50%;transform:translateX(-50%);opacity:0;color:var(--ink);will-change:opacity}
+.tb-name.on i{font-style:normal;color:var(--accent)}
+.tb.lit .tb-name.on{animation:tbFade 520ms cubic-bezier(.2,.7,.2,1) 320ms forwards}
+.tb-names{position:relative;display:grid;justify-items:center}
+@keyframes tbOpen{0%{transform:scale(.02);opacity:1}100%{transform:scale(1);opacity:1}}
+@keyframes tbFade{to{opacity:1}}
+@keyframes tbOut{to{opacity:0}}
+@keyframes tbCatch{0%{opacity:.3;transform:translateY(17%) scaleY(.2) scaleX(.55)}58%{opacity:1;transform:translateY(-1%) scaleY(1.08) scaleX(1.05)}100%{opacity:1;transform:none}}
+@keyframes tbInner{from{opacity:0;transform:scale(.5)}to{opacity:1;transform:none}}
+@keyframes tbBloom{0%{opacity:0;transform:scale(.5)}42%{opacity:1;transform:scale(1.08)}100%{opacity:.32;transform:scale(1)}}
+@keyframes tbBreathe{0%,100%{opacity:.32}50%{opacity:.46}}
+@keyframes tbFlicker{0%,100%{transform:none}50%{transform:translateY(-.6%) scaleY(1.02) scaleX(1.008)}}
+:root[data-theme="light"] .tb-mark .h{fill:#2B2E33}
+:root[data-theme="pine"] .tb-mark .h{fill:#FFFFFF}
+@media (prefers-reduced-motion:reduce){
+  .tb.lit .tb-disc,.tb.lit .tb-glow,.tb.lit .tb-mark.on,.tb.lit .tb-name.on,.tb.lit .tb-mark.on .f,.tb.lit .tb-mark.on .i{animation:none}
+  .tb.lit .tb-disc{transform:scale(1);opacity:1}
+  .tb.lit .tb-glow{opacity:.32;transform:scale(1)}
+  .tb.lit .tb-mark.on,.tb.lit .tb-name.on{opacity:1}
+  .tb.lit .tb-mark.on .f,.tb.lit .tb-mark.on .i{opacity:1;transform:none}
+}
+</style>
 <div class="wrap gate" id="boot">
-  <svg class="mark mark-lg" viewBox="0 0 60 100" aria-hidden="true"><path class="t-f" d="M30 2C40 12 45 22 45 34A15 15 0 0 1 15 34C15 22 20 12 30 2Z"/><path class="t-i" d="M30 21C34.5 26.5 36.5 31 36.5 38A6.5 6.5 0 0 1 23.5 38C23.5 31 25.5 26.5 30 21Z"/><path class="t-h" d="M20 66A10 10 0 0 1 40 66L36.5 92A6.5 6.5 0 0 1 23.5 92Z"/></svg>
+  <span class="bt-reveal"></span>
+  <span class="bt-vign"></span>
+  <div class="bt-wrap">
+    <span class="bt-glow"></span>
+    <svg class="mark mark-lg" viewBox="0 0 60 100" aria-hidden="true"><defs><linearGradient id="bt-fall-g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#CDEBE6" stop-opacity=".62"/><stop offset=".42" stop-color="#A8D8D0" stop-opacity=".16"/><stop offset="1" stop-color="#A8D8D0" stop-opacity="0"/></linearGradient></defs><path class="t-f" d="M30 2C40 12 45 22 45 34A15 15 0 0 1 15 34C15 22 20 12 30 2Z"/><path class="t-i" d="M30 21C34.5 26.5 36.5 31 36.5 38A6.5 6.5 0 0 1 23.5 38C23.5 31 25.5 26.5 30 21Z"/><path class="t-h" d="M20 66A10 10 0 0 1 40 66L36.5 92A6.5 6.5 0 0 1 23.5 92Z"/><path class="bt-fall" d="M20 66A10 10 0 0 1 40 66L36.5 92A6.5 6.5 0 0 1 23.5 92Z" fill="url(#bt-fall-g)"/></svg>
+  </div>
   <h1>Pitch <span class="brand-accent">Room</span></h1>
   <p>Loading…</p>
 </div>
@@ -2939,6 +3150,7 @@ body.sheet-open{overflow:hidden}
     <span class="spacer"></span>
     <span class="status" id="status"></span>
     <button class="bell" id="search-btn" aria-label="Search everything" aria-keyshortcuts="S" title="Search (S)"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><span class="sb-txt" aria-hidden="true">Search projects, tasks, people and messages</span><kbd class="sb-k" aria-hidden="true">S</kbd></button>
+    <button class="bell refresh-btn" id="refresh-btn" aria-label="Refresh Pitch Room" title="Refresh"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.5 12a8.5 8.5 0 1 1-2.49-6.01"/><path d="M20.5 3.5v5h-5"/></svg></button>
     <button class="bell asst-btn" id="asst-btn" aria-label="Assistant" title="Assistant"><span aria-hidden="true">✦</span></button>
     <button class="bell" id="bell" aria-label="Alerts"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.9 1.9 0 0 0 3.4 0"/></svg><span class="count" id="c-alerts" hidden>0</span></button>
     <button class="me-btn" id="me-btn" aria-label="My space"><img class="av" id="me-av" alt="" referrerpolicy="no-referrer"></button>
@@ -3077,8 +3289,108 @@ body.sheet-open{overflow:hidden}
 <div class="toast" id="toast" hidden></div>
 <div class="pings" id="pings" aria-live="polite"></div>
 <script>
-  // Returning visitors skip the loading screen and see their page right away.
-  try { if (localStorage.getItem("pitchroom-cache-v1")) { document.getElementById("boot").hidden = true; document.getElementById("app").hidden = false } } catch (e) {}
+  // The opening torch. It owns an element of its own, because app.js hides #boot the moment
+  // sign-in resolves. Everything it animates is transform or opacity, so a busy main thread
+  // cannot skip it.
+  (function () {
+    var boot = document.getElementById("boot"), app = document.getElementById("app");
+    var cached = false; try { cached = !!localStorage.getItem("pitchroom-cache-v1") } catch (e) {}
+    function clearNight() { try { document.documentElement.style.backgroundColor = "" } catch (e) {} }
+    if (cached) { app.hidden = false; boot.hidden = true }
+    if (!window.TORCH_WILL_SHOW) { clearNight(); return }
+    try { var d = new Date(); localStorage.setItem("torchDay", d.getFullYear() + "-" + (d.getMonth() + 1) + "-" + d.getDate()) } catch (e) {}
+
+    var P = '<path class="f" d="M30 2C40 12 45 22 45 34A15 15 0 0 1 15 34C15 22 20 12 30 2Z"/><path class="i" d="M30 21C34.5 26.5 36.5 31 36.5 38A6.5 6.5 0 0 1 23.5 38C23.5 31 25.5 26.5 30 21Z"/><path class="h" d="M20 66A10 10 0 0 1 40 66L36.5 92A6.5 6.5 0 0 1 23.5 92Z"/>';
+    var o = document.createElement("div");
+    o.className = "tb";
+    o.id = "torch-over";
+    o.innerHTML =
+      '<div class="tb-night"></div><div class="tb-disc"></div>' +
+      '<div class="tb-mid"><div class="tb-stack">' +
+        '<span class="tb-glow"></span>' +
+        '<svg class="tb-mark off" viewBox="0 0 60 100" aria-hidden="true">' + P + '</svg>' +
+        '<svg class="tb-mark on" viewBox="0 0 60 100" aria-hidden="true">' + P + '</svg>' +
+      '</div><div class="tb-names">' +
+        '<p class="tb-name off">Pitch Room</p>' +
+        '<p class="tb-name on">Pitch <i>Room</i></p>' +
+      '</div></div>';
+    document.body.appendChild(o);
+
+    var mk = o.querySelector(".tb-mark.off");
+    function aim() { try { var r = mk.getBoundingClientRect(); o.style.setProperty("--tb-y", ((r.top + r.height * 0.26) / innerHeight * 100) + "%") } catch (e) {} }
+    function light() { o.classList.add("lit") }
+    o.addEventListener("click", light);
+    aim(); addEventListener("resize", aim);
+    // the background stops drawing while the torch is up, so the phone has nothing else to do
+    try { window.pitchBgHold && window.pitchBgHold(true) } catch (e) {}
+    setTimeout(light, 620);
+
+    var lightDone = false, ready = cached, left = false;
+    function leave() {
+      if (left || !lightDone || !ready) return;
+      left = true;
+      if (flyHome()) return;
+      o.classList.add("tb-gone");
+      setTimeout(function () {
+        if (o.parentNode) o.parentNode.removeChild(o);
+        clearNight();
+        try { window.pitchBgHold && window.pitchBgHold(false) } catch (e) {}
+      }, 440);
+    }
+    // The torch and the name fly up and land where they live in the top bar, then hand over to the
+    // real ones. Only transforms move, so this stays smooth on a phone like the rest of it.
+    function lift(el, target) {
+      var s = el.getBoundingClientRect(), t = target.getBoundingClientRect();
+      if (!s.width || !t.width) return false;
+      el.style.position = "fixed"; el.style.margin = "0";
+      el.style.left = s.left + "px"; el.style.top = s.top + "px";
+      el.style.width = s.width + "px"; el.style.height = s.height + "px";
+      el.style.transform = "none"; el.style.transformOrigin = "0 0";
+      el.getBoundingClientRect();
+      el.style.transition = "transform 560ms cubic-bezier(.2,.7,.2,1)";
+      el.style.transform = "translate(" + (t.left - s.left) + "px," + (t.top - s.top) + "px) scale(" + (t.width / s.width) + ")";
+      return true;
+    }
+    function flyHome() {
+      var brand = document.getElementById("brand");
+      if (!brand || app.hidden) return false;
+      var mk = brand.querySelector(".mark"), tx = brand.querySelector(".brand-txt > span");
+      if (!mk || !tx) return false;
+      var still = false;
+      try { still = matchMedia("(prefers-reduced-motion: reduce)").matches } catch (e) {}
+      if (still) return false;
+      o.classList.add("tb-fly");
+      var a = lift(o.querySelector(".tb-mark.on"), mk), b = lift(o.querySelector(".tb-name.on"), tx);
+      if (!a && !b) { o.classList.remove("tb-fly"); return false }
+      brand.style.visibility = "hidden";
+      setTimeout(function () {
+        brand.style.visibility = "";
+        if (o.parentNode) o.parentNode.removeChild(o);
+        clearNight();
+        try { window.pitchBgHold && window.pitchBgHold(false) } catch (e) {}
+      }, 580);
+      return true;
+    }
+    setTimeout(function () { lightDone = true; leave() }, 2150);
+    if (!ready) {
+      try {
+        var mo = new MutationObserver(function () { if (boot.hidden) { ready = true; mo.disconnect(); leave() } });
+        mo.observe(boot, { attributes: true, attributeFilter: ["hidden"] });
+      } catch (e) { ready = true }
+      setTimeout(function () { ready = true; leave() }, 12000);
+    }
+  })();
+
+  // Refresh, for phones: ?v= is what makes the service worker fetch the newest page rather than
+  // the saved copy, so this gets the real current Pitch Room, not a redraw of what is already here.
+  (function () {
+    var r = document.getElementById("refresh-btn"); if (!r) return;
+    r.addEventListener("click", function () {
+      r.classList.add("spin"); r.disabled = true;
+      location.href = location.pathname + "?v=" + Date.now() + location.hash;
+    });
+  })();
+
   // Never leave someone on "Loading…" forever: if the sign-in service can't load (weak or blocked connection),
   // say so and offer a retry button, right away on a load error or after 20 seconds of waiting.
   (function () {
@@ -3100,7 +3412,7 @@ body.sheet-open{overflow:hidden}
     setTimeout(function () { stuck(false) }, 20000);
   })();
 </script>
-<script type="module" src="assets/app-20261212011629.js"></script>
+<script type="module" src="assets/app-20261224113545.js"></script>
     <svg width="0" height="0" style="position:absolute" aria-hidden="true" id="nc-icons">
       <symbol id="ni-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></symbol>
       <symbol id="ni-edit" viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></symbol>

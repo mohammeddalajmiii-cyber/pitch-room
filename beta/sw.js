@@ -23,7 +23,7 @@ async function refreshHome(res) {
 
 self.addEventListener("install", e => { self.skipWaiting(); e.waitUntil(refreshHome().catch(() => {})) });
 self.addEventListener("activate", e => e.waitUntil((async () => {
-  for (const k of await caches.keys()) if (k.startsWith("pitchroom-shell-") && k !== SHELL) await caches.delete(k);
+  for (const k of await caches.keys()) if (k.startsWith("prtest-shell-") && k !== SHELL) await caches.delete(k);
   await self.clients.claim();
 })()));
 
