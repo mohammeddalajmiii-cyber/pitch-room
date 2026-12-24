@@ -1169,8 +1169,15 @@ const PTAB_PARTS = { notes: "meet", money: "money", client: "client" };
 function spHead(p) {
   const team = teamOf(p), planners = plannerIds(p).filter(u => team.includes(u) || u === p.author), others = team.filter(u => !planners.includes(u));
   const who = u => u === me ? "you" : firstName(u), client = clientOf(p);
-  return el("header", { class: "sp-head" }, el("h1", {}, p.title),
-    el("p", {}, [planners.length ? "Planner: " + planners.map(who).join(", ") : "", others.length ? "Team: " + others.map(u => cap(who(u))).join(", ") : "", client && !String(p.title || "").toLowerCase().includes(client.toLowerCase()) ? "Client: " + client : ""].filter(Boolean).join(" · ")));
+  // one hero for the project: its name and state, where it is in its stages, and three numbers
+  const st = stageMap(p), h = projHealth(p, st), ts = tasksOf(p), open = ts.filter(t => !t.done).length;
+  const pts = ts.reduce((a, t) => a + sizePts(t.size), 0), dpts = ts.filter(t => t.done).reduce((a, t) => a + sizePts(t.size), 0), nx = upcomingMeets(p)[0];
+  const tile = (k, v) => el("div", { class: "sh-tile" }, el("span", {}, k), el("b", {}, v));
+  return el("header", { class: "sp-head sp-hero" },
+    el("div", { class: "sh-top" }, el("h1", {}, p.title), el("span", { class: "pt-h " + h.id }, h.label)),
+    el("p", {}, [planners.length ? "Planner: " + planners.map(who).join(", ") : "", others.length ? "Team: " + others.map(u => cap(who(u))).join(", ") : "", client && !String(p.title || "").toLowerCase().includes(client.toLowerCase()) ? "Client: " + client : ""].filter(Boolean).join(" · ")),
+    st.list.length ? el("ol", { class: "sh-steps", "aria-label": "Stages" }, st.list.map(x => el("li", { class: x.state, "aria-current": x.state === "now" ? "step" : null }, el("i", { "aria-hidden": "true" }), el("span", {}, x.ph.name)))) : null,
+    el("div", { class: "sh-stats" }, tile("Open tasks", String(open)), tile("Points done", (() => { const un = ts.filter(t => !t.done && !t.size).length; return !pts ? "No sizes yet" : un ? `${dpts} · ${un} unsized` : `${dpts} of ${pts}` })()), tile("Next meeting", nx ? meetWhenShort(nx) : "None set")));
 }
 function projTabsBar(p, cur) {
   const up = upcomingMeets(p).length, nm = inTeam(p) ? +(String(countNew(p.id)).replace(/\D/g, "")) || 0 : 0;
@@ -1541,11 +1548,6 @@ function renderProjects(all) {
   if (location.hash === "#projects-done") projShow = "done";
   const done = ideas.filter(i => i.status === "completed").sort((a, b) => (b.completedAt || 0) - (a.completedAt || 0));
   const live = all.filter(p => !isPaused(p)), held = all.filter(isPaused);
-  // wide screens: open the top project straight away, with the list on the left (as in the approved sample)
-  if (projShow === "active" && location.hash === "#projects" && matchMedia("(min-width:1280px)").matches) {
-    const first = live.map(p => ({ p, h: projHealth(p) })).sort((a, b) => prioRank(a.p) - prioRank(b.p) || HEALTH_ORDER[a.h.id] - HEALTH_ORDER[b.h.id] || (b.p.approvedAt || 0) - (a.p.approvedAt || 0))[0];
-    if (first) { location.replace("#project-" + first.p.id); return }
-  }
   const pick = id => () => { projShow = id; if (location.hash === "#projects-done" && id !== "done") location.hash = "projects"; else { render(); scrollTo(0, 0) } };
   // the other lists are quiet links under this one
   const foot = () => el("div", { class: "pj-foot" }, [["active", `Building (${live.length})`], ["hold", `On hold (${held.length})`], ["done", `Done (${done.length})`]]
@@ -1566,13 +1568,14 @@ function renderProjects(all) {
   const shown = catBar("projects", sorted);
   if (live.length && !shown.length) { box.append(el("div", { class: "empty" }, "No projects in this category.")); return }
   if (!shown.length) { box.append(el("div", { class: "empty" }, "No projects yet. Start a client project, or pitch an idea in the Ideas chat.")); return }
+  // three columns on a computer, three groups on a phone: what needs attention, what's on track, and ideas in the vote
   { const bad = p => { const h = projHealth(p).id; return h === "stuck" || h === "attn" }, need = shown.filter(bad), okay = shown.filter(p => !bad(p));
-    const grp = (t, list) => list.length ? [el("div", { class: "mx-k" }, el("span", {}, t)), el("div", { class: "list pl-list" }, list.map(p => projCard(p)))] : [];
-    box.append(...grp("Needs attention", need), ...grp(need.length ? "On track" : "Building", okay)) }
-  // ideas that wait on someone show here too, so nothing waits unseen
-  { const vote = ideas.filter(needsMyVote).length, won = ideas.filter(i => i.status === "voting" && i.author === me && ideaState(i).won).length;
-    if (vote || won) box.append(el("button", { class: "mx-more pj-ideas", onclick: () => { location.hash = "chat-ideas" } },
-      el("span", {}, [won ? `${won} idea${won === 1 ? "" : "s"} of yours won the vote` : "", vote ? `${vote} idea${vote === 1 ? "" : "s"} wait${vote === 1 ? "s" : ""} for your vote` : ""].filter(Boolean).join(" · ")), meIc(ME_IC.chev))) }
+    const voting = ideas.filter(i => i.status === "voting").sort((a, b) => (ideaState(b).won ? 1 : 0) - (ideaState(a).won ? 1 : 0) || (b.createdAt || 0) - (a.createdAt || 0));
+    const col = (t, list, empty) => el("section", { class: "pb-col" }, el("div", { class: "pb-h" }, el("b", {}, t), el("span", { class: "pb-n" }, String(list.length))), list.length ? list : el("div", { class: "pb-empty" }, empty));
+    box.append(el("div", { class: "pb" },
+      col("Needs attention", need.map(projTile), "Nothing needs attention."),
+      col("On track", okay.map(projTile), "No other projects right now."),
+      col("Ideas in the vote", voting.map(ideaTile), "No ideas waiting. Pitch one in the Ideas chat."))) }
   box.append(foot());
 }
 
@@ -1765,6 +1768,25 @@ function projCard(p) {
     el("span", { class: "pj-t" }, el("b", {}, p.title), el("span", { class: "pj-h" + (bad ? " bad" : "") }, h.label)),
     el("span", { class: "pj-bar", "aria-hidden": "true" }, el("i", { style: `width:${pct}%` })),
     el("span", { class: "pj-l" }, [line, mine ? `${mine} ${mine === 1 ? "task needs" : "tasks need"} you` : ""].filter(Boolean).join(" · ")));
+}
+// A project on the board: name and state, what happens next, its stages, and who's on it
+function projTile(p) {
+  const st = stageMap(p), h = projHealth(p, st), ts = tasksOf(p), open = ts.filter(t => !t.done), mine = open.filter(t => isAssignee(t, me)).length;
+  const bad = h.id === "stuck" || h.id === "attn", nx = p.status === "approved" && inTeam(p) ? nextFor(p) : null;
+  const next = bad && h.why ? h.why.replace(/\.$/, "") : nx ? "Your next: " + nx.text : st.cur ? `Now: ${st.cur.ph.name}` : !st.list.length ? (canPlan(p) ? "Open it to make the plan" : "No plan yet") : "All stages done";
+  return el("button", { class: "pt-card" + (bad ? " bad" : ""), onclick: () => { location.hash = "project-" + p.id } },
+    el("span", { class: "pt-top" }, el("b", {}, p.title), el("span", { class: "pt-h " + h.id }, h.label)),
+    el("span", { class: "pt-next" }, next),
+    st.list.length ? el("span", { class: "pt-steps", "aria-hidden": "true" }, st.list.map(x => el("i", { class: x.state }))) : null,
+    el("span", { class: "pt-foot" }, el("span", { class: "pt-avs" }, teamOf(p).slice(0, 4).map(av)), el("span", {}, [`${open.length} open`, mine ? `${mine} for you` : ""].filter(Boolean).join(" · "))));
+}
+// An idea on the board: who pitched it, the votes, and what it waits for
+function ideaTile(i) {
+  const s = ideaState(i), wait = s.won ? (i.author === me ? "Won the vote. Only you can start it" : `Won the vote. Waiting for ${firstOf(i.author)} to start it`) : needsMyVote(i) ? "Waiting for your vote" : `${s.cast} of ${ideaNeed()} votes so far`;
+  return el("button", { class: "pt-card pt-idea", onclick: () => { location.hash = "chat-ideas" } },
+    el("span", { class: "pt-top" }, el("b", {}, i.title), el("span", { class: "pt-h " + (s.won ? "ok" : "new") }, s.won ? "Won" : "Voting")),
+    el("span", { class: "pt-next" }, wait),
+    el("span", { class: "pt-foot" }, el("span", { class: "pt-avs" }, av(i.author)), el("span", {}, `${s.k} keep · ${s.d} drop`)));
 }
 function projCardClassic(p) {
   const st = stageMap(p), h = projHealth(p, st), team = teamOf(p), cur = st.cur, n = st.list.length;
@@ -5216,7 +5238,7 @@ function renderMe() {
   const sub = need ? `${need} ${need === 1 ? "thing needs" : "things need"} you today` : doneToday ? "All done for today. Nice work." : "Nothing needs you today.";
   colA.append(pageHead(dtf({ weekday: "long", day: "numeric", month: "long" }).format(new Date()), "Today", addWide() ? null : el("button", { class: "btn small primary", onclick: () => openAdd() }, nIc("plus"), "Add")));
   if (!need) colA.append(el("p", { class: "pg-sub" }, sub));
-  { const wk = teamWeek(); if (wk) colA.append(wk) }
+
   if (privErr) colA.append(el("div", { class: "notice" }, privErr === "rules"
     ? "Your personal tasks and notes can't load yet. The admin needs to publish the latest database rules in Firebase. This page will try again by itself."
     : "Your personal tasks and notes can't load right now. Check your connection. Trying again…"));
@@ -5229,9 +5251,12 @@ function renderMe() {
   const pool = urgent.length ? urgent : items;
   const top = pool.slice(0, meNeedsAll ? 12 : 5);
   const kicker = (t, extra) => el("div", { class: "mx-k" }, el("span", {}, t), extra || null);
-  colA.append(kicker(urgent.length ? (urgent.length === 1 ? "1 thing needs you" : `${urgent.length} things need you`) : "Up next"));
-  if (!top.length) colA.append(el("div", { class: "mx-card mx-empty" }, el("b", {}, "All clear"), el("span", {}, "Nothing is waiting on you. Tap + to add something.")));
-  for (const y of top) colA.append(needCard(y, today));
+  if (!top.length) colA.append(el("div", { class: "mx-card mx-empty" }, el("b", {}, "All clear"), el("span", {}, "Nothing is waiting on you. Tap Add to add something.")));
+  else {
+    colA.append(el("section", { class: "td-focus", "aria-label": "Your next step" }, el("span", { class: "td-fk" }, urgent.length ? "Your next step" : "Up next"), needCard(top[0], today)));
+    if (top.length > 1) colA.append(kicker(urgent.length > 1 ? `${urgent.length - 1} more need${urgent.length - 1 === 1 ? "s" : ""} you` : "Also coming up"));
+    for (const y of top.slice(1)) colA.append(needCard(y, today));
+  }
   if (pool.length > 5) colA.append(el("button", { class: "linkbtn", style: "justify-self:start;margin:2px 4px 0", onclick: () => { meNeedsAll = !meNeedsAll; render() } }, meNeedsAll ? "Show the top 5" : `${pool.length - 5} more ${pool.length - 5 === 1 ? "thing needs" : "things need"} you`));
   if (top.some(y => y.kind === "task")) colA.append(el("p", { class: "mx-hint" }, "Tap the circle when it's done. If it needs a check, your planner gets it."));
 
@@ -5242,6 +5267,7 @@ function renderMe() {
 
   // your projects
   const mine = ideas.filter(p => p.status === "approved" && projTeam(p).includes(me)).sort((a, b) => (isPaused(a) ? 1 : 0) - (isPaused(b) ? 1 : 0) || (isActive(b) ? 1 : 0) - (isActive(a) ? 1 : 0) || prioRank(a) - prioRank(b));
+  { const wk = teamWeek(); if (wk) colB.append(kicker("This week"), wk) }
   if (mine.length) {
     colB.append(kicker("Your projects"));
     colB.append(el("div", { class: "mx-projs" }, mine.slice(0, 4).map(p => {
