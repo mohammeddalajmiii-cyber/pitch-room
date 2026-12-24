@@ -233,7 +233,15 @@ async function onAuth(u) {
       ping({ key: "dm:" + t.id + ":" + t.lastAt, who: t.lastBy, title: realName(t.lastBy) || (t.names || {})[t.lastBy] || "Private message", sub: "Private", text: t.lastText || "", go: "dm-" + t.lastBy, at: t.lastAt });
     if (!quiet) renderSoon();
   }, () => { dmOff = true; renderSoon() }));
-  unsubs.push(onSnapshot(collection(db, "users"), s => { people = {}; s.docs.forEach(d => people[d.id] = d.data()); syncLookFromAccount(); crewSoon(); renderSoon() }, () => {}));
+  // Each open site says "I'm here" every 2 minutes. When that is all that changed, and nobody came online, nothing is redrawn.
+  const onl = d => Date.now() - ((d || {}).active || 0) < 4 * 60e3;
+  const peopleSig = ps => JSON.stringify(Object.keys(ps).sort().map(u => { const { active, ...rest } = ps[u] || {}; return [u, rest, onl(ps[u])] }));
+  unsubs.push(onSnapshot(collection(db, "users"), s => {
+    const next = {}; s.docs.forEach(d => next[d.id] = d.data());
+    const same = Object.keys(people).length && peopleSig(next) === peopleSig(people);
+    people = next; if (same) return;
+    syncLookFromAccount(); crewSoon(); renderSoon();
+  }, () => {}));
   unsubs.push(onSnapshot(doc(db, "meta", "money"), s => { moneyRules = s.exists() ? s.data() : null; ensureMoneyRules(); renderSoon(QUIET) }, () => {}));
   unsubs.push(onSnapshot(doc(db, "meta", "fund"), s => { fundDoc = s.exists() ? s.data() : null; renderSoon(QUIET) }, () => {}));
   unsubs.push(onSnapshot(doc(db, "meta", "company"), s => { coDetails = s.exists() ? s.data() : {}; renderSoon(QUIET) }, () => {}));
@@ -280,7 +288,7 @@ function saveCache() {
   cacheT = setTimeout(() => idle(() => {
     // the newest messages of the last few chats opened, so a chat opens at once instead of waiting for the database
     const recent = (box, n) => Object.fromEntries(Object.entries(box).filter(([, l]) => l && l.length).sort((a, b) => (b[1][b[1].length - 1].at || 0) - (a[1][a[1].length - 1].at || 0)).slice(0, n).map(([k, l]) => [k, l.slice(-40)]));
-    const data = { me, isAdmin, myProfile, ideas, people, focusId, activeMap, personal, chat: chat.slice(-40), pc: recent(pcMsgs, 6), dm: recent(dmMsgs, 6), dmThreads };
+    const data = { me, isAdmin, myProfile, ideas, people, focusId, activeMap, personal, chat: chat.slice(-40), pc: recent(pcMsgs, 6), dm: recent(dmMsgs, 6), dmThreads, cpc: chatMeta.pc || {} };
     try { localStorage.setItem(CACHE, JSON.stringify(data)) }
     catch { try { data.chat = []; data.pc = {}; data.dm = {}; localStorage.setItem(CACHE, JSON.stringify(data)) } catch { } }
   }), 1500);
@@ -292,6 +300,7 @@ function loadCache() {
   ({ me, isAdmin, myProfile } = c);
   ideas = c.ideas || []; people = c.people || {}; focusId = c.focusId || null; activeMap = c.activeMap || {}; personal = c.personal || []; chat = c.chat || [];
   pcMsgs = c.pc || {}; dmMsgs = c.dm || {}; dmThreads = c.dmThreads || [];
+  chatMeta = { ...chatMeta, pc: c.cpc || {} };   // project chats' last messages, so the chat list is right before the database answers
   $("#boot").hidden = true; $("#gate").hidden = true; $("#app").hidden = false;
   return true;
 }
@@ -3011,6 +3020,14 @@ function ago(at) {
 let dmThreads = [], dmMsgs = {}, dmSubFor = null, dmSubStop = null, dmOff = false;
 let pcMsgs = {}, pcSubFor = null, pcSubStop = null, pcOff = {};
 let chatMeta = { pins: {}, typing: {} };
+// A project chat's message count and last message. They live in meta/chat (one small record) so that a message no longer
+// rewrites the whole project, which every teammate then had to download again. Older sites still write them on the
+// project itself, so the newer of the two wins while both kinds of site are in use.
+function pchat(p) {
+  const a = (p && p.chat) || {}, b = (p && (chatMeta.pc || {})[p.id]) || {};
+  const at = x => (x && x.last && x.last.at) || 0;
+  return { n: Math.max(a.n || 0, b.n || 0), last: (at(b) > at(a) ? b.last : a.last || b.last) || null };
+}
 const dmId = u => [me, u].sort().join("_");
 const otherOf = t => (t.members || []).find(x => x !== me) || me;
 const dmUnread = t => t.lastBy && t.lastBy !== me && (t.lastAt || 0) > ((t.seen || {})[me] || 0);
@@ -3164,10 +3181,10 @@ function markRead(k) {
     const t = threadOf(k.slice(3)); if (t && dmUnread(t)) { t.seen = { ...(t.seen || {}), [me]: Date.now() }; setDoc(doc(db, "dms", t.id), { seen: { [me]: Date.now() } }, { merge: true }).catch(() => {}) }
     return;
   }
-  const list = listOf(k), p = projOfKey(k), last = Math.max(list.length ? list[list.length - 1].at : 0, p && p.chat && p.chat.last ? p.chat.last.at : 0);
+  const list = listOf(k), p = projOfKey(k), pc = p ? pchat(p) : null, last = Math.max(list.length ? list[list.length - 1].at : 0, pc && pc.last ? pc.last.at : 0);
   if (!last || last <= seenOf(k) || (seenSent[k] || 0) >= last) return;
   seenSent[k] = last; if (k === "team") setSeen(last);
-  setDoc(doc(db, "users", me), { chatSeen: { [k]: { at: last, n: p ? ((p.chat || {}).n || 0) : list.length } } }, { merge: true }).catch(() => { seenSent[k] = 0 });
+  setDoc(doc(db, "users", me), { chatSeen: { [k]: { at: last, n: pc ? pc.n : list.length } } }, { merge: true }).catch(() => { seenSent[k] = 0 });
 }
 
 /* @mentions */
@@ -3254,8 +3271,9 @@ function afterSend(k, last) {
   if (k.startsWith("dm:")) write(() => touchThread(k.slice(3), last));
   else if (k.startsWith("p:")) {
     const p = projOfKey(k); if (!p) return;
-    const c = p.chat || {};
-    write(() => upd(p.id, { "chat.n": (c.n || 0) + 1, "chat.last": { by: me, at: last.at, text: msgSummary(last).slice(0, 120), ...(last.mentions && last.mentions.length ? { mentions: last.mentions } : {}) } }));
+    const c = pchat(p), entry = { n: c.n + 1, last: { by: me, at: last.at, text: msgSummary(last).slice(0, 120), ...(last.mentions && last.mentions.length ? { mentions: last.mentions } : {}) } };
+    chatMeta = { ...chatMeta, pc: { ...(chatMeta.pc || {}), [p.id]: entry } };   // shows at once, before the database answers
+    write(() => setDoc(doc(db, "meta", "chat"), { pc: { [p.id]: entry } }, { merge: true }));
   }
 }
 async function ncSend() {
@@ -3543,7 +3561,7 @@ function chatRows() {
   rows.push({ k: "team", kind: "team", title: "Everyone", last: tl ? { by: tl.by, at: tl.at, text: tl.system ? "Weekly summary" : msgSummary(tl), sys: !!tl.system } : null, unread: tNew.length, mention: tNew.some(mentionsMe), pinned: true });
   for (const p of ideas) {
     if (p.status !== "approved" || !(isAdmin || projTeam(p).includes(me))) continue;
-    const k = "p:" + p.id, c = p.chat || {}, last = c.last || null, s = mySeenMap()[k] || {};
+    const k = "p:" + p.id, c = pchat(p), last = c.last, s = mySeenMap()[k] || {};
     const unread = last && last.by !== me && last.at > (s.at || 0) ? Math.max(1, (c.n || 0) - (s.n || 0)) : 0;
     rows.push({ k, kind: "project", title: p.title, last, unread, at: last ? last.at : 0, mention: !!(unread && last && Array.isArray(last.mentions) && (last.mentions.includes(me) || last.mentions.includes("all"))) });
   }
@@ -3993,7 +4011,7 @@ function latestChatKey() {
   const tm = teamMsgs(); see("team", tm.length ? tm[tm.length - 1].at : 0);
   const it = ideaTalk(); see("ideas", it.length ? it[it.length - 1].at : 0);
   for (const t of dmThreads) { const u = otherOf(t); if (u && u !== me && people[u]) see("dm:" + u, t.lastAt) }
-  for (const p of ideas) if (p.status === "approved" && p.chat && p.chat.last && (isAdmin || projTeam(p).includes(me))) see("p:" + p.id, p.chat.last.at);
+  for (const p of ideas) if (p.status === "approved" && pchat(p).last && (isAdmin || projTeam(p).includes(me))) see("p:" + p.id, pchat(p).last.at);
   return best;
 }
 function renderChat() {
@@ -4847,7 +4865,7 @@ function buildAlerts() {
   for (const t of dmThreads) if (dmUnread(t)) add("dm:" + t.id + ":" + t.lastAt, t.lastAt, people[t.lastBy] ? t.lastBy : null, `${chatName(t.lastBy)}${isPartnerUid(t.lastBy) ? " (partner)" : ""} sent you a private message: ${(t.lastText || "").slice(0, 60)}`, "dm-" + t.lastBy);
   for (const m of chat) { if (m.by === me || !m.replyTo) continue; const o = chat.find(x => x.id === m.replyTo); if (o && o.by === me) add("reply:" + m.id, m.at, m.by, `${name(m.by)} replied to you: ${msgSummary(m)}`, m.ch === "ideas" ? "chat-ideas" : "chat-team") }
   for (const m of chat) if (mentionsMe(m)) add("chat:" + m.id, m.at, m.by, `${name(m.by)} mentioned you in ${m.ch === "ideas" ? "Ideas" : "the team chat"}: ${msgSummary(m)}`, m.ch === "ideas" ? "chat-ideas" : "chat-team");
-  for (const p of ideas) { const l = p.status === "approved" && p.chat && p.chat.last; if (l && l.by !== me && Array.isArray(l.mentions) && (l.mentions.includes(me) || l.mentions.includes("all"))) add("pc:" + p.id + ":" + l.at, l.at, l.by, `${name(l.by)} mentioned you in ${p.title}: ${l.text || ""}`, "pc-" + p.id) }
+  for (const p of ideas) { const l = p.status === "approved" && pchat(p).last; if (l && l.by !== me && Array.isArray(l.mentions) && (l.mentions.includes(me) || l.mentions.includes("all"))) add("pc:" + p.id + ":" + l.at, l.at, l.by, `${name(l.by)} mentioned you in ${p.title}: ${l.text || ""}`, "pc-" + p.id) }
   return out.sort((a, b) => b.at - a.at).slice(0, 50);
 }
 // Speed: moving between pages changes no data, so the alerts worked out on the last data change are reused then.

@@ -190,7 +190,7 @@ function pushAlertsFor(u) {
   const lvl = k => ((((people[u] || {}).chatNotify) || {})[k]) || "all";
   const pinged = mentions => Array.isArray(mentions) && (mentions.includes(u) || mentions.includes("all"));
   for (const p of ideas) {
-    const l = p.status === "approved" && p.chat && p.chat.last;
+    const l = p.status === "approved" && pchat(p).last;
     if (!l || l.by !== me || !projTeam(p).includes(u)) continue;
     const k = "p:" + p.id, men = pinged(l.mentions);
     if (lvl(k) === "all" || men) add("pc:" + p.id + ":" + l.at, l.at, (men ? "Mentioned you: " : "") + (l.text || "New message"), "pc-" + p.id, `${meFull} · ${p.title}`);
