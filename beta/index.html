@@ -17,7 +17,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:image" content="https://mohammeddalajmiii-cyber.github.io/pitch-room/og.png?v=4">
 <meta name="apple-mobile-web-app-title" content="Pitch Room">
-<meta name="build" content="20261224114804">
+<meta name="build" content="20261224120114">
 <link rel="manifest" href="manifest.json?v=5">
 <link rel="icon" href="favicon.ico" sizes="48x48">
 <link rel="icon" href="torch-32.png" type="image/png" sizes="32x32">
@@ -52,7 +52,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://firestore.googleapis.com">
-<link rel="modulepreload" href="assets/app-20261224114804.js">
+<link rel="modulepreload" href="assets/app-20261224120114.js">
 <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js">
 <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js">
 <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js">
@@ -2940,6 +2940,21 @@ a.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;box-
 .sp-next{border-left:3px solid var(--fill)}
 .pj-ideas{margin-top:10px}
 
+/* ===== One look for every page (Dec 24) ===== */
+/* plain Mist behind everything: the moving contour map is left out, so the cards are the only thing to look at */
+#stars{display:none!important}
+/* the app refreshes itself; Refresh this device stays in Settings */
+#refresh-btn{display:none!important}
+/* every main page starts the same way: where you are, the page's name, and one button */
+.pg-head{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;margin:8px 0 12px}
+.pg-t{display:flex;flex-direction:column;gap:2px;min-width:0}
+.pg-k{font-size:13px;color:var(--muted);font-weight:500}
+.pg-head h1{margin:0;font:800 clamp(28px,7.5vw,34px)/1.05 var(--display);letter-spacing:-.02em}
+.pg-head .btn{flex:none}
+.pg-sub{margin:-4px 0 8px;font-size:15px;color:var(--muted)}
+/* room under the last card, so the + button and the tab bar never cover it */
+.has-add main,.has-add #view-me,.has-add #view-projects,.has-add #view-money{padding-bottom:96px}
+
 </style>
 </head>
 <body>
@@ -3441,7 +3456,7 @@ a.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;box-
     setTimeout(function () { stuck(false) }, 20000);
   })();
 </script>
-<script type="module" src="assets/app-20261224114804.js"></script>
+<script type="module" src="assets/app-20261224120114.js"></script>
     <svg width="0" height="0" style="position:absolute" aria-hidden="true" id="nc-icons">
       <symbol id="ni-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></symbol>
       <symbol id="ni-edit" viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></symbol>
