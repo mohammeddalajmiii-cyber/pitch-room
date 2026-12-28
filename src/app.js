@@ -523,7 +523,6 @@ function renderProjectSimple(box, p, back, ctx) {
   const who = u => u === me ? "you" : firstName(u);
 
   box.append(el("div", { class: "sp-top" }, back, el("span", { class: "spacer" }),
-    p.status === "approved" ? el("button", { class: "btn small", onclick: () => { location.hash = "pc-" + p.id } }, nIc("chat"), "Open chat") : null,
     canAdd ? el("button", { class: "btn small primary", onclick: () => openAdd({ phase: sel && sel.ph.id }) }, nIc("plus"), "Add task") : null));
   box.append(spHead(p), projTabsBar(p, "tasks"));
   { const nx = upcomingMeets(p)[0]; if (nx) box.append(nextMeetStrip(p, nx)) }
@@ -540,51 +539,85 @@ function renderProjectSimple(box, p, back, ctx) {
   if (!ctx.done && !ctx.joined && !ctx.invited) box.append(el("div", { class: "sp-line" }, el("span", {}, ctx.asked ? "You asked to join. A planner will answer." : "You're not on this project's team. You can look and leave notes."),
     ctx.asked ? el("button", { class: "btn small", onclick: () => cancelAsk(p) }, "Take it back") : el("button", { class: "btn small primary", onclick: () => askToJoin(p) }, planner ? "Join the team" : "Ask to join")));
 
-  const card = el("section", { class: "sp-card", "aria-label": "Stages and tasks" });
+  // as in Hamo's sample: the stage you're in, its tasks split into yours and the team's, your tasks in later stages,
+  // and the stages before and after it one tap away on the Plan page
   if (!st.list.length && !loose.length) {
-    card.append(el("div", { class: "sp-empty" }, el("b", {}, "No plan yet"), el("span", {}, planner ? "Add the stages and their tasks to get going." : "A planner will add the plan."),
+    box.append(el("div", { class: "mx-card sp-empty" }, el("b", {}, "No plan yet"), el("span", {}, planner ? "Add the stages and their tasks to get going." : "A planner will add the plan."),
       planner ? el("a", { class: "btn primary", href: "#part-plan-" + p.id }, "Make the plan") : null));
   } else {
-    card.append(el("div", { class: "sp-tabs", role: "tablist", "aria-label": "Stages" },
-      // short tabs: a tick for done stages, a dot for the one the project is on now
-      st.list.map(s => el("button", { role: "tab", class: "sp-tab", "aria-selected": String(sel === s), "aria-label": `${s.ph.name}${s.state === "done" ? ", done" : s.state === "now" ? ", the stage now" : ""}`, onclick: () => { projStage[p.id] = s.ph.id; render() } },
-        (s.state === "done" ? "✓ " : "") + s.ph.name, s.state === "now" ? el("span", { class: "now", "aria-hidden": "true" }) : null)),
-      loose.length ? el("button", { role: "tab", class: "sp-tab", "aria-selected": String(onLoose), onclick: () => { projStage[p.id] = "__other"; render() } }, "Other tasks") : null));
-    const ts = (onLoose ? loose : sel ? sel.tasks : []).slice().sort((a, b) => (a.done ? 1 : 0) - (b.done ? 1 : 0) || (a.order || 0) - (b.order || 0));
-    const list = el("div", { class: "sp-list" }, el("div", { class: "sp-thead", "aria-hidden": "true" }, el("span"), el("span", {}, "Task"), el("span", {}, "Size"), el("span", {}, "Who")));
-    for (const t of ts) list.append(spRow(p, t));
-    if (!ts.length) list.append(el("p", { class: "sp-none" }, "No tasks in this stage yet."));
-    if (canAdd) list.append(el("button", { class: "sp-addrow", onclick: () => openAdd({ phase: sel && sel.ph.id }) }, el("span", { class: "plus", "aria-hidden": "true" }, nIc("plus")), sel ? `Add a task to ${sel.ph.name}` : "Add a task"));
-    card.append(list);
+    const viewing = onLoose ? null : sel;
+    const ts = (onLoose ? loose : viewing ? viewing.tasks : []).slice().sort((a, b) => (a.done ? 1 : 0) - (b.done ? 1 : 0) || (a.order || 0) - (b.order || 0));
+    const isNow = viewing && viewing === st.cur;
+    box.append(el("div", { class: "sp-stage" },
+      el("div", { class: "mx-k" }, el("span", {}, onLoose ? "Other tasks" : isNow ? `Now · Stage ${viewing.i + 1}` : viewing ? `Stage ${viewing.i + 1} of ${st.list.length}` : "")),
+      el("h2", { class: "sp-sname" }, onLoose ? "Tasks with no stage" : viewing ? viewing.ph.name : ""),
+      el("p", { class: "sp-scount" }, `${ts.filter(t => t.done).length} of ${ts.length} done`)));
+    const mineT = ts.filter(t => isAssignee(t, me)), teamT = ts.filter(t => !isAssignee(t, me));
+    const list = (title, arr, empty) => { box.append(el("div", { class: "mx-k" }, el("span", {}, title), el("span", { class: "tl-n" }, String(arr.length))));
+      box.append(arr.length ? el("div", { class: "mx-card sp-list sp-list2" }, arr.map(t => spRow(p, t))) : el("div", { class: "mx-card mx-empty sp-none2" }, el("span", {}, empty))) };
+    if (ctx.joined) list("Yours", mineT, (() => { const later = tasksOf(p).filter(t => !t.done && isAssignee(t, me)).length; return later ? `None in this stage. Your ${later} ${later === 1 ? "task is" : "tasks are"} in other stages, below.` : "Nothing for you in this stage." })());
+    list(ctx.joined ? "The team's" : "Tasks", ctx.joined ? teamT : ts, "No tasks here yet.");
+    if (canAdd) box.append(el("button", { class: "mx-card sp-addrow sp-addrow2", onclick: () => openAdd({ phase: viewing && viewing.ph.id }) }, el("span", { class: "plus", "aria-hidden": "true" }, nIc("plus")), viewing ? `Add a task to ${viewing.ph.name}` : "Add a task"));
+    // your tasks in the other stages
+    if (ctx.joined) {
+      const order = Object.fromEntries(st.list.map(x => [x.ph.id, x.i]));
+      const other = tasksOf(p).filter(t => !t.done && isAssignee(t, me) && !(viewing ? t.phase === viewing.ph.id : !phaseIds.has(t.phase))).sort((a, b) => (order[a.phase] ?? 99) - (order[b.phase] ?? 99) || (a.order || 0) - (b.order || 0));
+      if (other.length) {
+        const stName = t => { const x = st.list.find(y => y.ph.id === t.phase); return x ? x.ph.name : "Other tasks" };
+        const key = "later:" + p.id, all = !!cvOpen[key], show = all ? other : other.slice(0, 5);
+        box.append(el("div", { class: "mx-k" }, el("span", {}, "Yours in other stages"), el("span", { class: "tl-n" }, String(other.length))),
+          el("div", { class: "mx-card sp-list sp-list2" }, show.map(t => el("div", { class: "sp-lwrap" }, el("span", { class: "sp-lstage" }, stName(t)), spRow(p, t)))));
+        if (other.length > 5) box.append(el("button", { class: "linkbtn", style: "margin:6px 4px 0", onclick: () => { cvOpen[key] = !all; render() } }, all ? "Show fewer" : `Show all (${other.length})`));
+      }
+    }
+    // the stages before and after this one, and a way to look at another stage here
+    const doneN = st.list.filter(x => x.state === "done").length, after = st.list.filter(x => viewing ? x.i > viewing.i : false);
+    const go = k => () => { openTask = null; location.hash = "part-" + k + "-" + p.id };
+    const row = (ic, t, sub, fn) => el("button", { class: "tl-proj pj-row", onclick: fn }, el("span", { class: "pj-ic" }, nIc(ic)), el("span", { class: "pj-rt" }, el("b", {}, t), sub ? el("span", {}, sub) : null), meIc(ME_IC.chev));
+    const rows = [];
+    if (doneN) rows.push(row("check", `${doneN} ${doneN === 1 ? "stage" : "stages"} done`, (() => { const d = st.list.filter(x => x.state === "done"); return d.length > 1 ? `${d[0].ph.name} to ${d[d.length - 1].ph.name} · ${d.reduce((n, x) => n + x.total, 0)} tasks` : d[0].ph.name })(), go("plan")));
+    if (after.length) rows.push(row("cal", `${after.length} ${after.length === 1 ? "stage" : "stages"} after this`, after.slice(0, 4).map(x => x.ph.name).join(", ") + (after.length > 4 ? "…" : ""), go("plan")));
+    if (rows.length) box.append(el("div", { class: "mx-card tl-projs pj-rows" }, rows));
+    // a quiet switch to look at another stage on this page
+    if (st.list.length > 1 || loose.length) box.append(el("details", { class: "td-fold plain sp-other" }, el("summary", {}, "Look at another stage"),
+      el("div", { class: "chips sp-tabs" }, st.list.map(x => el("button", { class: "chip" + (x === viewing ? " solid" : ""), onclick: () => { projStage[p.id] = x.ph.id; render() } }, (x.state === "done" ? "✓ " : "") + x.ph.name)),
+        loose.length ? el("button", { class: "chip" + (onLoose ? " solid" : ""), onclick: () => { projStage[p.id] = "__other"; render() } }, "Other tasks") : null)));
   }
-  box.append(card);
-  // everything else about the project: one short list, each opens on its own page
+}
+
+// More, as in Hamo's sample: the rest of the project, one row each
+function projMoreList(box, p, ctx) {
+  const st = stageMap(p), team = teamOf(p), planner = canPlan(p);
   const go = k => () => { openTask = null; location.hash = "part-" + k + "-" + p.id };
-  const links = linksOf(p).length + filesOf(p).length;
-  const reqs = joinReqsOf(p).length;
+  const links = linksOf(p).length + filesOf(p).length, reqs = joinReqsOf(p).length;
+  const up = upcomingMeets(p).length, past = pastMeets(p).length, nm = inTeam(p) ? +(String(countNew(p.id)).replace(/\D/g, "")) || 0 : 0;
   const row = (icon, title, value, k, attn) => el("button", { class: "setrow2", onclick: go(k) }, el("span", { class: "seticon2", "aria-hidden": "true" }, nIc(icon)),
     el("span", { class: "setrow2-name" }, title), value ? el("span", { class: "setrow2-val" + (attn ? " attn" : "") }, value) : null, el("span", { class: "chev2", "aria-hidden": "true" }, "›"));
-  // Money, the client view and meetings are tabs at the top now: this list keeps the rest
-  box.append(el("section", { class: "setgroup sp-parts" }, el("div", { class: "setgroup-h" }, "More about this project"), el("div", { class: "setlist2" },
+  box.append(el("section", { class: "setgroup sp-parts" }, el("div", { class: "setlist2" },
     row("list", "Plan", st.list.length ? `${st.list.length} ${st.list.length === 1 ? "stage" : "stages"}` : "Not made yet", "plan", !st.list.length && planner),
+    row("cal", "Meetings", up ? `${up} coming up` : past ? `${past} past · none coming up` : "None yet", "notes", !!up),
+    inTeam(p) ? row("users", "Client", nm ? `${nm} new` : "Their page and what they see", "client", !!nm) : null,
     row("file", "Files and links", links ? String(links) : "", "files"),
     row("users", "Team", reqs && planner ? `${reqs} asked to join` : `${team.length} ${team.length === 1 ? "person" : "people"}`, "team", !!(reqs && planner)),
-    planner || ctx.joined ? row("gear", "Settings", p.status === "completed" ? "Completed" : isPaused(p) ? "On hold" : "", "settings") : null)));
+    planner || ctx.joined ? row("gear", "Settings", p.status === "completed" ? "Completed" : isPaused(p) ? "On hold" : "Name, kind, priority, status", "settings") : null)));
+  if (!inTeam(p)) box.append(el("p", { class: "mx-hint" }, "Client and Settings show for the project's team only."));
 }
 
 // One part of a project on its own page, with a way back. Nothing else on screen.
 let projPage = {}, projLastId = null;
-const PROJ_PARTS = { plan: "Plan", money: "Money", client: "Client view", notes: "Notes and meetings", files: "Files and links", team: "Team", settings: "Settings", week: "This week" };
+const PROJ_PARTS = { more: "More", plan: "Plan", money: "Money", client: "Client view", notes: "Notes and meetings", files: "Files and links", team: "Team", settings: "Settings", week: "This week" };
 function renderProjectPart(box, p, part, ctx) {
   // Meetings, Money and Client are tabs of the project: same top, same tab bar, then the tab's page
   if (PTAB_PARTS[part]) {
     const back = el("button", { class: "pp-back", onclick: () => { location.hash = p.status === "completed" ? "projects-done" : "projects" } }, nIc("back"), "Projects");
+    const canAdd = canPlan(p) && p.status === "approved" && !isPaused(p) && inTeam(p);
     box.append(el("div", { class: "sp-top" }, back, el("span", { class: "spacer" }),
-      p.status === "approved" ? el("button", { class: "btn small", onclick: () => { location.hash = "pc-" + p.id } }, nIc("chat"), "Open chat") : null));
+      canAdd ? el("button", { class: "btn small primary", onclick: () => openAdd({ pid: p.id }) }, nIc("plus"), "Add task") : null));
     box.append(spHead(p), projTabsBar(p, PTAB_PARTS[part]));
     const body = el("div", { class: "sp-part ptab-body" }); box.append(body);
     if (part === "money") renderMoney(body, p);
     else if (part === "client") { if (!inTeam(p)) body.append(el("div", { class: "empty" }, "The client view is run by this project's team.")); else renderShare(body, p) }
+    else if (part === "more") projMoreList(body, p, ctx);
     else renderMeetings(body, p);
     return;
   }
@@ -1165,27 +1198,29 @@ setInterval(() => {
 }, 60e3);
 
 /* the project's top and its tabs: Tasks · Meetings · Money · Client */
-const PTAB_PARTS = { notes: "meet", money: "money", client: "client" };
+const PTAB_PARTS = { notes: "meet", money: "money", client: "client", more: "more" };
 function spHead(p) {
   const team = teamOf(p), planners = plannerIds(p).filter(u => team.includes(u) || u === p.author), others = team.filter(u => !planners.includes(u));
   const who = u => u === me ? "you" : firstName(u), client = clientOf(p);
-  // one hero for the project: its name and state, where it is in its stages, and three numbers
-  const st = stageMap(p), h = projHealth(p, st), ts = tasksOf(p), open = ts.filter(t => !t.done).length;
-  const pts = ts.reduce((a, t) => a + sizePts(t.size), 0), dpts = ts.filter(t => t.done).reduce((a, t) => a + sizePts(t.size), 0), nx = upcomingMeets(p)[0];
-  const tile = (k, v) => el("div", { class: "sh-tile" }, el("span", {}, k), el("b", {}, v));
+  // as in Hamo's sample: the name, who's on it, then one bar and where the project is
+  const st = stageMap(p), h = projHealth(p, st), ts = tasksOf(p), n = st.list.length;
+  const pct = ts.length ? Math.round(ts.filter(t => t.done).length / ts.length * 100) : 0;
+  const where = isPaused(p) ? (p.paused && p.paused.at ? `On hold since ${fmtDay(p.paused.at)}` : "On hold") : p.status === "completed" ? `Completed ${fmtDay(p.completedAt)}` : !n ? (canPlan(p) ? "No plan yet" : "A planner will add the plan") : st.cur ? `Stage ${st.cur.i + 1} of ${n} · ${st.cur.ph.name}` : "All stages done";
   return el("header", { class: "sp-head sp-hero" },
-    el("div", { class: "sh-top" }, el("h1", {}, p.title), el("span", { class: "pt-h " + h.id }, h.label)),
+    el("div", { class: "sh-top" }, el("h1", {}, p.title)),
     el("p", {}, [planners.length ? "Planner: " + planners.map(who).join(", ") : "", others.length ? "Team: " + others.map(u => cap(who(u))).join(", ") : "", client && !String(p.title || "").toLowerCase().includes(client.toLowerCase()) ? "Client: " + client : ""].filter(Boolean).join(" · ")),
-    st.list.length ? el("ol", { class: "sh-steps", "aria-label": "Stages" }, st.list.map(x => el("li", { class: x.state, "aria-current": x.state === "now" ? "step" : null }, el("i", { "aria-hidden": "true" }), el("span", {}, x.ph.name)))) : null,
-    el("div", { class: "sh-stats" }, tile("Open tasks", String(open)), tile("Points done", (() => { const un = ts.filter(t => !t.done && !t.size).length; return !pts ? "No sizes yet" : un ? `${dpts} · ${un} unsized` : `${dpts} of ${pts}` })()), tile("Next meeting", nx ? meetWhenShort(nx) : "None set")));
+    n ? el("span", { class: "mx-bar sh-bar", "aria-hidden": "true" }, el("i", { style: `width:${pct}%` })) : null,
+    el("p", { class: "sh-where" }, el("span", {}, where), el("span", { class: "pt-h " + h.id }, h.label)));
 }
 function projTabsBar(p, cur) {
+  // as in Hamo's sample: Tasks, Chat, Money and More (Meetings, the client page, files, team and settings live in More)
   const up = upcomingMeets(p).length, nm = inTeam(p) ? +(String(countNew(p.id)).replace(/\D/g, "")) || 0 : 0;
-  const t = (k, label, hash, badge, badgeSay) => el("a", { class: "ptab", href: "#" + hash, "aria-current": cur === k ? "page" : null,
-    onclick: () => { if (cur !== k) { closeForms(); meetDraft = null; meetNotes = null; shareTab = "status"; openTask = null } } },
+  const on = cur === "meet" || cur === "client" || cur === "more" ? "more" : cur;
+  const t = (k, label, hash, badge, badgeSay) => el("a", { class: "ptab", href: "#" + hash, "aria-current": on === k ? "page" : null,
+    onclick: () => { if (on !== k) { closeForms(); meetDraft = null; meetNotes = null; shareTab = "status"; openTask = null } } },
     el("span", {}, label), badge ? el("span", { class: "ptab-n", "aria-label": badgeSay }, String(badge)) : null);
-  const tabs = [t("tasks", "Tasks", "project-" + p.id), t("meet", "Meetings", "part-notes-" + p.id, up, `${up} coming up`), t("money", "Money", "part-money-" + p.id),
-    inTeam(p) ? t("client", "Client", "part-client-" + p.id, nm, `${nm} new from the client`) : null].filter(Boolean);
+  const tabs = [t("tasks", "Tasks", "project-" + p.id), p.status === "approved" ? t("chat", "Chat", "pc-" + p.id) : null, t("money", "Money", "part-money-" + p.id),
+    t("more", "More", "part-more-" + p.id, up + nm, [up ? `${up} meetings coming up` : "", nm ? `${nm} new from the client` : ""].filter(Boolean).join(", "))].filter(Boolean);
   return el("nav", { class: "ptabs", "aria-label": "Project" }, tabs);
 }
 const meetDateBox = (m, big) => { const d = new Date(m.date + "T12:00");
@@ -1550,16 +1585,20 @@ function renderProjects(all) {
   const live = all.filter(p => !isPaused(p)), held = all.filter(isPaused);
   const pick = id => () => { projShow = id; if (location.hash === "#projects-done" && id !== "done") location.hash = "projects"; else { render(); scrollTo(0, 0) } };
   // the other lists are quiet links under this one
-  const foot = () => el("div", { class: "pj-foot" }, [["active", `Building (${live.length})`], ["hold", `On hold (${held.length})`], ["done", `Done (${done.length})`]]
+  const foot = () => el("div", { class: "pj-foot" }, [["active", `Projects (${live.length})`], ["hold", `On hold (${held.length})`], ["done", `Done (${done.length})`]]
     .filter(([id]) => id !== projShow).map(([id, l]) => el("button", { class: "linkbtn", onclick: pick(id) }, l)));
-  box.append(pageHead(projShow === "active" ? [`${live.length} active`, held.length ? `${held.length} on hold` : "", done.length ? `${done.length} done` : ""].filter(Boolean).join(" · ") : "Work",
-    projShow === "hold" ? "On hold" : projShow === "done" ? "Done" : "Projects",
+  box.append(pageHead(projShow === "active" ? [`${live.length} active`, held.length ? `${held.length} on hold` : "", done.length ? `${done.length} done` : ""].filter(Boolean).join(" · ") : "Projects",
+    projShow === "hold" ? `On hold (${held.length})` : projShow === "done" ? `Done (${done.length})` : "Projects",
     projShow === "active" ? el("button", { class: "btn small primary", onclick: () => { location.hash = "new-project" } }, nIc("plus"), "Client project") : el("button", { class: "linkbtn", onclick: pick("active") }, "Back to projects")));
   if (projShow === "done") { renderCompleted(box, done); catEls.projects.replaceChildren(); box.append(foot()); return }
   if (projShow === "hold") {
     catEls.projects.replaceChildren();
     if (!held.length) box.append(el("div", { class: "empty" }, "Nothing on hold."));
-    else box.append(el("div", { class: "list pl-list" }, held.map(p => projCard(p))));
+    else { const mineN = p => tasksOf(p).filter(t => !t.done && isAssignee(t, me)).length, a = held.filter(p => mineN(p)), b = held.filter(p => !mineN(p));
+      const tot = a.reduce((n, p) => n + mineN(p), 0);
+      box.append(el("p", { class: "pg-sub td-lede" }, a.length ? `${a.length} of them ${a.length === 1 ? "has" : "have"} tasks for you: ${tot} ${tot === 1 ? "task" : "tasks"} in all.` : "None of them has tasks for you."));
+      if (a.length) box.append(el("div", { class: "mx-k" }, el("span", {}, "Tasks for you"), el("span", { class: "tl-n" }, String(a.length))), el("div", { class: "pj-stack" }, a.map(projCard2)));
+      if (b.length) box.append(el("div", { class: "mx-k" }, el("span", {}, "Nothing for you"), el("span", { class: "tl-n" }, String(b.length))), el("div", { class: "pj-stack" }, b.map(projCard2))) }
     box.append(foot());
     return;
   }
@@ -1568,14 +1607,20 @@ function renderProjects(all) {
   const shown = catBar("projects", sorted);
   if (live.length && !shown.length) { box.append(el("div", { class: "empty" }, "No projects in this category.")); return }
   if (!shown.length) { box.append(el("div", { class: "empty" }, "No projects yet. Start a client project, or pitch an idea in the Ideas chat.")); return }
-  // three columns on a computer, three groups on a phone: what needs attention, what's on track, and ideas in the vote
-  { const bad = p => { const h = projHealth(p).id; return h === "stuck" || h === "attn" }, need = shown.filter(bad), okay = shown.filter(p => !bad(p));
-    const voting = ideas.filter(i => i.status === "voting").sort((a, b) => (ideaState(b).won ? 1 : 0) - (ideaState(a).won ? 1 : 0) || (b.createdAt || 0) - (a.createdAt || 0));
-    const col = (t, list, empty) => el("section", { class: "pb-col" }, el("div", { class: "pb-h" }, el("b", {}, t), el("span", { class: "pb-n" }, String(list.length))), list.length ? list : el("div", { class: "pb-empty" }, empty));
-    box.append(el("div", { class: "pb" },
-      col("Needs attention", need.map(projTile), "Nothing needs attention."),
-      col("On track", okay.map(projTile), "No other projects right now."),
-      col("Ideas in the vote", voting.map(ideaTile), "No ideas waiting. Pitch one in the Ideas chat."))) }
+  // as in Hamo's sample: the projects with tasks for you first, then the rest, then On hold, Done and the ideas in the vote
+  { const mineN = p => tasksOf(p).filter(t => !t.done && isAssignee(t, me)).length;
+    const need = shown.filter(p => mineN(p)).sort((x, y) => mineN(y) - mineN(x)), rest = shown.filter(p => !mineN(p));
+    const lede = need.length ? `${need.length} ${need.length === 1 ? "needs" : "need"} you: ` + need.slice(0, 3).map((p, i) => i ? `${p.title} ${mineN(p)}` : `${p.title} has ${mineN(p)} ${mineN(p) === 1 ? "task" : "tasks"} for you`).join(", ") + "." : "Nothing here needs you right now.";
+    box.append(el("p", { class: "pg-sub td-lede" }, lede));
+    if (need.length) box.append(el("div", { class: "mx-k" }, el("span", {}, "Needs you"), el("span", { class: "tl-n" }, String(need.length))), el("div", { class: "pj-stack" }, need.map(projCard2)));
+    if (rest.length) box.append(el("div", { class: "mx-k" }, el("span", {}, "The rest"), el("span", { class: "tl-n" }, String(rest.length))), el("div", { class: "pj-stack" }, rest.map(projCard2)));
+    const heldMine = held.reduce((n, p) => n + mineN(p), 0), voting = ideas.filter(i => i.status === "voting");
+    const row = (ic, t, sub, fn) => el("button", { class: "tl-proj pj-row", onclick: fn }, el("span", { class: "pj-ic" }, nIc(ic)), el("span", { class: "pj-rt" }, el("b", {}, t), sub ? el("span", {}, sub) : null), meIc(ME_IC.chev));
+    box.append(el("div", { class: "mx-card tl-projs pj-rows" },
+      row("pause", `On hold (${held.length})`, heldMine ? `${heldMine} ${heldMine === 1 ? "task needs" : "tasks need"} you there` : "", pick("hold")),
+      row("check", `Done (${done.length})`, "", pick("done")),
+      row("bulb", `Ideas in the vote (${voting.length})`, voting.filter(needsMyVote).length ? `${voting.filter(needsMyVote).length} waiting for your vote` : "", () => { location.hash = "chat-ideas" }))); }
+  return;
   box.append(foot());
 }
 
@@ -1780,6 +1825,18 @@ function projTile(p) {
     st.list.length ? el("span", { class: "pt-steps", "aria-hidden": "true" }, st.list.map(x => el("i", { class: x.state }))) : null,
     el("span", { class: "pt-foot" }, el("span", { class: "pt-avs" }, teamOf(p).slice(0, 4).map(av)), el("span", {}, [`${open.length} open`, mine ? `${mine} for you` : ""].filter(Boolean).join(" · "))));
 }
+// A project card as in Hamo's sample: name and state, the stage bar, and how many tasks are yours
+function projCard2(p) {
+  const st = stageMap(p), h = projHealth(p, st), ts = tasksOf(p), pct = ts.length ? Math.round(ts.filter(t => t.done).length / ts.length * 100) : 0;
+  const mine = ts.filter(t => !t.done && isAssignee(t, me)).length, n = st.list.length;
+  const where = isPaused(p) ? (p.paused && p.paused.at ? `On hold since ${fmtDay(p.paused.at)}` : "On hold") : !n ? (canPlan(p) ? "Open it to make the plan" : "A planner will add the plan") : st.cur ? `Stage ${st.cur.i + 1} of ${n} · ${st.cur.ph.name}` : "All stages done";
+  const why = (h.id === "stuck" || h.id === "attn") && h.why ? h.why.replace(/\.$/, "") : "";
+  return el("button", { class: "mx-card pj-card" + (why ? " bad" : ""), onclick: () => { location.hash = "project-" + p.id } },
+    el("span", { class: "pj-top" }, el("b", {}, p.title), el("span", { class: "pt-h " + h.id }, h.label)),
+    n || isPaused(p) ? el("span", { class: "mx-bar", "aria-hidden": "true" }, el("i", { style: `width:${pct}%` })) : null,
+    el("span", { class: "pj-sub" }, [where, mine ? `${mine} ${mine === 1 ? "task needs" : "tasks need"} you` : ""].filter(Boolean).join(" · ")),
+    why ? el("span", { class: "pj-why" }, why) : null);
+}
 // An idea on the board: who pitched it, the votes, and what it waits for
 function ideaTile(i) {
   const s = ideaState(i), wait = s.won ? (i.author === me ? "Won the vote. Only you can start it" : `Won the vote. Waiting for ${firstOf(i.author)} to start it`) : needsMyVote(i) ? "Waiting for your vote" : `${s.cast} of ${ideaNeed()} votes so far`;
@@ -1814,7 +1871,7 @@ function renderProjSide(curId) {
   const curP = ideas.find(p => p.id === curId);
   if (curP && !list.includes(curP)) list.unshift(curP);   // the project you opened always shows
   const sorted = list.map(p => ({ p, h: projHealth(p) })).sort((a, b) => prioRank(a.p) - prioRank(b.p) || HEALTH_ORDER[a.h.id] - HEALTH_ORDER[b.h.id] || (b.p.approvedAt || 0) - (a.p.approvedAt || 0));
-  const foot = el("div", { class: "pj-foot ps-foot" }, [["active", `Building (${live.length})`], ["hold", `On hold (${held.length})`], ["done", `Done (${done.length})`]]
+  const foot = el("div", { class: "pj-foot ps-foot" }, [["active", `Projects (${live.length})`], ["hold", `On hold (${held.length})`], ["done", `Done (${done.length})`]]
     .filter(([id]) => id !== projShow).map(([id, l]) => el("button", { class: "linkbtn", onclick: () => { projShow = id; render() } }, l)));
   box.replaceChildren(el("div", { class: "ps-head" }, el("span", { class: "kick" }), el("b", {}, projShow === "hold" ? "On hold" : projShow === "done" ? "Done" : "Projects"),
       el("button", { class: "btn small", title: "New client project", onclick: () => { location.hash = "new-project" } }, nIc("plus"), "Client")),
@@ -5210,8 +5267,8 @@ function needCard(y, today) {
   }
   const card = (letter, title, sub, btn, go) => el("div", { class: "mx-card mx-task" },
     el("span", { class: "mx-av", "aria-hidden": "true" }, letter),
-    el("button", { class: "mx-tt", onclick: () => { location.hash = go } }, el("b", {}, title), el("span", {}, sub)),
-    el("button", { class: "btn small primary", onclick: () => { location.hash = go } }, btn));
+    el("button", { class: "mx-tt", onclick: () => { if (typeof go === "function") go(); else location.hash = go } }, el("b", {}, title), el("span", {}, sub)),
+    el("button", { class: "btn small primary", onclick: () => { if (typeof go === "function") go(); else location.hash = go } }, btn));
   if (y.kind === "wait") { const x = y.x, t = x.t;
     return el("div", { class: "mx-card mx-task mx-wait" }, el("span", { class: "mx-av", "aria-hidden": "true" }, nIc("clock")),
       el("button", { class: "mx-tt", onclick: () => { location.hash = taskLink(x.p, t) } }, el("b", {}, t.text), el("span", {}, `${x.p.title} · ${y.why}`))) }
@@ -5224,7 +5281,7 @@ function needCard(y, today) {
     el("button", { class: "mx-tt", onclick: () => openSizing(y.p) }, el("b", {}, `Size the tasks in ${y.p.title}`), el("span", {}, y.why)),
     el("button", { class: "btn small primary", onclick: () => openSizing(y.p) }, "Size them"));
   if (y.kind === "idea") return card("✓", `Confirm “${y.p.title}”`, y.why, "Confirm", "chat-ideas");
-  if (y.kind === "vote") return card("?", y.n === 1 ? "Vote on an idea" : `Vote on ${y.n} ideas`, y.why, "Vote", "chat-ideas");
+  if (y.kind === "vote") return card("?", y.n === 1 ? "Vote on an idea" : `Vote on ${y.n} ideas`, y.why, "Vote", openVoteSheet);
   return el("div");
 }
 /* ----- Me: the approved sample. Hello, the 3 things that need you today, your projects, your notepad. ----- */
@@ -5247,66 +5304,64 @@ function renderMe() {
 
   const colA = el("div", { class: "mx-col" }), colB = el("div", { class: "mx-col" });
 
-  // hello
-  const need = needsToday(all, today).filter(y => y.score >= 50).length;
-  const sub = need ? `${need} ${need === 1 ? "thing needs" : "things need"} you today` : doneToday ? "All done for today. Nice work." : "Nothing needs you today.";
-  colA.append(pageHead(dtf({ weekday: "long", day: "numeric", month: "long" }).format(new Date()), "Today", addWide() ? null : el("button", { class: "btn small primary", onclick: () => openAdd() }, nIc("plus"), "Add")));
+  // Today, as in Hamo's sample (Dec 28): your tasks first, then the quick asks, your projects, and the notepad
+  const items = needsToday(all, today);
+  const isWork = y => y.kind === "task" || y.kind === "check";
+  const week = plusDays(6), soon = openW.filter(x => x.t.due && x.t.due > today && x.t.due <= week && !items.some(y => y.x === x))
+    .map(x => ({ kind: "task", x, score: 0, why: "due " + fmtDate(x.t.due) }));
+  const mineList = [...items.filter(y => isWork(y) && y.score >= 50), ...soon, ...items.filter(y => isWork(y) && y.score < 50)];
+  const minute = items.filter(y => !isWork(y) && y.kind !== "wait");
+  const openCount = all.filter(x => x.check || !x.t.done).length;
+  const hr = new Date().getHours(), greet = hr < 12 ? "Good morning" : hr < 18 ? "Good afternoon" : "Good evening";
+  const first = (fullName || "").split(" ")[0];
+  const lede = mineList.length ? `${mineList.length} ${mineList.length === 1 ? "task needs" : "tasks need"} you. Start with the first one.` : doneToday ? "All done for today. Nice work." : "Nothing needs you today.";
+  colA.append(pageHead(dtf({ weekday: "long", day: "numeric", month: "long" }).format(new Date()) + (first ? ` · ${greet}, ${first}` : ""), "Today",
+    addWide() ? null : el("button", { class: "btn small primary", onclick: () => openAdd() }, nIc("plus"), "Add")), el("p", { class: "pg-sub td-lede" }, lede));
 
   if (privErr) colA.append(el("div", { class: "notice" }, privErr === "rules"
     ? "Your personal tasks and notes can't load yet. The admin needs to publish the latest database rules in Firebase. This page will try again by itself."
     : "Your personal tasks and notes can't load right now. Check your connection. Trying again…"));
 
-  // one list, grouped by when (Hamo picked this layout on Dec 24): Now, This week, Waiting on others
-  const items = needsToday(all, today);
-  const now = items.filter(y => y.score >= 50 && y.kind !== "wait"), wait = items.filter(y => y.kind === "wait"), later = items.filter(y => y.score < 50 && y.kind !== "wait");
-  const week = plusDays(6), soon = openW.filter(x => x.t.due && x.t.due > today && x.t.due <= week && !items.some(y => y.x === x))
-    .map(x => ({ kind: "task", x, score: 0, why: "due " + fmtDate(x.t.due) }));
-  const thisWeek = [...soon, ...later], togo = now.length + thisWeek.length;
-  const pct = doneToday + togo ? Math.round(doneToday / (doneToday + togo) * 100) : 0;
-  colA.append(el("div", { class: "tl-prog", role: "status" }, el("span", {}, doneToday ? `${doneToday} done today` : need ? sub : "Nothing done yet today", el("b", {}, togo ? ` · ${togo} to go` : "")),
-    el("span", { class: "mx-bar td-bar", "aria-hidden": "true" }, el("i", { style: `width:${pct}%` }))));
   const kicker = (t, extra) => el("div", { class: "mx-k" }, el("span", {}, t), extra || null);
-  const MAXW = 8, top = [];
-  const group = (t, list, cap) => { if (!list.length) return; const shown = cap && !meNeedsAll ? list.slice(0, cap) : list; top.push(...shown);
-    colA.append(kicker(t, el("span", { class: "tl-n" }, String(list.length))), el("div", { class: "tl-list" + (t === "Your tasks" ? " tl-lead" : "") }, shown.map(y => needCard(y, today))));
-    if (shown.length < list.length || (cap && meNeedsAll && list.length > cap)) colA.append(el("button", { class: "linkbtn", style: "justify-self:start;margin:2px 4px 0", onclick: () => { meNeedsAll = !meNeedsAll; render() } }, meNeedsAll ? "Show fewer" : `Show ${list.length - shown.length} more`)) };
-  // your own work first; the quick asks (sizes, votes, ideas to confirm, payments) wait under "When you have a minute"
-  const myNow = now.filter(y => y.kind === "task" || y.kind === "check"), minute = now.filter(y => !(y.kind === "task" || y.kind === "check"));
-  group("Your tasks", myNow);
-  group("When you have a minute", minute);
-  group("This week", thisWeek, MAXW);
-  group("Waiting on others", wait, 4);
-  if (!now.length && !thisWeek.length) colA.append(el("div", { class: "mx-card mx-empty" }, el("b", {}, "All clear"), el("span", {}, "Nothing is waiting on you. Tap Add to add something.")));
-  if (top.some(y => y.kind === "task")) colA.append(el("p", { class: "mx-hint" }, "Tap the circle when it's done. If it needs a check, your planner gets it."));
+  const SHOW = 4;
+  if (mineList.length) {
+    colA.append(kicker("Your tasks", el("span", { class: "tl-n" }, String(mineList.length))),
+      el("div", { class: "tl-list tl-lead" }, mineList.slice(0, SHOW).map(y => needCard(y, today))),
+      el("p", { class: "mx-hint" }, "Tap the circle when it's done. If it needs a check, your planner gets it."));
+    const more = mineList.length - SHOW;
+    colA.append(el("button", { class: "mx-card td-morerow", onclick: () => openMyTasks() },
+      el("span", {}, el("b", {}, more > 0 ? `${more} more ${more === 1 ? "thing needs" : "things need"} you` : "All my tasks"), el("small", {}, `All my tasks (${openCount})`)), meIc(ME_IC.chev)));
+  } else colA.append(el("div", { class: "mx-card mx-empty" }, el("b", {}, "All clear"), el("span", {}, "Nothing is waiting on you. Tap Add to add something.")),
+    openCount ? el("button", { class: "mx-card td-morerow", onclick: () => openMyTasks() }, el("span", {}, el("b", {}, `All my tasks (${openCount})`)), meIc(ME_IC.chev)) : null);
 
-  // all my tasks: one button, opens the full list
-  const openCount = all.filter(x => x.check || !x.t.done).length;
-  if (openCount > top.filter(y => y.kind === "task" || y.kind === "check").length) colA.append(el("button", { class: "mx-more", onclick: () => openMyTasks() },
-    el("span", {}, `All my tasks (${openCount})`), meIc(ME_IC.chev)));
+  // the quick asks: sizes, votes, ideas to confirm, payments
+  if (minute.length) colA.append(kicker("When you have a minute"), el("div", { class: "tl-list" }, minute.map(y => needCard(y, today))));
 
-  // your projects
-  const mine = ideas.filter(p => p.status === "approved" && projTeam(p).includes(me)).sort((a, b) => (isPaused(a) ? 1 : 0) - (isPaused(b) ? 1 : 0) || (isActive(b) ? 1 : 0) - (isActive(a) ? 1 : 0) || prioRank(a) - prioRank(b));
-  { const wk = teamWeek(); if (wk) colB.append(kicker("This week"), wk) }
+  // your projects: the ones going, then a fold with the ones on hold
+  const mine = ideas.filter(p => p.status === "approved" && projTeam(p).includes(me)).sort((a, b) => (isActive(b) ? 1 : 0) - (isActive(a) ? 1 : 0) || prioRank(a) - prioRank(b));
+  const going = mine.filter(p => !isPaused(p)), held = mine.filter(p => isPaused(p));
   if (mine.length) {
-    colB.append(kicker("Your projects"));
-    colB.append(el("div", { class: "mx-projs" }, mine.slice(0, 4).map(p => {
+    colB.append(el("div", { class: "mx-k" }, el("span", {}, "Your projects"), el("button", { class: "linkbtn", onclick: () => { location.hash = "projects" } }, "All projects")));
+    colB.append(el("div", { class: "mx-projs td-projs" }, going.slice(0, 4).map(p => {
       const ts = tasksOf(p), dn = ts.filter(t => t.done).length, pct = ts.length ? Math.round(dn / ts.length * 100) : 0, st = stageMap(p), n = st.list.length;
-      const myLeft = ts.filter(t => !t.done && isAssignee(t, me)).length;
       return el("button", { class: "mx-card mx-proj", onclick: () => { location.hash = "project-" + p.id } },
-        el("b", {}, p.title),
+        el("span", { class: "td-ptop" }, el("b", {}, p.title), meIc(ME_IC.chev)),
         el("span", { class: "mx-bar", "aria-hidden": "true" }, el("i", { style: `width:${pct}%` })),
-        el("span", { class: "mx-pl" }, isPaused(p) ? "On hold" : !n ? "No plan yet" : st.cur ? `Stage ${st.cur.i + 1} of ${n} · ${st.cur.ph.name}` : "All stages done"));
+        el("span", { class: "mx-pl" }, !n ? "No plan yet" : st.cur ? `Stage ${st.cur.i + 1} of ${n} · ${st.cur.ph.name}` : "All stages done"));
     })));
+    if (held.length) colB.append(el("details", { class: "td-fold plain" }, el("summary", {}, `On hold (${held.length})`),
+      el("div", { class: "tl-list" }, held.map(p => el("button", { class: "tl-proj", onclick: () => { location.hash = "project-" + p.id } }, el("b", {}, p.title), el("span", { class: "label" }, "On hold"))))));
   }
 
-  // notepad: your latest note, ready to type in
-  colB.append(kicker("Notepad", el("span", { class: "mx-only" }, meIc(ME_IC.lock), "Only you")));
-  const np = el("div", { class: "mx-card mx-notes" }), n0 = myNotes[0];
+  // notepad: folded, your latest note ready to type in
+  const np = el("div", { class: "mx-notes" }), n0 = myNotes[0];
   if (n0) np.append(el("textarea", { class: "pnote me2-pad", id: "pn-" + n0.id, rows: "3", placeholder: "Jot something down…", "aria-label": "Your latest note", value: n0.text || "", oninput: e => savePrivateNote(n0.id, e.target.value) }), el("span", { class: "label", id: "pns-" + n0.id }));
   else np.append(el("button", { class: "me2-pad me2-padbtn", onclick: newPrivateNote }, "Jot something down…"));
   np.append(el("div", { class: "row", style: "gap:10px" }, myNotes.length > 1 ? el("button", { class: "linkbtn", onclick: () => openMyNotes() }, `All notes (${myNotes.length})`) : null,
     el("span", { class: "spacer" }), n0 ? el("button", { class: "linkbtn", onclick: newPrivateNote }, "New note") : null));
-  colB.append(np);
+  const fold = el("details", { class: "mx-card td-fold" }, el("summary", {}, el("span", {}, meIc(ME_IC.lock), "Notepad · only you"), meIc(ME_IC.down)), np);
+  if (n0 && (n0.text || "").trim()) fold.open = true;
+  colB.append(fold);
 
   box.append(el("div", { class: "mx" }, colA, colB));
 }
@@ -8829,6 +8884,27 @@ function openSimpleSheet(title, draw) {
 }
 document.addEventListener("keydown", e => { if (e.key === "Escape" && document.getElementById("simple-sheet")) { e.preventDefault(); e.stopImmediatePropagation(); closeSimpleSheet() } }, true);
 addEventListener("hashchange", () => { sheetHist = null; closeSimpleSheet() });
+// Vote on ideas, as in Hamo's sample: the ideas waiting for your vote on one sheet, closest to a decision first
+function openVoteSheet() {
+  openSimpleSheet("Vote on ideas", body => {
+    const list = ideas.filter(needsMyVote).map(i => ({ i, s: ideaState(i) })).sort((a, b) => b.s.cast - a.s.cast || (b.i.createdAt || 0) - (a.i.createdAt || 0));
+    const team = Math.max(1, teamIds().length);
+    body.replaceChildren(
+      el("p", { class: "add-note" }, list.length ? `${list.length} ${list.length === 1 ? "idea is" : "ideas are"} waiting for your vote. The closest to a decision is first.` : "No ideas are waiting for your vote."),
+      ...list.map(({ i, s }) => { const mine = (i.votes || {})[me];
+        return el("div", { class: "mx-card vs-card" },
+          el("div", { class: "chips" }, el("span", { class: "chip" }, "Idea"), i.category ? el("span", { class: "chip" }, i.category) : null),
+          el("b", { class: "vs-t", dir: "auto" }, i.title),
+          i.client ? el("span", { class: "vs-c", dir: "auto" }, i.client) : null,
+          i.pitch ? el("p", { class: "vs-p", dir: "auto" }, i.pitch) : null,
+          el("div", { class: "vs-btns" },
+            el("button", { class: "btn" + (mine === "keep" ? " primary" : ""), onclick: () => ideaVote(i, "keep") }, `Keep ${s.k}`),
+            el("button", { class: "btn" + (mine === "drop" ? " primary" : ""), onclick: () => ideaVote(i, "drop") }, `Drop ${s.d}`)),
+          el("span", { class: "vs-m" }, `${s.cast} of ${team} voted · ${Math.max(0, ideaNeed() - s.cast)} more needed`),
+          el("span", { class: "vs-m" }, `${i.author === me ? "You" : realName(i.author) || "Someone"} · ${i.createdAt ? fmtDay(i.createdAt) : ""}`)) }),
+      el("button", { class: "mx-card td-morerow", onclick: () => { closeSimpleSheet(); location.hash = "chat-ideas" } }, el("span", {}, el("b", {}, "Open the Ideas chat"), el("small", {}, "Every idea, with its talk and votes")), meIc(ME_IC.chev)));
+  });
+}
 function openMyTasks() {
   openSimpleSheet("All my tasks", body => {
     const all = myTasks().filter(x => !x.closed), today = todayStr();

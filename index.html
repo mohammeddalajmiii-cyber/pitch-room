@@ -16,7 +16,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:image" content="https://mohammeddalajmiii-cyber.github.io/pitch-room/og.png?v=4">
 <meta name="apple-mobile-web-app-title" content="Pitch Room">
-<meta name="build" content="20261228154109">
+<meta name="build" content="20261228162315">
 <link rel="manifest" href="manifest.json?v=5">
 <link rel="icon" href="favicon.ico" sizes="48x48">
 <link rel="icon" href="torch-32.png" type="image/png" sizes="32x32">
@@ -51,7 +51,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://firestore.googleapis.com">
-<link rel="modulepreload" href="assets/app-20261228154109.js">
+<link rel="modulepreload" href="assets/app-20261228162315.js">
 <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js">
 <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js">
 <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js">
@@ -3178,6 +3178,65 @@ html[data-theme="light"] .ptab{border-radius:20px!important;color:#1D3B39!import
 html[data-theme="light"] .ptab[aria-current="page"]{background:var(--gl-key)!important;color:var(--accent)!important;font-weight:700;box-shadow:0 1px 0 #A9CAC5,0 3px 7px rgba(8,60,56,.14)!important}
 html[data-theme="light"] .ptab[aria-current="page"] *{color:var(--accent)!important}
 
+/* ----- Today, as in the sample ----- */
+html[data-theme="light"] .td-lede{margin:6px 2px 4px;font-size:16px;color:var(--muted)}
+.td-morerow{all:unset;box-sizing:border-box;cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;padding:15px 18px;margin-top:10px}
+.td-morerow>span{display:grid;gap:2px}.td-morerow b{font-size:16px;font-weight:600;color:var(--ink)}.td-morerow small{font-size:14px;color:var(--muted)}
+.td-morerow:focus-visible{outline:2px solid var(--accent)}
+.td-ptop{display:flex;justify-content:space-between;align-items:center;gap:8px;width:100%}
+.td-fold>summary{list-style:none;cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:52px;font-weight:600;color:var(--accent)}
+.td-fold>summary::-webkit-details-marker{display:none}
+.td-fold>summary>span{display:flex;align-items:center;gap:8px}
+.td-fold.mx-card{padding:0 18px 4px;margin-top:14px}
+.td-fold.mx-card[open]>summary{border-bottom:1px solid var(--line);margin-bottom:12px}
+.td-fold.plain{margin-top:10px}.td-fold.plain>summary{min-height:40px;padding:0 4px}
+.td-fold.plain .tl-list{margin-top:6px}
+#me .mx-k .linkbtn{margin-left:auto;font-size:15px}
+
+/* ----- Projects, as in the sample ----- */
+.pj-stack{display:grid;gap:12px}
+@media (min-width:1024px){.pj-stack{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.pj-card{all:unset;box-sizing:border-box;cursor:pointer;display:grid;gap:10px;padding:19px 18px 18px;width:100%}
+.pj-card:focus-visible{outline:2px solid var(--accent)}
+.pj-top{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+.pj-top b{font:700 20px/1.15 var(--display);letter-spacing:-.02em;color:var(--ink)}
+.pj-sub{font-size:14px;color:var(--muted)}
+.pj-why{font-size:14px;color:var(--ink);font-weight:600}
+.pj-rows{margin-top:16px}
+.pj-row{justify-content:flex-start!important;gap:12px!important}
+.pj-ic{width:36px;height:36px;border-radius:12px;background:rgba(255,255,255,.7);display:grid;place-items:center;color:var(--accent);flex:none}
+.pj-rt{display:grid;gap:2px;flex:1;min-width:0}.pj-rt span{font-size:14px;color:var(--muted)}
+#projects .mx-k{margin-top:22px}
+
+/* ----- the project page, as in the sample ----- */
+.sh-bar{display:block;margin:14px 0 8px}
+.sh-where{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:14px;color:var(--muted);margin:0!important}
+.sp-stage{margin-top:18px}
+.sp-sname{font:800 28px/1.1 var(--display);letter-spacing:-.03em;margin:2px 4px 2px}
+.sp-scount{margin:0 4px 6px;font-size:14px;color:var(--muted)}
+#project .mx-k{margin-top:18px}
+.sp-list2{padding:3px 18px!important}
+.sp-list2 .sp-row+.sp-row,.sp-list2 .sp-lwrap+.sp-lwrap{border-top:1px solid var(--line)}
+.sp-lstage{display:block;font-size:12.5px;color:var(--muted);padding-top:10px;margin-left:44px}
+.sp-none2{padding:16px 18px!important;color:var(--muted)}
+.sp-addrow2{all:unset;box-sizing:border-box;cursor:pointer;display:flex;align-items:center;gap:12px;width:100%;padding:14px 18px;margin-top:10px;font-weight:600;color:var(--accent)}
+.sp-addrow2 .plus{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;box-shadow:inset 0 0 0 1.5px #5F958E;border:0}
+.sp-other{margin-top:12px}.sp-other .chips{display:flex;flex-wrap:wrap;gap:8px;padding:8px 2px}
+.sp-other .chip{height:34px;padding:0 13px;cursor:pointer;font:600 14px var(--body)}
+html[data-theme="light"] .sp-other .chip.solid{background:var(--gl-tkey)!important;color:#fff!important}
+
+/* ----- Vote on ideas sheet ----- */
+.vs-card{display:grid;gap:8px;padding:18px!important;margin-top:12px}
+.vs-t{font:700 19px/1.2 var(--display);color:var(--ink)}
+.vs-c{font-size:14px;color:var(--muted)}
+.vs-p{margin:0;font-size:15px;line-height:1.45}
+.vs-btns{display:flex;gap:8px;margin-top:4px}.vs-btns .btn{flex:1}
+.vs-m{font-size:13px;color:var(--muted)}
+html[data-theme="light"] .nc-m.mine .nc-b :is(span,small,p,em,div,b):not(.chip):not(.itag){color:#E8F7F4!important}
+html[data-theme="light"] .nc-m.mine .nc-b .itag,html[data-theme="light"] .nc-m.mine .nc-b .itag *{color:#0A4F49!important}
+html[data-theme="light"] .nc-m.mine .nc-b .btn{color:var(--ink)!important}
+html[data-theme="light"] .nc-m.mine .nc-b .btn.primary{color:#fff!important}
+
 </style>
 </head>
 <body>
@@ -3679,7 +3738,7 @@ html[data-theme="light"] .ptab[aria-current="page"] *{color:var(--accent)!import
     setTimeout(function () { stuck(false) }, 20000);
   })();
 </script>
-<script type="module" src="assets/app-20261228154109.js"></script>
+<script type="module" src="assets/app-20261228162315.js"></script>
     <svg width="0" height="0" style="position:absolute" aria-hidden="true" id="nc-icons">
       <symbol id="ni-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></symbol>
       <symbol id="ni-edit" viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></symbol>
