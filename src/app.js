@@ -3731,7 +3731,18 @@ function renderChatList(cur, rows) {
   const grp = t => el("p", { class: "nc-grp" }, t);
   const sec = (t, n) => el("div", { class: "nc-sech" }, el("h3", {}, t), n != null ? el("span", { class: "meta" }, String(n)) : null);
   const fold = (t, rs) => { const key = t.split(" (")[0], d = el("details", { class: "nc-fold", ontoggle: e => { e.currentTarget.open ? ncFoldOpen.add(key) : ncFoldOpen.delete(key) } }, el("summary", {}, el("span", {}, t), nIc("down")), group(rs)); if (ncFoldOpen.has(key)) d.open = true; return d };
-  if (ncFilter === "all" && !q) {
+  if (ncFilter === "all" && !q && matchMedia("(min-width: 1024px)").matches) {
+    // on a computer, as in the laptop sample: Needs you (Ideas, the team chats and anything unread), then People, then Projects
+    const needs = list.filter(r => r.kind === "ideas" || r.kind === "team" || (r.unread && !r.muted));
+    const byNew = (a, b) => (b.at || 0) - (a.at || 0) || a.title.localeCompare(b.title);
+    const ppl = list.filter(r => !needs.includes(r) && r.kind === "dm" && !r.partner).sort(byNew);
+    const prj = list.filter(r => !needs.includes(r) && r.kind === "project").sort(byNew);
+    const oth = list.filter(r => !needs.includes(r) && !ppl.includes(r) && !prj.includes(r)).sort(byNew);
+    if (needs.length) out.push(grp("Needs you"), group(needs.sort((a, b) => (a.kind === "ideas" ? -1 : b.kind === "ideas" ? 1 : 0) || (a.kind === "team" ? -1 : b.kind === "team" ? 1 : 0) || byNew(a, b))));
+    if (ppl.length) out.push(grp("People"), group(ppl));
+    if (prj.length) out.push(grp("Projects"), group(prj));
+    if (oth.length) out.push(grp("Partners"), group(oth));
+  } else if (ncFilter === "all" && !q) {
     const needs = list.filter(r => (r.unread && !r.muted) || (r.kind === "ideas" && r.needVote));
     const pins = pinned.filter(r => !needs.includes(r));
     const recent = talking.filter(r => !needs.includes(r));

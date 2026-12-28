@@ -54,13 +54,13 @@ function lensFrame() {
   lens.el.style.opacity = "1";
   if (!lens.placed) { lens.x = t.x; lens.w = t.w; lens.vx = lens.vw = 0; lens.placed = true }
   // stiffness and damping chosen to overshoot a touch (the sample's cubic-bezier(.34,1.45,.5,1) feel)
-  const k = 330, c = 23, dt = 1 / 60;
+  const k = V ? 110 : 330, c = V ? 12.5 : 23, dt = 1 / 60;
   for (let i = 0; i < 2; i++) {
     lens.vx += (k * (t.x - lens.x) - c * lens.vx) * dt / 2; lens.x += lens.vx * dt / 2;
     lens.vw += (k * (t.w - lens.w) - c * lens.vw) * dt / 2; lens.w += lens.vw * dt / 2;
   }
   if (lens.drag && lens.drag.on) { lens.x = t.x; lens.w += (t.w - lens.w) * .35 }
-  if (V) { lens.el.style.transform = `translate(${t.l}px,${lens.x.toFixed(2)}px)`; lens.el.style.height = Math.max(0, lens.w).toFixed(2) + "px"; lens.el.style.width = t.ww + "px" }
+  if (V) { const st = Math.min(.42, Math.abs(lens.vx) / 1900); lens.el.style.transform = `translate(${t.l}px,${lens.x.toFixed(2)}px) scale(${(1 - st * .22).toFixed(3)},${(1 + st).toFixed(3)})`; lens.el.style.height = Math.max(0, lens.w).toFixed(2) + "px"; lens.el.style.width = t.ww + "px" }
   else { lens.el.style.transform = `translateX(${lens.x.toFixed(2)}px)`; lens.el.style.width = Math.max(0, lens.w).toFixed(2) + "px" }
   const moving = Math.abs(t.x - lens.x) > .3 || Math.abs(t.w - lens.w) > .3 || Math.abs(lens.vx) > .5 || Math.abs(lens.vw) > .5;
   // the open tab widens over .45s, so the target moves too: keep following for a moment after it settles
