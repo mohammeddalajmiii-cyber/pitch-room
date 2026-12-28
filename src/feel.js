@@ -1,0 +1,230 @@
+/* ===== How the app moves, as in Hamo's phone sample (Dec 28) =====
+   - Swipe left or right on a main page to go to the next or previous place.
+   - The tab bar has a glass lens that springs to the open place, follows your finger when you drag along the bar
+     (let go on a place to open it) and follows the mouse on a computer. The open place's symbol gives a small bounce.
+   - Going from place to place, the old page slides out while the new one slides in from the side you're heading to.
+     Opening something inside a place slides it in from the right.
+   - The top bar turns to frosted glass once the page scrolls. */
+const FEEL_TABS = ["me", "projects", "partners", "chat", "money"];
+const feelPhone = () => matchMedia("(max-width:1023px)").matches;
+const feelNav = () => document.querySelector("#app>.nav");
+function feelTabs() { const n = feelNav(); return n ? [...n.querySelectorAll(".tab")].filter(b => FEEL_TABS.includes(b.dataset.view) && b.offsetParent !== null) : [] }
+// the place a page belongs to, and whether it's that place's main page (only main pages swipe and slide sideways)
+function feelRoot(hash) {
+  const h = String(hash == null ? location.hash : hash).replace(/^#/, "");
+  if (h === "" || h === "me" || h === "mine") return "me";
+  if (h === "projects" || h === "current" || h === "projects-done") return "projects";
+  if (h === "partners") return "partners";
+  if (h === "chat") return "chat";
+  if (h === "money") return "money";
+  return null;
+}
+function feelPlaceOf(hash) {
+  const r = feelRoot(hash); if (r) return r;
+  const h = String(hash || "").replace(/^#/, "");
+  if (/^(project-|part-|task-|plan-|build-|new-project)/.test(h)) return "projects";
+  if (/^(dm-|pc-|chat-|ideas)/.test(h)) return "chat";
+  if (/^money-/.test(h)) return "money";
+  if (/^pg-/.test(h)) return "partners";
+  return null;
+}
+
+/* ---- the lens: a small spring, so it overshoots a little and settles like the sample ---- */
+const lens = { el: null, x: 0, w: 0, vx: 0, vw: 0, raf: 0, until: 0, drag: null, hover: null, placed: false };
+function lensEnsure() {
+  const n = feelNav(); if (!n) return null;
+  if (!lens.el || !n.contains(lens.el)) { lens.el = document.createElement("i"); lens.el.className = "lens"; lens.el.setAttribute("aria-hidden", "true"); n.prepend(lens.el); lens.placed = false }
+  return n;
+}
+function lensTarget() {
+  const n = feelNav(); if (!n) return null;
+  if (lens.drag && lens.drag.on) return { x: lens.drag.x, w: lens.drag.w };
+  const b = lens.hover || n.querySelector('.tab[aria-selected="true"]');
+  if (!b || b.offsetParent === null) return null;
+  const r = b.getBoundingClientRect(), nr = n.getBoundingClientRect();
+  return { x: r.left - nr.left, w: r.width };
+}
+function lensFrame() {
+  lens.raf = 0;
+  if (!feelPhone() || !lensEnsure()) { if (lens.el) lens.el.style.opacity = "0"; return }
+  const t = lensTarget(); if (!t) { lens.el.style.opacity = "0"; return }
+  lens.el.style.opacity = "1";
+  if (!lens.placed) { lens.x = t.x; lens.w = t.w; lens.vx = lens.vw = 0; lens.placed = true }
+  // stiffness and damping chosen to overshoot a touch (the sample's cubic-bezier(.34,1.45,.5,1) feel)
+  const k = 330, c = 23, dt = 1 / 60;
+  for (let i = 0; i < 2; i++) {
+    lens.vx += (k * (t.x - lens.x) - c * lens.vx) * dt / 2; lens.x += lens.vx * dt / 2;
+    lens.vw += (k * (t.w - lens.w) - c * lens.vw) * dt / 2; lens.w += lens.vw * dt / 2;
+  }
+  if (lens.drag && lens.drag.on) { lens.x = t.x; lens.w += (t.w - lens.w) * .35 }
+  lens.el.style.transform = `translateX(${lens.x.toFixed(2)}px)`;
+  lens.el.style.width = Math.max(0, lens.w).toFixed(2) + "px";
+  const moving = Math.abs(t.x - lens.x) > .3 || Math.abs(t.w - lens.w) > .3 || Math.abs(lens.vx) > .5 || Math.abs(lens.vw) > .5;
+  // the open tab widens over .45s, so the target moves too: keep following for a moment after it settles
+  if (moving || performance.now() < lens.until || (lens.drag && lens.drag.on)) lens.raf = requestAnimationFrame(lensFrame);
+}
+function lensKick(ms = 700) { lens.until = Math.max(lens.until, performance.now() + ms); if (!lens.raf) lens.raf = requestAnimationFrame(lensFrame) }
+let lensSel = null;
+// called after every page change: the lens goes to the open place, and its symbol bounces once
+function lensSync() {
+  const n = feelNav(); if (!n) return;
+  const sel = n.querySelector('.tab[aria-selected="true"]');
+  if (sel !== lensSel) {
+    if (lensSel && sel && lens.placed) { const ic = sel.querySelector(".ico"); if (ic) { ic.classList.remove("bump"); void ic.offsetWidth; ic.classList.add("bump") } }
+    lensSel = sel;
+  }
+  lensKick();
+}
+
+/* ---- dragging along the bar, rings where you tap, the mouse hovering ---- */
+let lensSwallow = false;
+function lensTabAt(x) {
+  let best = null, bd = 1e9;
+  for (const b of feelTabs()) { const r = b.getBoundingClientRect(), d = Math.abs(x - (r.left + r.width / 2)); if (d < bd) { bd = d; best = b } }
+  return best;
+}
+function feelRings(n, x, y) {
+  const nr = n.getBoundingClientRect();
+  for (const [cls, delay] of [["", 0], ["r2", 90], ["r3", 180]]) {
+    const r = document.createElement("i"); r.className = "wring " + cls; r.style.left = (x - nr.left) + "px"; r.style.top = (y - nr.top) + "px"; r.style.animationDelay = delay + "ms";
+    n.appendChild(r); setTimeout(() => r.remove(), 1100 + delay);
+  }
+}
+function feelNavSetup() {
+  const n = feelNav(); if (!n || n.dataset.feel) return; n.dataset.feel = "1";
+  lensEnsure();
+  n.addEventListener("pointerdown", e => {
+    if (!feelPhone() || e.button > 0) return;
+    const t = lensTabAt(e.clientX); if (!t) return;
+    const r = t.getBoundingClientRect(), nr = n.getBoundingClientRect();
+    lens.drag = { id: e.pointerId, x0: e.clientX, on: false, x: r.left - nr.left, w: r.width, start: t };
+    feelRings(n, e.clientX, e.clientY);
+  });
+  n.addEventListener("pointermove", e => {
+    const d = lens.drag;
+    if (!d) {   // the mouse on a computer-sized window narrower than the side bar layout: the lens follows it
+      if (e.pointerType === "mouse" && feelPhone()) { const t = lensTabAt(e.clientX); if (t !== lens.hover) { if (lens.hover) lens.hover.classList.remove("hov"); lens.hover = t; if (t) t.classList.add("hov"); lensKick(400) } }
+      return;
+    }
+    if (d.id !== e.pointerId) return;
+    if (!d.on && Math.abs(e.clientX - d.x0) > 8) { d.on = true; try { n.setPointerCapture(e.pointerId) } catch { } if (lens.el) lens.el.classList.add("held") }
+    if (!d.on) return;
+    const nr = n.getBoundingClientRect(), t = lensTabAt(e.clientX);
+    if (t) { d.w = t.getBoundingClientRect().width }
+    d.x = Math.min(Math.max(e.clientX - nr.left - d.w / 2, 4), nr.width - d.w - 4);
+    for (const b of feelTabs()) b.classList.toggle("hov", b === t);
+    lensKick(200);
+  });
+  const end = e => {
+    const d = lens.drag; if (!d || (e.pointerId != null && d.id !== e.pointerId)) return;
+    lens.drag = null; if (lens.el) lens.el.classList.remove("held");
+    for (const b of feelTabs()) b.classList.remove("hov");
+    if (d.on) {
+      lensSwallow = true; setTimeout(() => { lensSwallow = false }, 350);
+      const t = lensTabAt(e.clientX);
+      if (t && t.getAttribute("aria-selected") !== "true") { feelNextDir = feelDirTo(t.dataset.view); location.hash = t.dataset.view }
+    }
+    lensKick();
+  };
+  n.addEventListener("pointerup", end); n.addEventListener("pointercancel", end);
+  n.addEventListener("pointerleave", e => { if (e.pointerType === "mouse" && !lens.drag && lens.hover) { lens.hover.classList.remove("hov"); lens.hover = null; lensKick(400) } });
+  // a drag that ends on a tab mustn't also count as a tap on the tab it started on
+  n.addEventListener("click", e => { if (lensSwallow) { e.stopPropagation(); e.preventDefault(); lensSwallow = false } }, true);
+  for (const b of n.querySelectorAll(".tab")) b.addEventListener("click", () => { if (b.dataset.view) feelNextDir = feelDirTo(b.dataset.view) }, true);
+  addEventListener("resize", () => { lens.placed = false; lensKick() });
+}
+function feelDirTo(view) {
+  const tabs = feelTabs().map(b => b.dataset.view), from = tabs.indexOf(feelPlaceOf(location.hash) || "me"), to = tabs.indexOf(view);
+  return from < 0 || to < 0 || from === to ? 0 : to > from ? 1 : -1;
+}
+
+/* ---- swipe between places ---- */
+let feelSw = null, feelNextDir = 0;
+function feelOverlayOpen() {
+  return !!document.querySelector("#simple-sheet, .add-wrap:not([hidden]), #alerts:not([hidden]), #search:not([hidden]), #more:not([hidden]), #asst:not([hidden]), #lightbox:not([hidden]), dialog[open], .bs-sheet:not([hidden])");
+}
+function feelSwipeOk(t) {
+  if (!feelPhone() || !feelRoot(location.hash) || feelOverlayOpen()) return false;
+  for (let n = t; n && n !== document.body; n = n.parentElement) {
+    if (n.matches && n.matches("input, textarea, select, [contenteditable], #app>.nav, .nc-compose, .nc-bar")) return false;
+    if (n.scrollWidth > n.clientWidth + 2) { const ox = getComputedStyle(n).overflowX; if (ox === "auto" || ox === "scroll") return false }
+  }
+  return true;
+}
+document.addEventListener("touchstart", e => {
+  if (e.touches.length !== 1 || !feelSwipeOk(e.target)) { feelSw = null; return }
+  const t = e.touches[0]; feelSw = { x: t.clientX, y: t.clientY, t: Date.now() };
+}, { passive: true });
+document.addEventListener("touchend", e => {
+  const s = feelSw; feelSw = null; if (!s) return;
+  const t = e.changedTouches[0], dx = t.clientX - s.x, dy = t.clientY - s.y;
+  if (Date.now() - s.t > 800 || Math.abs(dx) < 60 || Math.abs(dx) < Math.abs(dy) * 1.6) return;
+  feelGo(dx < 0 ? 1 : -1);
+}, { passive: true });
+document.addEventListener("touchcancel", () => { feelSw = null }, { passive: true });
+function feelGo(dir) {
+  const tabs = feelTabs(), cur = tabs.findIndex(b => b.dataset.view === feelRoot(location.hash)), nx = tabs[cur + dir];
+  if (cur < 0) return;
+  if (!nx) {   // the end of the row: the page leans a little and comes back
+    const v = feelView(); if (v && v.animate) v.animate([{ transform: "none" }, { transform: `translateX(${-dir * 18}px)` }, { transform: "none" }], { duration: 320, easing: "cubic-bezier(.3,.7,.3,1)" });
+    return;
+  }
+  feelNextDir = dir; location.hash = nx.dataset.view;
+}
+
+/* ---- pages that slide ---- */
+const feelView = () => document.querySelector('#app > section[id^="view-"]:not([hidden])');
+// called by the page change just before the new page is drawn: keeps a picture of the old page to slide away
+function prFlowBefore(prevHash, nextHash) {
+  const dir = feelNextDir; feelNextDir = 0;
+  const a = feelRoot(prevHash), b = feelRoot(nextHash);
+  const v = feelView();
+  if (!v) return null;
+  if (a && b && a !== b) {
+    const d = dir || (FEEL_TABS.indexOf(b) > FEEL_TABS.indexOf(a) ? 1 : -1);
+    const r = v.getBoundingClientRect();
+    const g = v.cloneNode(true);
+    g.removeAttribute("id"); g.classList.add("pr-ghost"); g.setAttribute("aria-hidden", "true"); g.inert = true;
+    Object.assign(g.style, { position: "fixed", left: r.left + "px", top: r.top + "px", width: r.width + "px", margin: "0", pointerEvents: "none", zIndex: "3" });
+    v.after(g);
+    return { kind: "side", dir: d, g };
+  }
+  // into something inside a place slides in from the right; back to a main page from the left
+  return { kind: "in", dir: b && !a ? -1 : 1 };
+}
+function prFlowAfter(f) {
+  if (!f) return;
+  const v = feelView(); if (!v || !v.animate) { if (f.g) f.g.remove(); return }
+  const ease = "cubic-bezier(.25,1,.35,1)";
+  if (f.kind === "side") {
+    f.g.animate([{ transform: "none", opacity: 1 }, { transform: `translateX(${-f.dir * 32}%)`, opacity: 0 }], { duration: 460, easing: ease, fill: "forwards" });
+    v.animate([{ transform: `translateX(${f.dir * 46}%)`, opacity: .35 }, { transform: "none", opacity: 1 }], { duration: 460, easing: ease });
+    setTimeout(() => f.g.remove(), 480);
+  } else {
+    v.animate([{ transform: `translateX(${f.dir * 26}px)`, opacity: .6 }, { transform: "none", opacity: 1 }], { duration: 340, easing: "cubic-bezier(.2,.9,.3,1)" });
+  }
+  lensSync();
+}
+
+/* ---- the top bar turns to frosted glass once the page scrolls ---- */
+let feelScrolled = false;
+addEventListener("scroll", () => { const s = scrollY > 6; if (s !== feelScrolled) { feelScrolled = s; document.documentElement.classList.toggle("scrolled", s) } }, { passive: true });
+
+/* ---- sheets: drag the handle down to close ---- */
+document.addEventListener("pointerdown", e => {
+  const g = e.target.closest && e.target.closest(".add-grab, .add-head"); if (!g) return;
+  const panel = g.closest(".add-panel"); if (!panel || !feelPhone()) return;
+  const y0 = e.clientY; let dy = 0;
+  const mv = ev => { dy = Math.max(0, ev.clientY - y0); panel.style.transform = `translateY(${dy}px)`; panel.style.transition = "none" };
+  const up = () => {
+    removeEventListener("pointermove", mv); removeEventListener("pointerup", up); removeEventListener("pointercancel", up);
+    panel.style.transition = "transform .26s cubic-bezier(.2,.8,.2,1)";
+    if (dy > 90) { const x = panel.closest(".add-wrap") && panel.closest(".add-wrap").querySelector(".add-scrim"); panel.style.transform = "translateY(100%)"; setTimeout(() => { if (x) x.click(); panel.style.transform = "" }, 200) }
+    else panel.style.transform = "";
+  };
+  addEventListener("pointermove", mv); addEventListener("pointerup", up); addEventListener("pointercancel", up);
+});
+
+function feelStart() { feelNavSetup(); lensSync() }
+if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", feelStart); else feelStart();
+new MutationObserver(() => lensSync()).observe(document.documentElement, { subtree: true, attributes: true, attributeFilter: ["aria-selected"] });

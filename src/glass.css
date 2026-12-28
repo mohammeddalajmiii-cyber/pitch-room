@@ -71,18 +71,34 @@ html[data-theme="light"] #app .moretab{display:none!important}
 html[data-theme="light"] .morebox{background:linear-gradient(180deg,rgba(240,250,248,.9),rgba(214,236,232,.86))!important;-webkit-backdrop-filter:blur(14px) saturate(1.6);backdrop-filter:blur(14px) saturate(1.6);border:0!important;border-radius:30px!important;box-shadow:inset 0 1.5px 0 #fff,0 20px 40px -10px rgba(8,60,56,.4)!important}
 html[data-theme="light"] .morebox .moretile{background:rgba(255,255,255,.62)!important;box-shadow:inset 0 1px 0 #fff!important;-webkit-backdrop-filter:none;backdrop-filter:none}
 
-/* ----- the tab bar: a floating pane of frosted glass; the open tab is a raised key with its name ----- */
+/* ----- the tab bar, as in the sample: a thin bar of frosted glass with a raised lens under the open place.
+   Only the open place shows its name, under its symbol. The lens springs, follows a drag, and taps send rings out (src/feel.js). ----- */
 @media (max-width:1023px){
-  html[data-theme="light"] #app>.nav{left:16px!important;right:16px!important;bottom:calc(14px + env(safe-area-inset-bottom,0px))!important;height:62px;padding:5px!important;gap:2px!important;border:0!important;border-radius:31px!important;
-    background:linear-gradient(180deg,rgba(255,255,255,.8),rgba(232,246,243,.62))!important;-webkit-backdrop-filter:blur(8px) saturate(1.6)!important;backdrop-filter:blur(8px) saturate(1.6)!important;
+  html[data-theme="light"] #app>.nav{display:flex!important;left:24px!important;right:24px!important;bottom:calc(18px + env(safe-area-inset-bottom,0px))!important;top:auto!important;height:52px!important;padding:0 4px!important;gap:0!important;border:0!important;border-radius:26px!important;
+    background:linear-gradient(180deg,rgba(255,255,255,.8),rgba(232,246,243,.62))!important;-webkit-backdrop-filter:blur(8px) saturate(1.6)!important;backdrop-filter:blur(8px) saturate(1.6)!important;touch-action:none;overflow:visible;
     box-shadow:inset 0 1px 0 #fff,inset 0 0 0 1px rgba(255,255,255,.5),0 1px 2px rgba(8,60,56,.08),0 8px 16px -6px rgba(8,60,56,.2),0 24px 34px -18px rgba(8,60,56,.36)!important}
-  html[data-theme="light"] #app>.nav .tab{border-radius:26px;font-size:0;color:#3E5856;flex-direction:column;gap:1px;transition:flex-grow .45s cubic-bezier(.2,.8,.2,1),background-color .25s,color .25s}
-  html[data-theme="light"] #app>.nav .tab .ico{background:none!important;width:auto;height:24px}
-  html[data-theme="light"] #app>.nav .tab svg{width:23px;height:23px}
-  html[data-theme="light"] #app>.nav .tab[aria-selected="true"]{font-size:11px;font-weight:700;color:var(--accent);background:var(--gl-key)!important;box-shadow:var(--gl-lift)!important;flex-grow:1.6}
-  html[data-theme="light"] #app>.nav .tab .count{top:2px;border:1.5px solid #fff}
-  html[data-theme="light"] #app>.nav .tab:active{transform:scale(.94)}
+  html[data-theme="light"] #app>.nav .tab{position:relative;z-index:2;flex:1 1 0;min-width:44px;height:100%;padding:0!important;border-radius:22px;background:none!important;box-shadow:none!important;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;
+    color:#6B7580;font:600 11px/1.1 "Inter",var(--body);letter-spacing:0;white-space:nowrap;-webkit-user-drag:none;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent;transition:flex-grow .45s cubic-bezier(.2,.8,.2,1),color .25s}
+  html[data-theme="light"] #app>.nav .tab[aria-selected="true"]{flex-grow:2.5;color:var(--accent);font-weight:700}
+  html[data-theme="light"] #app>.nav .tab:active{transform:none}
+  html[data-theme="light"] #app>.nav .tab .nm{display:none}
+  html[data-theme="light"] #app>.nav .tab[aria-selected="true"] .nm{display:block;animation:fgnmu .35s cubic-bezier(.2,.8,.2,1)}
+  html[data-theme="light"] #app>.nav .tab .ico{display:block;width:auto;height:22px;background:none!important;box-shadow:none!important;transition:transform .35s cubic-bezier(.34,1.45,.5,1),opacity .3s;opacity:.95}
+  html[data-theme="light"] #app>.nav .tab .ico svg{display:block;width:22px;height:22px;overflow:visible}
+  html[data-theme="light"] #app>.nav .tab[aria-selected="true"] .ico{opacity:1;transform:scale(1.06)}
+  html[data-theme="light"] #app>.nav .tab.hov:not([aria-selected="true"]) .ico{transform:translateY(-2px) scale(1.06)}
+  html[data-theme="light"] #app>.nav .tab .ico.bump{animation:fgbump .5s cubic-bezier(.34,1.45,.5,1)}
+  html[data-theme="light"] #app>.nav .tab .count{position:absolute;top:4px;left:calc(50% + 7px);right:auto;min-width:14px;height:14px;line-height:14px;font-size:9px;font-weight:700;padding:0 3px;border-radius:8px;background:var(--accent);color:#fff;border:1.5px solid #fff;box-sizing:content-box;text-align:center}
+  html[data-theme="light"] #app>.nav .lens{position:absolute;z-index:1;top:4px;bottom:4px;left:0;width:0;border-radius:999px;pointer-events:none;will-change:transform,width;
+    background:var(--gl-key);box-shadow:inset 0 1px 0 #fff,0 1px 1px rgba(8,60,56,.1),0 3px 6px -1px rgba(8,60,56,.16);transition:background .2s,box-shadow .2s}
+  html[data-theme="light"] #app>.nav .lens.held{background:linear-gradient(180deg,rgba(255,255,255,.7),rgba(220,237,238,.45));box-shadow:inset 0 1px 0 #fff,inset 0 0 12px rgba(255,255,255,.9),0 0 0 .5px rgba(13,94,99,.16),0 8px 20px rgba(34,38,43,.14)}
+  html[data-theme="light"] #app>.nav .wring{position:absolute;z-index:5;width:20px;height:20px;margin:-10px 0 0 -10px;border-radius:50%;border:2px solid rgba(95,179,168,.45);pointer-events:none;animation:wring 1s cubic-bezier(.2,.8,.2,1) both}
+  html[data-theme="light"] #app>.nav .wring.r2{border-color:rgba(95,179,168,.3)} html[data-theme="light"] #app>.nav .wring.r3{border-color:rgba(95,179,168,.18)}
 }
+@media (min-width:1024px){html[data-theme="light"] #app>.nav .lens{display:none}}
+@keyframes fgnmu{from{opacity:0;transform:translateY(-4px)}}
+@keyframes fgbump{0%{transform:scale(1.06)}35%{transform:translateY(-3px) scale(1.18)}70%{transform:scale(.98)}100%{transform:scale(1.06)}}
+@keyframes wring{from{transform:scale(1);opacity:1}to{transform:scale(22);opacity:0}}
 html[data-theme="light"] #app>.nav{grid-auto-columns:minmax(0,1fr)}
 /* on a computer the tab list is a tall glass pane on the left */
 @media (min-width:1024px){
@@ -183,3 +199,114 @@ html[data-theme="light"] .nc-m.mine .nc-b :is(span,small,p,em,div,b):not(.chip):
 html[data-theme="light"] .nc-m.mine .nc-b .itag,html[data-theme="light"] .nc-m.mine .nc-b .itag *{color:#0A4F49!important}
 html[data-theme="light"] .nc-m.mine .nc-b .btn{color:var(--ink)!important}
 html[data-theme="light"] .nc-m.mine .nc-b .btn.primary{color:#fff!important}
+
+/* ===== Copied from the sample (Dec 28, round 3) ===== */
+:root[data-theme="light"]{--body:"Inter","Instrument Sans",ui-sans-serif,system-ui,sans-serif}
+html[data-theme="light"] body{font-family:var(--body);letter-spacing:-.008em}
+
+/* ----- Chat list: the big title on the room, search beside New chat, a tray of filters, one pane per group ----- */
+html[data-theme="light"] .nc-list{background:none!important;border-right:0!important}
+html[data-theme="light"] .nc-lhead{display:block;padding:6px 20px 2px}
+html[data-theme="light"] .nc-h1{font:700 43px/1 var(--display);letter-spacing:-.035em;margin:0}
+html[data-theme="light"] .nc-h1::before{display:none}
+.nc-lede{margin:6px 0 0;font-size:15.5px;line-height:1.45;color:var(--muted)}
+.nc-srow{display:flex;gap:8px;align-items:center;margin:22px 16px 12px}
+html[data-theme="light"] .nc-srow .nc-search{flex:1;margin:0;height:48px;border-radius:20px;background:var(--field)!important;box-shadow:var(--gl-well);padding:0 14px;color:#2C4745}
+html[data-theme="light"] .nc-srow .nc-search input{box-shadow:none!important;background:none!important;border-radius:0!important;height:auto;padding:0!important}
+.nc-newbtn{height:44px!important;padding:0 16px!important;gap:6px;font-weight:600;flex:none}
+.nc-newbtn .nic{width:16px;height:16px}
+html[data-theme="light"] .nc-filters{margin:0 16px 4px;padding:5px!important;gap:4px;border-radius:14px;background:rgba(255,255,255,.4);box-shadow:inset 0 0 0 1px rgba(15,94,88,.08);overflow-x:auto}
+html[data-theme="light"] .nc-filters button{flex:1 0 auto;justify-content:center;height:40px;padding:0 10px;border:0!important;border-radius:10px;font-size:14px;color:#1D3B39;background:none}
+html[data-theme="light"] .nc-filters button[aria-pressed=true]{background:var(--gl-key)!important;color:var(--accent)!important;font-weight:700;box-shadow:0 1px 0 #A9CAC5,0 3px 7px rgba(8,60,56,.14)}
+html[data-theme="light"] .nc-filters .n{background:var(--accent);color:#fff}
+html[data-theme="light"] .nc-chats{padding:0 16px 120px!important}
+.nc-grp{margin:16px 4px 8px;font-size:14px;font-weight:600;color:var(--muted)}
+.nc-sech{display:flex;align-items:center;gap:8px;padding:0 4px;margin:34px 0 12px}
+.nc-sech h3{margin:0;font:700 20px/1.15 var(--display);letter-spacing:-.025em;color:var(--ink)}
+.nc-sech .meta{font-size:15px;font-weight:600;color:var(--muted)}
+.nc-group{background:rgba(255,255,255,.58);border-radius:26px;padding:3px 18px;-webkit-backdrop-filter:blur(9px) saturate(1.3) brightness(1.04);backdrop-filter:blur(9px) saturate(1.3) brightness(1.04);box-shadow:var(--gl-rim)}
+.nc-group+.nc-fold,.nc-fold+.nc-fold{margin-top:10px}
+html[data-theme="light"] .nc-group .nc-row{grid-template-columns:46px minmax(0,1fr) auto;gap:14px;padding:14px 0!important;min-height:76px;border-radius:0;background:none!important;border-bottom:1px solid var(--line)}
+html[data-theme="light"] .nc-group .nc-row:last-child{border-bottom:0}
+html[data-theme="light"] .nc-group .nc-row:active{opacity:.6;transform:none}
+html[data-theme="light"] .nc-group .nc-row[aria-current=true]{background:none!important}
+html[data-theme="light"] .nc-group .nc-av{width:46px!important;height:46px!important;font-size:16px;opacity:1!important}
+html[data-theme="light"] .nc-group .nc-cname .t{font-size:16px;font-weight:600}
+html[data-theme="light"] .nc-group .nc-row.unread .nc-cname .t{font-weight:700}
+html[data-theme="light"] .nc-group .nc-cprev{font-size:14px;color:var(--muted)}
+html[data-theme="light"] .nc-group .nc-cmeta{font-size:12px;color:var(--muted)}
+html[data-theme="light"] .nc-tag.vote{background:var(--ink)!important;color:#fff!important;border-radius:13px;padding:2px 10px;font-size:12px;font-weight:600}
+html[data-theme="light"] .nc-count{background:var(--accent)!important;color:#fff!important}
+.nc-fold{background:rgba(255,255,255,.58);border-radius:26px;padding:0 18px;box-shadow:var(--gl-rim)}
+.nc-fold>summary{list-style:none;cursor:pointer;display:flex;align-items:center;justify-content:space-between;min-height:60px;font-weight:600;color:var(--accent)}
+.nc-fold>summary::-webkit-details-marker{display:none}
+.nc-fold[open]>summary{border-bottom:1px solid var(--line)}
+.nc-fold[open]>summary .nic{transform:rotate(180deg)}
+.nc-fold .nc-group{background:none;box-shadow:none;padding:0;-webkit-backdrop-filter:none;backdrop-filter:none}
+.nc-fold .nc-group .nc-row:first-child{border-top:0}
+@media (min-width:1024px){html[data-theme="light"] .nc-chats{padding-bottom:24px!important}}
+
+/* ----- an open chat: "‹ Chats" on a thin bar, the face and the name large, bubbles of glass ----- */
+html[data-theme="light"] .nc-head{display:block!important;padding:0 14px 12px 8px!important;background:none!important;border-bottom:0!important;min-height:0}
+html[data-theme="light"].scrolled .nc-head,html[data-theme="light"] .nc-head{position:relative}
+.nc-hbar{display:flex;align-items:center;gap:6px;height:56px}
+.nc-backtxt{display:flex!important;align-items:center;gap:2px;min-height:44px;padding:0 8px!important;font-weight:600;font-size:16px;color:var(--accent)!important}
+.nc-backtxt .nic{width:22px;height:22px}
+@media (min-width:1024px){.nc-backtxt{display:none!important}}
+.nc-hmain{display:flex;align-items:center;gap:12px;padding:0 10px}
+html[data-theme="light"] .nc-hmain .nc-av{width:44px!important;height:44px!important;font-size:17px}
+html[data-theme="light"] .nc-hmain .nc-ctitle b{font:700 30px/1.05 var(--display);letter-spacing:-.03em;white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+html[data-theme="light"] .nc-hmain .nc-ctitle span{font-size:15px;margin-top:2px}
+html[data-theme="light"] .nc-hbar .nc-ib{background:var(--gl-key)!important;box-shadow:var(--gl-lift)!important;border-radius:999px;width:44px;height:44px}
+.nc-openp{height:36px!important}
+html[data-theme="light"] .nc-log{padding:6px 16px 10px!important;gap:0}
+html[data-theme="light"] .nc-day{background:rgba(255,255,255,.6)!important;border:0!important;border-radius:10px!important;padding:4px 10px!important;font-size:12px!important;font-weight:500!important;color:var(--muted)!important;margin:12px 0!important}
+html[data-theme="light"] .nc-b{border-radius:22px!important;padding:13px 16px!important;line-height:1.4}
+html[data-theme="light"] .nc-m{margin-top:8px}
+html[data-theme="light"] .nc-m.g{margin-top:4px}
+html[data-theme="light"] .nc-m:not(.mine) .nc-b{background:rgba(255,255,255,.58)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.95),inset 0 0 0 1px rgba(255,255,255,.55),0 1px 1px rgba(8,60,56,.05),0 4px 8px -3px rgba(8,60,56,.07),0 18px 28px -16px rgba(8,60,56,.2)!important}
+html[data-theme="light"] .nc-m.mine .nc-b{box-shadow:none!important;background:#12665E!important}
+html[data-theme="light"] .nc-mname{font-size:13px;font-weight:700;color:var(--ink)}
+/* the writing bar: frosted glass at the bottom, + and the smile on the left, the field in a well, the microphone a teal key */
+html[data-theme="light"] .nc-compose{background:linear-gradient(180deg,rgba(240,250,248,.78),rgba(226,243,240,.9))!important;-webkit-backdrop-filter:blur(12px) saturate(1.5);backdrop-filter:blur(12px) saturate(1.5);border-top:1px solid rgba(255,255,255,.95)!important;box-shadow:0 -12px 24px -14px rgba(8,60,56,.3);padding:10px 12px calc(12px + env(safe-area-inset-bottom,0px))!important}
+html[data-theme="light"] .nc-bar{align-items:center!important;gap:8px!important}
+html[data-theme="light"] .nc-bar .nc-ib{width:44px;height:44px;border-radius:22px;background:var(--gl-key)!important;box-shadow:var(--gl-lift)!important;color:var(--ink)}
+html[data-theme="light"] .nc #chat-input{min-height:44px;border-radius:22px!important;padding:11px 16px!important;background:rgba(232,244,242,.9)!important;box-shadow:inset 0 1px 3px rgba(8,60,56,.2)!important}
+html[data-theme="light"] .nc-bar :is(.nc-send,.nc-mic,#chat-send,#chat-mic){background:var(--gl-tkey)!important;color:#fff!important;box-shadow:var(--gl-tlift)!important}
+@media (max-width:1023px){
+  html[data-theme="light"] .nc{border:0!important;border-radius:0!important;background:none!important;margin:0 -4px}
+  html[data-theme="light"]:not(.nc-full) .nc{height:calc(100dvh - 70px - env(safe-area-inset-top,0px))!important}
+  html[data-theme="light"] .nc-srow .nc-search{min-width:0}
+}
+/* ----- top bar: search and alerts stand on their own, your picture is a soft round ----- */
+html[data-theme="light"] #app>.topbar .bell{background:none!important;box-shadow:none!important}
+html[data-theme="light"] #app>.topbar .bell .count{border:2px solid #EAF7F4}
+html[data-theme="light"] #me-btn .av{box-shadow:none!important;border:2px solid rgba(255,255,255,.75)}
+/* ----- rows and ticks, as in the sample: one pane per group, hairlines between rows, a small round tick ----- */
+html[data-theme="light"] .mx-tick{width:28px!important;height:28px!important;margin:0 4px;position:relative}
+html[data-theme="light"] .mx-tick::after{content:"";position:absolute;inset:-8px}
+html[data-theme="light"] .mx-tick:not(.on){background:rgba(255,255,255,.7)!important;box-shadow:inset 0 0 0 1.75px #5F958E!important;border:0!important}
+html[data-theme="light"] .mx-tick.on{background:linear-gradient(180deg,#239083,#0B5751)!important;border:0!important;color:#fff!important;box-shadow:0 1px 2px rgba(5,45,42,.6),inset 0 1px 0 rgba(255,255,255,.5)!important}
+html[data-theme="light"] .tl-list{padding:3px 18px!important}
+html[data-theme="light"] .tl-list>.mx-card{padding:14px 0!important;min-height:68px;gap:14px!important}
+html[data-theme="light"] .tl-lead>.mx-card:first-child{min-height:96px;gap:16px!important}
+html[data-theme="light"] .tl-lead>.mx-card:first-child .mx-tick{width:36px!important;height:36px!important;margin-left:0}
+html[data-theme="light"] .tl-lead>.mx-card:first-child .mx-tt b{font:700 22px/1.12 var(--display);letter-spacing:-.025em}
+html[data-theme="light"] .nc-srow .nc-search input{border:0!important;outline:0!important;min-height:0!important}
+/* ----- section heads and two-to-a-row tiles, as in the sample ----- */
+html[data-theme="light"] .gl-sech{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin:34px 4px 12px}
+html[data-theme="light"] .gl-sech h2{font:700 20px/1.2 var(--display);letter-spacing:-.02em;margin:0;color:var(--ink)}
+html[data-theme="light"] .gl-sech span{font-size:15px;color:var(--muted)}
+html[data-theme="light"] .gl-tiles{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+html[data-theme="light"] .gl-tile{display:flex;flex-direction:column;align-items:flex-start;gap:6px;min-height:122px;padding:16px;border-radius:26px;text-decoration:none;color:var(--ink);
+  background:rgba(255,255,255,.58);box-shadow:inset 0 1px 0 rgba(255,255,255,.95),inset 0 0 0 1px rgba(255,255,255,.55),0 1px 1px rgba(8,60,56,.05),0 4px 8px -3px rgba(8,60,56,.07),0 18px 28px -16px rgba(8,60,56,.2);
+  -webkit-backdrop-filter:blur(14px) saturate(1.3);backdrop-filter:blur(14px) saturate(1.3);transition:transform .14s}
+html[data-theme="light"] .gl-tile:active{transform:scale(.97)}
+html[data-theme="light"] .gl-tile .gl-tic{width:38px;height:38px;border-radius:13px;display:grid;place-items:center;margin-bottom:auto;background:rgba(232,244,242,.95);color:#0F5E58;box-shadow:inset 0 1px 0 #fff,0 1px 2px rgba(8,60,56,.12)}
+html[data-theme="light"] .gl-tile .gl-tic svg{width:20px;height:20px}
+html[data-theme="light"] .gl-tile b{font:700 16px/1.2 var(--display);letter-spacing:-.015em}
+html[data-theme="light"] .gl-tile .gl-tval{font-size:13.5px;color:var(--muted)}
+html[data-theme="light"] .gl-tile.attn .gl-tval{color:#0F5E58;font-weight:700}
+html[data-theme="light"] .mo-hero .mo-big{font:700 60px/1 var(--display)!important;letter-spacing:-.04em}
+html[data-theme="light"] .mo-hero{padding:24px 24px 22px!important;gap:8px!important}
+@media (min-width:1024px){html[data-theme="light"] .gl-tiles{grid-template-columns:repeat(4,1fr)}}

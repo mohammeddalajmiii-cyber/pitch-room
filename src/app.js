@@ -138,8 +138,11 @@ function leavePage() { closeForms(); showSettings = null; openTask = null; openN
 addEventListener("hashchange", () => {
   prevHash = curHash; curHash = location.hash;
   if (routeKey(prevHash) !== routeKey(curHash)) leavePage();
+  // the sample's page slide (src/feel.js): keep a picture of the old page, draw the new one, then slide
+  let flow = null; try { if (typeof prFlowBefore === "function" && routeKey(prevHash) !== routeKey(curHash)) flow = prFlowBefore(prevHash, curHash) } catch { }
   navRender = true; try { show() } finally { navRender = false }
   scrollTo(0, 0);
+  try { if (flow) prFlowAfter(flow); else if (typeof lensSync === "function") lensSync() } catch { }
 });
 // Escape closes whatever is open on the page
 document.addEventListener("keydown", e => {
@@ -3703,6 +3706,7 @@ function openRow(r, flash) {
   ncFlash = flash || null; ncInfo = false;
   const h = chatHash(r.k); if (location.hash === "#" + h) render(); else location.hash = h;
 }
+const ncFoldOpen = new Set();
 function renderChatList(cur, rows) {
   const q = ($("#nc-q").value || "").trim().toLowerCase();
   const unreadN = rows.filter(r => r.unread && !r.muted).length;
@@ -3722,32 +3726,43 @@ function renderChatList(cur, rows) {
     el("span", { class: "nc-cmeta" + (r.unread && !r.muted ? " unread" : "") }, r.last ? whenShort(r.last.at) : "",
       el("span", { class: "nc-badges" }, r.muted ? nIc("mute") : null, r.mention ? el("span", { class: "nc-at" }, "@") : null, r.unread ? el("span", { class: "nc-count" + (r.muted ? " muted" : "") }, String(r.unread)) : null)));
   const out = [];
+  // as in the sample: Needs you, Pinned, Recent, then Start a conversation with the quiet chats in folds
+  const group = (rs) => el("div", { class: "nc-group" }, rs.map(row));
+  const grp = t => el("p", { class: "nc-grp" }, t);
+  const sec = (t, n) => el("div", { class: "nc-sech" }, el("h3", {}, t), n != null ? el("span", { class: "meta" }, String(n)) : null);
+  const fold = (t, rs) => { const key = t.split(" (")[0], d = el("details", { class: "nc-fold", ontoggle: e => { e.currentTarget.open ? ncFoldOpen.add(key) : ncFoldOpen.delete(key) } }, el("summary", {}, el("span", {}, t), nIc("down")), group(rs)); if (ncFoldOpen.has(key)) d.open = true; return d };
   if (ncFilter === "all" && !q) {
-    // Ideas and Everyone as two tiles side by side, then one group each for projects, people and partners
-    const pin = r => el("button", { type: "button", class: "nc-pin" + (r.unread && !r.muted ? " unread" : ""), "aria-current": String(r.k === cur), onclick: () => openRow(r) }, rowAv(r),
-      el("span", { class: "nc-pin-t" }, el("b", {}, r.title), r.unread ? el("span", { class: "nc-count" + (r.muted ? " muted" : "") }, String(r.unread)) : r.kind === "ideas" && r.needVote ? el("span", { class: "nc-tag vote" }, `${r.needVote} to vote`) : null),
-      previewEl(r));
-    if (pinned.length) out.push(el("div", { class: "nc-pins" }, pinned.map(pin)));
-    const byRecent = l => [...l.filter(r => r.last), ...l.filter(r => !r.last)];
-    const sect = (t, l) => { if (l.length) out.push(el("div", { class: "nc-sect" }, t), ...byRecent(l).map(row)) };
-    sect("Projects", rest.filter(r => r.kind === "project"));
-    sect("People", rest.filter(r => r.kind === "dm" && !r.partner));
-    sect("Partners", rest.filter(r => r.partner));
-    sect("Other", rest.filter(r => r.kind !== "project" && !(r.kind === "dm") && !r.partner));
+    const needs = list.filter(r => (r.unread && !r.muted) || (r.kind === "ideas" && r.needVote));
+    const pins = pinned.filter(r => !needs.includes(r));
+    const recent = talking.filter(r => !needs.includes(r));
+    if (needs.length) out.push(grp("Needs you"), group(needs.sort((a, b) => (b.pinned ? 1 : 0) - (a.pinned ? 1 : 0) || (b.at || 0) - (a.at || 0))));
+    if (pins.length) out.push(grp("Pinned"), group(pins));
+    if (recent.length) out.push(sec("Recent", recent.length), group(recent));
+    const qp = quiet.filter(r => r.kind === "dm" && !r.partner), qpr = quiet.filter(r => r.kind === "project"), qo = quiet.filter(r => !qp.includes(r) && !qpr.includes(r));
+    if (quiet.length) {
+      out.push(sec("Start a conversation"));
+      if (qp.length) out.push(group(qp));
+      if (qpr.length) out.push(fold(`Project chats (${qpr.length})`, qpr));
+      if (qo.length) out.push(fold(`Partners (${qo.length})`, qo));
+    }
   } else {
-  out.push(...pinned.map(row));
-  if (talking.length) { if (pinned.length) out.push(el("div", { class: "nc-sect" }, "Recent")); out.push(...talking.map(row)) }
-  if (quiet.length) { out.push(el("div", { class: "nc-sect" }, "Start a conversation")); out.push(...quiet.map(row)) }
+    if (pinned.length) out.push(group(pinned));
+    if (talking.length) out.push(sec("Recent", talking.length), group(talking));
+    if (quiet.length) out.push(sec("Start a conversation"), group(quiet));
   }
+  // the line under the title: what's waiting, in a few words
+  { const unread = rows.filter(r => r.unread && !r.muted).reduce((n, r) => n + r.unread, 0), votes = (rows.find(r => r.kind === "ideas") || {}).needVote || 0;
+    const parts = [unread ? `${unread} unread ${unread === 1 ? "message" : "messages"}` : "", votes ? `${votes} ${votes === 1 ? "idea" : "ideas"} waiting for your vote` : ""].filter(Boolean);
+    const lede = $("#nc-lede"); if (lede) lede.textContent = parts.length ? parts.join(" and ") + "." : "You're all caught up."; }
   if (q.length > 1) {
     const hits = [];
     const look = (k, list) => { for (const m of list) if (m.text && m.text.toLowerCase().includes(q)) hits.push({ k, m }) };
     look("team", teamMsgs()); look("ideas", ideaTalk()); for (const [pid, l] of Object.entries(pcMsgs)) look("p:" + pid, l); for (const [tid, l] of Object.entries(dmMsgs)) { const u = tid.split("_").find(x => x !== me); if (u) look("dm:" + u, l) }
     hits.sort((a, b) => b.m.at - a.m.at);
-    if (hits.length) { out.push(el("div", { class: "nc-sect" }, "Messages"));
-      out.push(...hits.slice(0, 8).map(({ k, m }) => el("button", { type: "button", class: "nc-row", onclick: () => openRow({ k, kind: "x" }, m.id) }, keyAv(k),
+    if (hits.length) { out.push(el("div", { class: "nc-sech" }, el("h3", {}, "Messages")));
+      out.push(el("div", { class: "nc-group" }, ...hits.slice(0, 8).map(({ k, m }) => el("button", { type: "button", class: "nc-row", onclick: () => openRow({ k, kind: "x" }, m.id) }, keyAv(k),
         el("span", { class: "nc-rmain" }, el("span", { class: "nc-cname" }, el("span", { class: "t" }, keyTitle(k))), el("span", { class: "nc-cprev" }, el("span", { class: "who" }, (m.by === me ? "You" : firstOf(m.by)) + ":"), el("span", { class: "tx", dir: "auto" }, m.text))),
-        el("span", { class: "nc-cmeta" }, whenShort(m.at))))) }
+        el("span", { class: "nc-cmeta" }, whenShort(m.at)))))) }
   }
   if (!out.length) out.push(el("p", { class: "nc-none" }, q ? `Nothing found for “${$("#nc-q").value.trim()}”.` : ncFilter === "unread" ? "You're all caught up." : "No chats here yet."));
   const tip = kbBarTip(); if (tip && !q) out.unshift(tip);
@@ -3771,14 +3786,16 @@ function renderHead(k) {
   const typers = typersIn(k), p = projOfKey(k), u = chatWith();
   // under the name: who's in this chat (or, for one person, whether they're here)
   const sub = typers.length ? typingWord(k, typers) : k === "ideas" ? "Pitch and vote on ideas" : u ? (isPartnerUid(u) ? "Partner · " : "") + (isOnline(u) ? "Online" : lastSeenText(u)) : peopleLine(chatMembers(k));
-  $("#chat-head").replaceChildren(...[
-    el("button", { type: "button", class: "nc-ib nc-back", "aria-label": "Back to chats", onclick: () => { location.hash = "chat" } }, nIc("back")),
-    keyAv(k),
-    el("button", { type: "button", class: "nc-ctitle", title: "Chat info", onclick: () => { ncInfo = true; render() } }, el("b", {}, keyTitle(k)), el("span", { class: typers.length ? "typing" : "" }, sub)),
-    p ? el("button", { type: "button", class: "nc-ib", "aria-label": "Open the project", title: "Open the project", onclick: () => { location.hash = "project-" + p.id } }, nIc("folder")) : null,
-    // on phones, search lives in Chat info so the chat's name has room
-    el("button", { type: "button", class: "nc-ib nc-hsearch", "aria-label": "Search in this chat", title: "Search in this chat", onclick: () => toggleFind() }, nIc("search")),
-    el("button", { type: "button", class: "nc-ib", "aria-label": "Chat info", title: "Chat info", onclick: () => { ncInfo = !ncInfo; render() } }, nIc("info"))].filter(Boolean));
+  // as in the sample: a thin bar with "‹ Chats" and the buttons, then the chat's face and name, large
+  $("#chat-head").replaceChildren(
+    el("div", { class: "nc-hbar" },
+      el("button", { type: "button", class: "nc-back nc-backtxt", "aria-label": "Back to chats", onclick: () => { location.hash = "chat" } }, nIc("back"), "Chats"),
+      el("span", { class: "spacer" }),
+      p ? el("button", { type: "button", class: "btn small nc-openp", title: "Open the project", onclick: () => { location.hash = "project-" + p.id } }, "Open project") : null,
+      el("button", { type: "button", class: "nc-ib nc-hsearch", "aria-label": "Search in this chat", title: "Search in this chat", onclick: () => toggleFind() }, nIc("search")),
+      el("button", { type: "button", class: "nc-ib", "aria-label": "Chat info", title: "Chat info", onclick: () => { ncInfo = !ncInfo; render() } }, nIc("info"))),
+    el("div", { class: "nc-hmain" }, keyAv(k),
+      el("button", { type: "button", class: "nc-ctitle", title: "Chat info", onclick: () => { ncInfo = true; render() } }, el("b", { dir: "auto" }, keyTitle(k)), el("span", { class: typers.length ? "typing" : "" }, sub))));
 }
 function toggleFind(open = !ncFindOpen) {
   ncFindOpen = open; $("#nc-find").hidden = !open;
@@ -8006,40 +8023,46 @@ function renderMoneyPage() {
     if (moneyTab === "rules") return renderRulesTab(body, all, F, R, ver, agreed);
     return renderMoneyClassic(body, moneyTab);
   }
-  box.append(pageHead(dtf({ month: "long", year: "numeric" }).format(new Date()), "Money", addWide() ? null : el("button", { class: "btn small primary", onclick: () => openAdd() }, nIc("plus"), "Add")));
+  // a one-line summary under the title, like the rest of the app
+  const lateN = all.late.length, owedN = all.me.balance;
+  const lede = lateN ? `${lateN} ${lateN === 1 ? "payment is" : "payments are"} late. ` + (owedN > 0 ? `You're owed ${fmtEGP(owedN)}.` : "")
+    : owedN > 0 ? `You're owed ${fmtEGP(owedN)}. Everything else is on time.` : all.projects.length ? "Nothing is late, and nothing is waiting for you." : "No deals yet. Your share shows here once a project gets paid.";
+  box.append(pageHead(dtf({ month: "long", year: "numeric" }).format(new Date()), "Money", addWide() ? null : el("button", { class: "btn small primary", onclick: () => openAdd() }, nIc("plus"), "Add")),
+    el("p", { class: "td-lede" }, lede));
   if (!agreed) box.append(el("div", { class: "sp-line" }, el("span", {}, rulesChanges(R).length ? "The money rules changed. Please read them and agree." : "Please read the money rules and agree."),
     el("a", { class: "btn small primary", href: "#money-rules" }, "Read")));
-  // what you're owed
-  // only the numbers that aren't zero, in plain words
+  // what you're owed: the big teal card
   const meBits = [all.me.earned ? `you earned ${fmtEGP(all.me.earned)}` : "", all.me.back ? `${fmtEGP(all.me.back)} of costs paid back` : "", all.me.paid ? `${fmtEGP(all.me.paid)} already handed to you` : ""].filter(Boolean);
   box.append(el("section", { class: "mx-card mo-hero" }, el("span", { class: "mo-k" }, all.me.balance > 0 ? "You're owed" : "Your balance"), el("b", { class: "mo-big" }, fmtEGP(all.me.balance)),
     el("span", { class: "mo-sub" }, meBits.length ? cap(meBits.join(" · ")) : "Nothing earned yet. Your share shows here once a project you work on gets paid.")));
+  const secH = (t, meta) => el("div", { class: "gl-sech" }, el("h2", {}, t), meta != null && meta !== "" ? el("span", {}, String(meta)) : null);
   // late payments first
-  if (all.late.length) {
-    box.append(el("div", { class: "mx-k" }, el("span", {}, "Late payments")));
+  if (lateN) {
+    box.append(secH("Late payments", lateN));
     box.append(el("div", { class: "setlist2" }, all.late.map(({ p, s }) => el("button", { class: "setrow2", onclick: () => moneyGo(p) },
       // which payment it is (a month, or a step like "Deposit"), so three late months don't look like one line three times
       el("span", { class: "setrow2-name" }, p.title, el("small", { style: "display:block;opacity:.7;font-size:12.5px" }, [/^\d{4}-\d{2}$/.test(s.label) ? monthLabel(s.label) : s.label, p.money.client].filter(Boolean).join(" · "))),
       el("span", { class: "setrow2-val attn" }, fmtCur(s.expected - s.received, p.money.currency)), el("span", { class: "chev2", "aria-hidden": "true" }, "›")))));
   }
   // your deals
-  box.append(el("div", { class: "mx-k" }, el("span", {}, "Deals")));
+  box.append(secH("Deals", all.projects.length || ""));
   if (!all.projects.length) box.append(el("div", { class: "mx-card mx-empty" }, el("b", {}, "No deals yet"), el("span", {}, "Open a project, then Money, to set one up.")));
   else box.append(el("div", { class: "setlist2" }, all.projects.slice().sort((a, b) => (b.r.late.length - a.r.late.length) || (a.r.proposal - b.r.proposal)).map(({ p, r }) => {
     const [stx] = moneyStatus(p, r), mine = r.people[me];
     return el("button", { class: "setrow2", onclick: () => moneyGo(p) }, el("span", { class: "setrow2-name" }, el("b", { class: "mo-name" }, p.title), el("span", { class: "mo-st" }, stx)),
       mine && mine.balance > 0 ? el("span", { class: "setrow2-val" }, "you're owed " + fmtEGP(mine.balance)) : null, el("span", { class: "chev2", "aria-hidden": "true" }, "›"));
   })));
-  // everything else
-  const row = (icon, k, val, attn) => el("a", { class: "setrow2", href: "#money-" + k }, el("span", { class: "seticon2", "aria-hidden": "true" }, nIc(icon)),
-    el("span", { class: "setrow2-name" }, MONEY_PARTS[k]), val ? el("span", { class: "setrow2-val" + (attn ? " attn" : "") }, val) : null, el("span", { class: "chev2", "aria-hidden": "true" }, "›"));
-  box.append(el("section", { class: "setgroup" }, el("div", { class: "setgroup-h" }, "More about money"), el("div", { class: "setlist2" },
-    row("cal", "month", all.month.expected ? `${fmtEGP(all.month.received)} of ${fmtEGP(all.month.expected)}` : ""),
-    all.flow.received > 0 ? row("money", "flow", fmtEGP(all.flow.received)) : null,
-    all.projects.length ? row("list", "phases", "") : null,
-    row("users", "everyone", ""),
-    row("star", "fund", ""),
-    row("lock", "rules", agreed ? "Agreed" : "Please agree", !agreed))));
+  // everything else, as tiles two to a row
+  const tile = (icon, k, val, attn) => el("a", { class: "gl-tile" + (attn ? " attn" : ""), href: "#money-" + k }, el("span", { class: "gl-tic", "aria-hidden": "true" }, nIc(icon)),
+    el("b", {}, MONEY_PARTS[k]), el("span", { class: "gl-tval" }, val || "Open"));
+  box.append(secH("Where it went"), el("div", { class: "gl-tiles" },
+    tile("cal", "month", all.month.expected ? `${fmtEGP(all.month.received)} of ${fmtEGP(all.month.expected)}` : "Nothing due"),
+    tile("money", "flow", all.flow.received > 0 ? fmtEGP(all.flow.received) + " in" : "No money in yet"),
+    tile("list", "phases", all.projects.length ? `${all.projects.length} ${all.projects.length === 1 ? "deal" : "deals"}` : "No deals yet"),
+    tile("users", "everyone", "Everyone can see it")));
+  box.append(secH("The team"), el("div", { class: "gl-tiles" },
+    tile("star", "fund", "40% of what's left"),
+    tile("lock", "rules", agreed ? "Agreed" : "Please agree", !agreed)));
 }
 // One part of the Money page on its own (the same numbers as before, without the rest around them)
 function moneySection(box, all, only) {
