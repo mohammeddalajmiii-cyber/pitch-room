@@ -17,7 +17,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:image" content="https://mohammeddalajmiii-cyber.github.io/pitch-room/og.png?v=4">
 <meta name="apple-mobile-web-app-title" content="Pitch Room">
-<meta name="build" content="20261228162315">
+<meta name="build" content="20261228181055">
 <link rel="manifest" href="manifest.json?v=5">
 <link rel="icon" href="favicon.ico" sizes="48x48">
 <link rel="icon" href="torch-32.png" type="image/png" sizes="32x32">
@@ -52,13 +52,13 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://firestore.googleapis.com">
-<link rel="modulepreload" href="assets/app-20261228162315.js">
+<link rel="modulepreload" href="assets/app-20261228181055.js">
 <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js">
 <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js">
 <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&family=Instrument+Sans:wght@400;500;600;700&display=swap">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&family=Instrument+Sans:wght@400;500;600;700&display=swap" media="print" onload="this.media='all'">
+<link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&family=Inter:wght@400;500;600;700&family=Instrument+Sans:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&family=Inter:wght@400;500;600;700&family=Instrument+Sans:wght@400;500;600;700&display=swap" media="print" onload="this.media='all'">
 <style>
 :root{color-scheme:dark}
 body{margin:0}
@@ -3125,18 +3125,34 @@ html[data-theme="light"] #app .moretab{display:none!important}
 html[data-theme="light"] .morebox{background:linear-gradient(180deg,rgba(240,250,248,.9),rgba(214,236,232,.86))!important;-webkit-backdrop-filter:blur(14px) saturate(1.6);backdrop-filter:blur(14px) saturate(1.6);border:0!important;border-radius:30px!important;box-shadow:inset 0 1.5px 0 #fff,0 20px 40px -10px rgba(8,60,56,.4)!important}
 html[data-theme="light"] .morebox .moretile{background:rgba(255,255,255,.62)!important;box-shadow:inset 0 1px 0 #fff!important;-webkit-backdrop-filter:none;backdrop-filter:none}
 
-/* ----- the tab bar: a floating pane of frosted glass; the open tab is a raised key with its name ----- */
+/* ----- the tab bar, as in the sample: a thin bar of frosted glass with a raised lens under the open place.
+   Only the open place shows its name, under its symbol. The lens springs, follows a drag, and taps send rings out (src/feel.js). ----- */
 @media (max-width:1023px){
-  html[data-theme="light"] #app>.nav{left:16px!important;right:16px!important;bottom:calc(14px + env(safe-area-inset-bottom,0px))!important;height:62px;padding:5px!important;gap:2px!important;border:0!important;border-radius:31px!important;
-    background:linear-gradient(180deg,rgba(255,255,255,.8),rgba(232,246,243,.62))!important;-webkit-backdrop-filter:blur(8px) saturate(1.6)!important;backdrop-filter:blur(8px) saturate(1.6)!important;
+  html[data-theme="light"] #app>.nav{display:flex!important;left:24px!important;right:24px!important;bottom:calc(18px + env(safe-area-inset-bottom,0px))!important;top:auto!important;height:52px!important;padding:0 4px!important;gap:0!important;border:0!important;border-radius:26px!important;
+    background:linear-gradient(180deg,rgba(255,255,255,.8),rgba(232,246,243,.62))!important;-webkit-backdrop-filter:blur(8px) saturate(1.6)!important;backdrop-filter:blur(8px) saturate(1.6)!important;touch-action:none;overflow:visible;
     box-shadow:inset 0 1px 0 #fff,inset 0 0 0 1px rgba(255,255,255,.5),0 1px 2px rgba(8,60,56,.08),0 8px 16px -6px rgba(8,60,56,.2),0 24px 34px -18px rgba(8,60,56,.36)!important}
-  html[data-theme="light"] #app>.nav .tab{border-radius:26px;font-size:0;color:#3E5856;flex-direction:column;gap:1px;transition:flex-grow .45s cubic-bezier(.2,.8,.2,1),background-color .25s,color .25s}
-  html[data-theme="light"] #app>.nav .tab .ico{background:none!important;width:auto;height:24px}
-  html[data-theme="light"] #app>.nav .tab svg{width:23px;height:23px}
-  html[data-theme="light"] #app>.nav .tab[aria-selected="true"]{font-size:11px;font-weight:700;color:var(--accent);background:var(--gl-key)!important;box-shadow:var(--gl-lift)!important;flex-grow:1.6}
-  html[data-theme="light"] #app>.nav .tab .count{top:2px;border:1.5px solid #fff}
-  html[data-theme="light"] #app>.nav .tab:active{transform:scale(.94)}
+  html[data-theme="light"] #app>.nav .tab{position:relative;z-index:2;flex:1 1 0;min-width:44px;height:100%;padding:0!important;border-radius:22px;background:none!important;box-shadow:none!important;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;
+    color:#6B7580;font:600 11px/1.1 "Inter",var(--body);letter-spacing:0;white-space:nowrap;-webkit-user-drag:none;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent;transition:flex-grow .45s cubic-bezier(.2,.8,.2,1),color .25s}
+  html[data-theme="light"] #app>.nav .tab[aria-selected="true"]{flex-grow:2.5;color:var(--accent);font-weight:700}
+  html[data-theme="light"] #app>.nav .tab:active{transform:none}
+  html[data-theme="light"] #app>.nav .tab .nm{display:none}
+  html[data-theme="light"] #app>.nav .tab[aria-selected="true"] .nm{display:block;animation:fgnmu .35s cubic-bezier(.2,.8,.2,1)}
+  html[data-theme="light"] #app>.nav .tab .ico{display:block;width:auto;height:22px;background:none!important;box-shadow:none!important;transition:transform .35s cubic-bezier(.34,1.45,.5,1),opacity .3s;opacity:.95}
+  html[data-theme="light"] #app>.nav .tab .ico svg{display:block;width:22px;height:22px;overflow:visible}
+  html[data-theme="light"] #app>.nav .tab[aria-selected="true"] .ico{opacity:1;transform:scale(1.06)}
+  html[data-theme="light"] #app>.nav .tab.hov:not([aria-selected="true"]) .ico{transform:translateY(-2px) scale(1.06)}
+  html[data-theme="light"] #app>.nav .tab .ico.bump{animation:fgbump .5s cubic-bezier(.34,1.45,.5,1)}
+  html[data-theme="light"] #app>.nav .tab .count{position:absolute;top:4px;left:calc(50% + 7px);right:auto;min-width:14px;height:14px;line-height:14px;font-size:9px;font-weight:700;padding:0 3px;border-radius:8px;background:var(--accent);color:#fff;border:1.5px solid #fff;box-sizing:content-box;text-align:center}
+  html[data-theme="light"] #app>.nav .lens{position:absolute;z-index:1;top:4px;bottom:4px;left:0;width:0;border-radius:999px;pointer-events:none;will-change:transform,width;
+    background:var(--gl-key);box-shadow:inset 0 1px 0 #fff,0 1px 1px rgba(8,60,56,.1),0 3px 6px -1px rgba(8,60,56,.16);transition:background .2s,box-shadow .2s}
+  html[data-theme="light"] #app>.nav .lens.held{background:linear-gradient(180deg,rgba(255,255,255,.7),rgba(220,237,238,.45));box-shadow:inset 0 1px 0 #fff,inset 0 0 12px rgba(255,255,255,.9),0 0 0 .5px rgba(13,94,99,.16),0 8px 20px rgba(34,38,43,.14)}
+  html[data-theme="light"] #app>.nav .wring{position:absolute;z-index:5;width:20px;height:20px;margin:-10px 0 0 -10px;border-radius:50%;border:2px solid rgba(95,179,168,.45);pointer-events:none;animation:wring 1s cubic-bezier(.2,.8,.2,1) both}
+  html[data-theme="light"] #app>.nav .wring.r2{border-color:rgba(95,179,168,.3)} html[data-theme="light"] #app>.nav .wring.r3{border-color:rgba(95,179,168,.18)}
 }
+@media (min-width:1024px){html[data-theme="light"] #app>.nav .lens{display:none}}
+@keyframes fgnmu{from{opacity:0;transform:translateY(-4px)}}
+@keyframes fgbump{0%{transform:scale(1.06)}35%{transform:translateY(-3px) scale(1.18)}70%{transform:scale(.98)}100%{transform:scale(1.06)}}
+@keyframes wring{from{transform:scale(1);opacity:1}to{transform:scale(22);opacity:0}}
 html[data-theme="light"] #app>.nav{grid-auto-columns:minmax(0,1fr)}
 /* on a computer the tab list is a tall glass pane on the left */
 @media (min-width:1024px){
@@ -3237,6 +3253,117 @@ html[data-theme="light"] .nc-m.mine .nc-b :is(span,small,p,em,div,b):not(.chip):
 html[data-theme="light"] .nc-m.mine .nc-b .itag,html[data-theme="light"] .nc-m.mine .nc-b .itag *{color:#0A4F49!important}
 html[data-theme="light"] .nc-m.mine .nc-b .btn{color:var(--ink)!important}
 html[data-theme="light"] .nc-m.mine .nc-b .btn.primary{color:#fff!important}
+
+/* ===== Copied from the sample (Dec 28, round 3) ===== */
+:root[data-theme="light"]{--body:"Inter","Instrument Sans",ui-sans-serif,system-ui,sans-serif}
+html[data-theme="light"] body{font-family:var(--body);letter-spacing:-.008em}
+
+/* ----- Chat list: the big title on the room, search beside New chat, a tray of filters, one pane per group ----- */
+html[data-theme="light"] .nc-list{background:none!important;border-right:0!important}
+html[data-theme="light"] .nc-lhead{display:block;padding:6px 20px 2px}
+html[data-theme="light"] .nc-h1{font:700 43px/1 var(--display);letter-spacing:-.035em;margin:0}
+html[data-theme="light"] .nc-h1::before{display:none}
+.nc-lede{margin:6px 0 0;font-size:15.5px;line-height:1.45;color:var(--muted)}
+.nc-srow{display:flex;gap:8px;align-items:center;margin:22px 16px 12px}
+html[data-theme="light"] .nc-srow .nc-search{flex:1;margin:0;height:48px;border-radius:20px;background:var(--field)!important;box-shadow:var(--gl-well);padding:0 14px;color:#2C4745}
+html[data-theme="light"] .nc-srow .nc-search input{box-shadow:none!important;background:none!important;border-radius:0!important;height:auto;padding:0!important}
+.nc-newbtn{height:44px!important;padding:0 16px!important;gap:6px;font-weight:600;flex:none}
+.nc-newbtn .nic{width:16px;height:16px}
+html[data-theme="light"] .nc-filters{margin:0 16px 4px;padding:5px!important;gap:4px;border-radius:14px;background:rgba(255,255,255,.4);box-shadow:inset 0 0 0 1px rgba(15,94,88,.08);overflow-x:auto}
+html[data-theme="light"] .nc-filters button{flex:1 0 auto;justify-content:center;height:40px;padding:0 10px;border:0!important;border-radius:10px;font-size:14px;color:#1D3B39;background:none}
+html[data-theme="light"] .nc-filters button[aria-pressed=true]{background:var(--gl-key)!important;color:var(--accent)!important;font-weight:700;box-shadow:0 1px 0 #A9CAC5,0 3px 7px rgba(8,60,56,.14)}
+html[data-theme="light"] .nc-filters .n{background:var(--accent);color:#fff}
+html[data-theme="light"] .nc-chats{padding:0 16px 120px!important}
+.nc-grp{margin:16px 4px 8px;font-size:14px;font-weight:600;color:var(--muted)}
+.nc-sech{display:flex;align-items:center;gap:8px;padding:0 4px;margin:34px 0 12px}
+.nc-sech h3{margin:0;font:700 20px/1.15 var(--display);letter-spacing:-.025em;color:var(--ink)}
+.nc-sech .meta{font-size:15px;font-weight:600;color:var(--muted)}
+.nc-group{background:rgba(255,255,255,.58);border-radius:26px;padding:3px 18px;-webkit-backdrop-filter:blur(9px) saturate(1.3) brightness(1.04);backdrop-filter:blur(9px) saturate(1.3) brightness(1.04);box-shadow:var(--gl-rim)}
+.nc-group+.nc-fold,.nc-fold+.nc-fold{margin-top:10px}
+html[data-theme="light"] .nc-group .nc-row{grid-template-columns:46px minmax(0,1fr) auto;gap:14px;padding:14px 0!important;min-height:76px;border-radius:0;background:none!important;border-bottom:1px solid var(--line)}
+html[data-theme="light"] .nc-group .nc-row:last-child{border-bottom:0}
+html[data-theme="light"] .nc-group .nc-row:active{opacity:.6;transform:none}
+html[data-theme="light"] .nc-group .nc-row[aria-current=true]{background:none!important}
+html[data-theme="light"] .nc-group .nc-av{width:46px!important;height:46px!important;font-size:16px;opacity:1!important}
+html[data-theme="light"] .nc-group .nc-cname .t{font-size:16px;font-weight:600}
+html[data-theme="light"] .nc-group .nc-row.unread .nc-cname .t{font-weight:700}
+html[data-theme="light"] .nc-group .nc-cprev{font-size:14px;color:var(--muted)}
+html[data-theme="light"] .nc-group .nc-cmeta{font-size:12px;color:var(--muted)}
+html[data-theme="light"] .nc-tag.vote{background:var(--ink)!important;color:#fff!important;border-radius:13px;padding:2px 10px;font-size:12px;font-weight:600}
+html[data-theme="light"] .nc-count{background:var(--accent)!important;color:#fff!important}
+.nc-fold{background:rgba(255,255,255,.58);border-radius:26px;padding:0 18px;box-shadow:var(--gl-rim)}
+.nc-fold>summary{list-style:none;cursor:pointer;display:flex;align-items:center;justify-content:space-between;min-height:60px;font-weight:600;color:var(--accent)}
+.nc-fold>summary::-webkit-details-marker{display:none}
+.nc-fold[open]>summary{border-bottom:1px solid var(--line)}
+.nc-fold[open]>summary .nic{transform:rotate(180deg)}
+.nc-fold .nc-group{background:none;box-shadow:none;padding:0;-webkit-backdrop-filter:none;backdrop-filter:none}
+.nc-fold .nc-group .nc-row:first-child{border-top:0}
+@media (min-width:1024px){html[data-theme="light"] .nc-chats{padding-bottom:24px!important}}
+
+/* ----- an open chat: "‹ Chats" on a thin bar, the face and the name large, bubbles of glass ----- */
+html[data-theme="light"] .nc-head{display:block!important;padding:0 14px 12px 8px!important;background:none!important;border-bottom:0!important;min-height:0}
+html[data-theme="light"].scrolled .nc-head,html[data-theme="light"] .nc-head{position:relative}
+.nc-hbar{display:flex;align-items:center;gap:6px;height:56px}
+.nc-backtxt{display:flex!important;align-items:center;gap:2px;min-height:44px;padding:0 8px!important;font-weight:600;font-size:16px;color:var(--accent)!important}
+.nc-backtxt .nic{width:22px;height:22px}
+@media (min-width:1024px){.nc-backtxt{display:none!important}}
+.nc-hmain{display:flex;align-items:center;gap:12px;padding:0 10px}
+html[data-theme="light"] .nc-hmain .nc-av{width:44px!important;height:44px!important;font-size:17px}
+html[data-theme="light"] .nc-hmain .nc-ctitle b{font:700 30px/1.05 var(--display);letter-spacing:-.03em;white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+html[data-theme="light"] .nc-hmain .nc-ctitle span{font-size:15px;margin-top:2px}
+html[data-theme="light"] .nc-hbar .nc-ib{background:var(--gl-key)!important;box-shadow:var(--gl-lift)!important;border-radius:999px;width:44px;height:44px}
+.nc-openp{height:36px!important}
+html[data-theme="light"] .nc-log{padding:6px 16px 10px!important;gap:0}
+html[data-theme="light"] .nc-day{background:rgba(255,255,255,.6)!important;border:0!important;border-radius:10px!important;padding:4px 10px!important;font-size:12px!important;font-weight:500!important;color:var(--muted)!important;margin:12px 0!important}
+html[data-theme="light"] .nc-b{border-radius:22px!important;padding:13px 16px!important;line-height:1.4}
+html[data-theme="light"] .nc-m{margin-top:8px}
+html[data-theme="light"] .nc-m.g{margin-top:4px}
+html[data-theme="light"] .nc-m:not(.mine) .nc-b{background:rgba(255,255,255,.58)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.95),inset 0 0 0 1px rgba(255,255,255,.55),0 1px 1px rgba(8,60,56,.05),0 4px 8px -3px rgba(8,60,56,.07),0 18px 28px -16px rgba(8,60,56,.2)!important}
+html[data-theme="light"] .nc-m.mine .nc-b{box-shadow:none!important;background:#12665E!important}
+html[data-theme="light"] .nc-mname{font-size:13px;font-weight:700;color:var(--ink)}
+/* the writing bar: frosted glass at the bottom, + and the smile on the left, the field in a well, the microphone a teal key */
+html[data-theme="light"] .nc-compose{background:linear-gradient(180deg,rgba(240,250,248,.78),rgba(226,243,240,.9))!important;-webkit-backdrop-filter:blur(12px) saturate(1.5);backdrop-filter:blur(12px) saturate(1.5);border-top:1px solid rgba(255,255,255,.95)!important;box-shadow:0 -12px 24px -14px rgba(8,60,56,.3);padding:10px 12px calc(12px + env(safe-area-inset-bottom,0px))!important}
+html[data-theme="light"] .nc-bar{align-items:center!important;gap:8px!important}
+html[data-theme="light"] .nc-bar .nc-ib{width:44px;height:44px;border-radius:22px;background:var(--gl-key)!important;box-shadow:var(--gl-lift)!important;color:var(--ink)}
+html[data-theme="light"] .nc #chat-input{min-height:44px;border-radius:22px!important;padding:11px 16px!important;background:rgba(232,244,242,.9)!important;box-shadow:inset 0 1px 3px rgba(8,60,56,.2)!important}
+html[data-theme="light"] .nc-bar :is(.nc-send,.nc-mic,#chat-send,#chat-mic){background:var(--gl-tkey)!important;color:#fff!important;box-shadow:var(--gl-tlift)!important}
+@media (max-width:1023px){
+  html[data-theme="light"] .nc{border:0!important;border-radius:0!important;background:none!important;margin:0 -4px}
+  html[data-theme="light"]:not(.nc-full) .nc{height:calc(100dvh - 70px - env(safe-area-inset-top,0px))!important}
+  html[data-theme="light"] .nc-srow .nc-search{min-width:0}
+}
+/* ----- top bar: search and alerts stand on their own, your picture is a soft round ----- */
+html[data-theme="light"] #app>.topbar .bell{background:none!important;box-shadow:none!important}
+html[data-theme="light"] #app>.topbar .bell .count{border:2px solid #EAF7F4}
+html[data-theme="light"] #me-btn .av{box-shadow:none!important;border:2px solid rgba(255,255,255,.75)}
+/* ----- rows and ticks, as in the sample: one pane per group, hairlines between rows, a small round tick ----- */
+html[data-theme="light"] .mx-tick{width:28px!important;height:28px!important;margin:0 4px;position:relative}
+html[data-theme="light"] .mx-tick::after{content:"";position:absolute;inset:-8px}
+html[data-theme="light"] .mx-tick:not(.on){background:rgba(255,255,255,.7)!important;box-shadow:inset 0 0 0 1.75px #5F958E!important;border:0!important}
+html[data-theme="light"] .mx-tick.on{background:linear-gradient(180deg,#239083,#0B5751)!important;border:0!important;color:#fff!important;box-shadow:0 1px 2px rgba(5,45,42,.6),inset 0 1px 0 rgba(255,255,255,.5)!important}
+html[data-theme="light"] .tl-list{padding:3px 18px!important}
+html[data-theme="light"] .tl-list>.mx-card{padding:14px 0!important;min-height:68px;gap:14px!important}
+html[data-theme="light"] .tl-lead>.mx-card:first-child{min-height:96px;gap:16px!important}
+html[data-theme="light"] .tl-lead>.mx-card:first-child .mx-tick{width:36px!important;height:36px!important;margin-left:0}
+html[data-theme="light"] .tl-lead>.mx-card:first-child .mx-tt b{font:700 22px/1.12 var(--display);letter-spacing:-.025em}
+html[data-theme="light"] .nc-srow .nc-search input{border:0!important;outline:0!important;min-height:0!important}
+/* ----- section heads and two-to-a-row tiles, as in the sample ----- */
+html[data-theme="light"] .gl-sech{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin:34px 4px 12px}
+html[data-theme="light"] .gl-sech h2{font:700 20px/1.2 var(--display);letter-spacing:-.02em;margin:0;color:var(--ink)}
+html[data-theme="light"] .gl-sech span{font-size:15px;color:var(--muted)}
+html[data-theme="light"] .gl-tiles{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+html[data-theme="light"] .gl-tile{display:flex;flex-direction:column;align-items:flex-start;gap:6px;min-height:122px;padding:16px;border-radius:26px;text-decoration:none;color:var(--ink);
+  background:rgba(255,255,255,.58);box-shadow:inset 0 1px 0 rgba(255,255,255,.95),inset 0 0 0 1px rgba(255,255,255,.55),0 1px 1px rgba(8,60,56,.05),0 4px 8px -3px rgba(8,60,56,.07),0 18px 28px -16px rgba(8,60,56,.2);
+  -webkit-backdrop-filter:blur(14px) saturate(1.3);backdrop-filter:blur(14px) saturate(1.3);transition:transform .14s}
+html[data-theme="light"] .gl-tile:active{transform:scale(.97)}
+html[data-theme="light"] .gl-tile .gl-tic{width:38px;height:38px;border-radius:13px;display:grid;place-items:center;margin-bottom:auto;background:rgba(232,244,242,.95);color:#0F5E58;box-shadow:inset 0 1px 0 #fff,0 1px 2px rgba(8,60,56,.12)}
+html[data-theme="light"] .gl-tile .gl-tic svg{width:20px;height:20px}
+html[data-theme="light"] .gl-tile b{font:700 16px/1.2 var(--display);letter-spacing:-.015em}
+html[data-theme="light"] .gl-tile .gl-tval{font-size:13.5px;color:var(--muted)}
+html[data-theme="light"] .gl-tile.attn .gl-tval{color:#0F5E58;font-weight:700}
+html[data-theme="light"] .mo-hero .mo-big{font:700 60px/1 var(--display)!important;letter-spacing:-.04em}
+html[data-theme="light"] .mo-hero{padding:24px 24px 22px!important;gap:8px!important}
+@media (min-width:1024px){html[data-theme="light"] .gl-tiles{grid-template-columns:repeat(4,1fr)}}
 
 </style>
 </head>
@@ -3488,12 +3615,12 @@ html[data-theme="light"] .nc-m.mine .nc-b .btn.primary{color:#fff!important}
   <div class="alerts morebox" id="more" hidden role="menu" aria-label="More"></div>
   <div class="asst" id="asst" hidden role="dialog" aria-label="Assistant"></div>
   <nav class="nav" role="tablist" aria-label="Sections">
-    <button class="tab" role="tab" data-view="me"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M8 3v4M16 3v4M8.5 13.5l2.5 2.5 4.5-5"/></svg></span>Today <span class="count" id="c-mine" hidden>0</span></button>
-    <button class="tab" role="tab" data-view="projects"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 9h10M7 13h6"/></svg></span>Projects <span class="count" id="c-projects" hidden>0</span></button>
-    <button class="tab saltab" role="tab" data-view="partners"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19l5-6 4 3 7-9"/><path d="M15 7h5v5"/></svg></span>Sales <span class="count" id="c-partners" hidden>0</span></button>
-    <button class="tab" role="tab" data-view="chat"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.4A8 8 0 1 1 21 12z"/></svg></span>Chat <span class="count" id="c-chat" hidden>0</span></button>
+    <button class="tab" role="tab" data-view="me"><span class="ico"><svg class="i3d" width="22" height="22" viewBox="0 0 32 32" aria-hidden="true"><defs><linearGradient id="tb0tb" gradientUnits="userSpaceOnUse" x1="16" y1="7" x2="16" y2="29"><stop offset="0" stop-color="#F7FCFB"/><stop offset="1" stop-color="#C3E6E0"/></linearGradient><linearGradient id="tb0th" gradientUnits="userSpaceOnUse" x1="16" y1="6" x2="16" y2="13"><stop offset="0" stop-color="#2FB3A6"/><stop offset="1" stop-color="#0B6A6F"/></linearGradient><filter id="tb0ts" x="-30%" y="-30%" width="160%" height="170%"><feDropShadow dx="0" dy="1.6" stdDeviation="1.1" flood-color="#021B1D" flood-opacity=".55"/></filter></defs><g filter="url(#tb0ts)"><rect x="4" y="6.5" width="24" height="22.5" rx="6" fill="url(#tb0tb)" stroke="#8CCBC3" stroke-width=".9"/><path d="M4 12.5a6 6 0 0 1 6-6h12a6 6 0 0 1 6 6V14H4z" fill="url(#tb0th)"/><rect x="9.2" y="3.4" width="3.2" height="6.4" rx="1.6" fill="#0B5A5E"/><rect x="19.6" y="3.4" width="3.2" height="6.4" rx="1.6" fill="#0B5A5E"/><path d="M10.6 21.2l3.7 3.6 7.4-7.6" fill="none" stroke="#0D5E63" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M7.5 8.4c4-1 13-1 17 0" stroke="#fff" stroke-opacity=".6" stroke-width="1.1" fill="none" stroke-linecap="round"/></g></svg></span><span class="nm">Today</span><span class="count" id="c-mine" hidden>0</span></button>
+    <button class="tab" role="tab" data-view="projects"><span class="ico"><svg class="i3d" width="22" height="22" viewBox="0 0 32 32" aria-hidden="true"><defs><linearGradient id="tb1pa" gradientUnits="userSpaceOnUse" x1="8" y1="15" x2="24" y2="26"><stop offset="0" stop-color="#1E7E7B"/><stop offset="1" stop-color="#0B5458"/></linearGradient><linearGradient id="tb1pb" gradientUnits="userSpaceOnUse" x1="8" y1="10" x2="24" y2="21"><stop offset="0" stop-color="#3BB3A6"/><stop offset="1" stop-color="#127470"/></linearGradient><linearGradient id="tb1pc" gradientUnits="userSpaceOnUse" x1="8" y1="4" x2="24" y2="15"><stop offset="0" stop-color="#F2FFFC"/><stop offset="1" stop-color="#8EE3D6"/></linearGradient><linearGradient id="tb1pd" gradientUnits="userSpaceOnUse" x1="16" y1="20" x2="16" y2="30"><stop offset="0" stop-color="#06393C"/><stop offset="1" stop-color="#042629"/></linearGradient><linearGradient id="tb1pe" gradientUnits="userSpaceOnUse" x1="16" y1="15" x2="16" y2="25"><stop offset="0" stop-color="#0B5A5D"/><stop offset="1" stop-color="#083F42"/></linearGradient><linearGradient id="tb1pf" gradientUnits="userSpaceOnUse" x1="16" y1="10" x2="16" y2="20"><stop offset="0" stop-color="#2E9F95"/><stop offset="1" stop-color="#16716C"/></linearGradient><filter id="tb1ps" x="-30%" y="-30%" width="160%" height="170%"><feDropShadow dx="0" dy="1.6" stdDeviation="1.1" flood-color="#021B1D" flood-opacity=".55"/></filter></defs><g filter="url(#tb1ps)"><path d="M16 15l11.5 5.6L16 26.2l-11.5-5.6z" fill="url(#tb1pa)"/><path d="M4.5 20.6v2.8L16 29v-2.8z" fill="url(#tb1pd)"/><path d="M27.5 20.6v2.8L16 29v-2.8z" fill="url(#tb1pd)" opacity=".8"/><path d="M16 9.8l11.5 5.6L16 21.0l-11.5-5.6z" fill="url(#tb1pb)"/><path d="M4.5 15.4v2.8L16 23.8v-2.8z" fill="url(#tb1pe)"/><path d="M27.5 15.4v2.8L16 23.8v-2.8z" fill="url(#tb1pe)" opacity=".8"/><path d="M16 4.6l11.5 5.6L16 15.8l-11.5-5.6z" fill="url(#tb1pc)"/><path d="M4.5 10.2v2.8L16 18.6v-2.8z" fill="url(#tb1pf)"/><path d="M27.5 10.2v2.8L16 18.6v-2.8z" fill="url(#tb1pf)" opacity=".8"/><path d="M9.6 9.4L16 6.3" stroke="#fff" stroke-opacity=".85" stroke-width="1.3" stroke-linecap="round"/></g></svg></span><span class="nm">Projects</span><span class="count" id="c-projects" hidden>0</span></button>
+    <button class="tab saltab" role="tab" data-view="partners"><span class="ico"><svg class="i3d" width="22" height="22" viewBox="0 0 32 32" aria-hidden="true"><defs><linearGradient id="tb2sf" gradientUnits="userSpaceOnUse" x1="16" y1="9" x2="16" y2="28"><stop offset="0" stop-color="#45C7B7"/><stop offset="1" stop-color="#0E716E"/></linearGradient><linearGradient id="tb2st" gradientUnits="userSpaceOnUse" x1="16" y1="8" x2="16" y2="20"><stop offset="0" stop-color="#F2FFFC"/><stop offset="1" stop-color="#A8EDE2"/></linearGradient><linearGradient id="tb2sd" gradientUnits="userSpaceOnUse" x1="16" y1="9" x2="16" y2="28"><stop offset="0" stop-color="#0A5053"/><stop offset="1" stop-color="#06383B"/></linearGradient><filter id="tb2ss" x="-30%" y="-30%" width="160%" height="170%"><feDropShadow dx="0" dy="1.6" stdDeviation="1.1" flood-color="#021B1D" flood-opacity=".55"/></filter></defs><g filter="url(#tb2ss)"><path d="M3.6 20h5.4v8.2H3.6z" fill="url(#tb2sf)"/><path d="M3.6 20l2.2-1.8h5.4l-2.2 1.8z" fill="url(#tb2st)"/><path d="M9.0 20l2.2-1.8v8.2l-2.2 1.8z" fill="url(#tb2sd)"/><path d="M11.6 15h5.4v13.2H11.6z" fill="url(#tb2sf)"/><path d="M11.6 15l2.2-1.8h5.4l-2.2 1.8z" fill="url(#tb2st)"/><path d="M17.0 15l2.2-1.8v13.2l-2.2 1.8z" fill="url(#tb2sd)"/><path d="M19.6 9.4h5.4v18.8H19.6z" fill="url(#tb2sf)"/><path d="M19.6 9.4l2.2-1.8h5.4l-2.2 1.8z" fill="url(#tb2st)"/><path d="M25.0 9.4l2.2-1.8v18.8l-2.2 1.8z" fill="url(#tb2sd)"/><path d="M4 13.2l7.2-5.6 4.4 3.1 8.6-7.2" fill="none" stroke="#0D5E63" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M20.3 3.4h4.8v4.8" fill="none" stroke="#0D5E63" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></g></svg></span><span class="nm">Sales</span><span class="count" id="c-partners" hidden>0</span></button>
+    <button class="tab" role="tab" data-view="chat"><span class="ico"><svg class="i3d" width="22" height="22" viewBox="0 0 32 32" aria-hidden="true"><defs><linearGradient id="tb3ca" gradientUnits="userSpaceOnUse" x1="2" y1="4" x2="22" y2="22"><stop offset="0" stop-color="#2FA89F"/><stop offset="1" stop-color="#0A5458"/></linearGradient><linearGradient id="tb3cb" gradientUnits="userSpaceOnUse" x1="16" y1="11" x2="16" y2="29"><stop offset="0" stop-color="#F7FCFB"/><stop offset="1" stop-color="#C3E6E0"/></linearGradient><filter id="tb3cs" x="-30%" y="-30%" width="160%" height="170%"><feDropShadow dx="0" dy="1.6" stdDeviation="1.1" flood-color="#021B1D" flood-opacity=".55"/></filter></defs><g filter="url(#tb3cs)"><path d="M6 3.5h13a4.5 4.5 0 0 1 4.5 4.5v6.5a4.5 4.5 0 0 1-4.5 4.5h-8l-4.6 3.6c-.5.4-1.3 0-1.3-.6v-3A4.5 4.5 0 0 1 1.5 14.5V8A4.5 4.5 0 0 1 6 3.5z" fill="url(#tb3ca)"/><path d="M14.5 11h12a4.5 4.5 0 0 1 4.5 4.5v6a4.5 4.5 0 0 1-4.5 4.5h-.5v3.3c0 .6-.7.9-1.2.5l-4.2-3.8h-6.1a4.5 4.5 0 0 1-4.5-4.5v-6a4.5 4.5 0 0 1 4.5-4.5z" fill="url(#tb3cb)" stroke="#8CCBC3" stroke-width=".9"/><circle cx="16" cy="18.5" r="1.8" fill="#0D5E63"/><circle cx="20.75" cy="18.5" r="1.8" fill="#0D5E63"/><circle cx="25.5" cy="18.5" r="1.8" fill="#0D5E63"/></g></svg></span><span class="nm">Chat</span><span class="count" id="c-chat" hidden>0</span></button>
     <button class="tab agtab tab-gone" role="tab" data-view="agent"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.9 5.6L19.5 10l-5.6 1.9L12 17.5l-1.9-5.6L4.5 10l5.6-1.4z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg></span>Agent</button>
-    <button class="tab" role="tab" data-view="money"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="6" width="19" height="12" rx="2"/><circle cx="12" cy="12" r="2.6"/><path d="M6 9.5v5M18 9.5v5"/></svg></span>Money <span class="count" id="c-money" hidden>0</span></button>
+    <button class="tab" role="tab" data-view="money"><span class="ico"><svg class="i3d" width="22" height="22" viewBox="0 0 32 32" aria-hidden="true"><defs><linearGradient id="tb4mt" gradientUnits="userSpaceOnUse" x1="6" y1="8" x2="26" y2="16"><stop offset="0" stop-color="#FFEBB0"/><stop offset="1" stop-color="#F2AE2E"/></linearGradient><linearGradient id="tb4me" gradientUnits="userSpaceOnUse" x1="16" y1="10" x2="16" y2="30"><stop offset="0" stop-color="#E3A02A"/><stop offset="1" stop-color="#9C5D0A"/></linearGradient><filter id="tb4ms" x="-30%" y="-30%" width="160%" height="170%"><feDropShadow dx="0" dy="1.6" stdDeviation="1.1" flood-color="#021B1D" flood-opacity=".55"/></filter></defs><g filter="url(#tb4ms)"><path d="M5 22.4v3.4c0 2.1 4.9 3.8 11 3.8s11-1.7 11-3.8V22.4z" fill="url(#tb4me)"/><ellipse cx="16" cy="22.4" rx="11" ry="3.8" fill="url(#tb4mt)"/><path d="M5 16.6v3.4c0 2.1 4.9 3.8 11 3.8s11-1.7 11-3.8V16.6z" fill="url(#tb4me)"/><ellipse cx="16" cy="16.6" rx="11" ry="3.8" fill="url(#tb4mt)"/><path d="M5 10.8v3.4c0 2.1 4.9 3.8 11 3.8s11-1.7 11-3.8V10.8z" fill="url(#tb4me)"/><ellipse cx="16" cy="10.8" rx="11" ry="3.8" fill="url(#tb4mt)"/><ellipse cx="16" cy="10.8" rx="6.6" ry="2.1" fill="none" stroke="#B87710" stroke-width="1.2"/><path d="M8.6 9.5c2.4-1.3 9.6-1.7 14.4-.4" stroke="#fff" stroke-opacity=".9" stroke-width="1.1" fill="none" stroke-linecap="round"/></g></svg></span><span class="nm">Money</span><span class="count" id="c-money" hidden>0</span></button>
     <button class="tab moretab" id="more-tab" type="button" aria-haspopup="menu" aria-expanded="false"><span class="ico"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg></span>More</button>
     <button class="tab settab tab-gone" role="tab" data-view="settings"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></span>Settings</button>
   </nav>
@@ -3533,9 +3660,9 @@ html[data-theme="light"] .nc-m.mine .nc-b .btn.primary{color:#fff!important}
   <section id="view-chat" hidden>
     <div class="nc" id="nc" data-screen="conv">
       <aside class="nc-list" aria-label="Chats">
-        <div class="nc-lhead"><h2 class="nc-h1">Chats</h2><span class="spacer"></span>
-          <button type="button" class="nc-ib teal" id="nc-new" aria-label="New chat" title="New chat"><span class="nic"><svg aria-hidden="true"><use href="#ni-edit"/></svg></span></button></div>
-        <label class="nc-search"><span class="nic"><svg aria-hidden="true"><use href="#ni-search"/></svg></span><input id="nc-q" placeholder="Search chats and messages" autocomplete="off" aria-label="Search chats and messages"></label>
+        <div class="nc-lhead"><h2 class="nc-h1">Chat</h2><p class="nc-lede" id="nc-lede"></p></div>
+        <div class="nc-srow"><label class="nc-search"><span class="nic"><svg aria-hidden="true"><use href="#ni-search"/></svg></span><input id="nc-q" placeholder="Search chats and messages" autocomplete="off" aria-label="Search chats and messages"></label>
+          <button type="button" class="btn nc-newbtn" id="nc-new" aria-label="New chat" title="New chat"><span class="nic"><svg aria-hidden="true"><use href="#ni-edit"/></svg></span> New chat</button></div>
         <div class="nc-filters" id="nc-filters"></div>
         <div class="nc-chats" id="nc-chats"></div>
       </aside>
@@ -3739,7 +3866,7 @@ html[data-theme="light"] .nc-m.mine .nc-b .btn.primary{color:#fff!important}
     setTimeout(function () { stuck(false) }, 20000);
   })();
 </script>
-<script type="module" src="assets/app-20261228162315.js"></script>
+<script type="module" src="assets/app-20261228181055.js"></script>
     <svg width="0" height="0" style="position:absolute" aria-hidden="true" id="nc-icons">
       <symbol id="ni-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></symbol>
       <symbol id="ni-edit" viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></symbol>
