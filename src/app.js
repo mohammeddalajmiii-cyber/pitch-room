@@ -5366,7 +5366,7 @@ function renderMe() {
         el("span", { class: "mx-bar", "aria-hidden": "true" }, el("i", { style: `width:${pct}%` })),
         el("span", { class: "mx-pl" }, !n ? "No plan yet" : st.cur ? `Stage ${st.cur.i + 1} of ${n} · ${st.cur.ph.name}` : "All stages done"));
     })));
-    if (held.length) colB.append(el("details", { class: "td-fold plain" }, el("summary", {}, `On hold (${held.length})`),
+    if (held.length) colB.append(el("details", { class: "mx-card td-fold" }, el("summary", {}, el("span", {}, `On hold (${held.length})`), meIc(ME_IC.down)),
       el("div", { class: "tl-list" }, held.map(p => el("button", { class: "tl-proj", onclick: () => { location.hash = "project-" + p.id } }, el("b", {}, p.title), el("span", { class: "label" }, "On hold"))))));
   }
 
