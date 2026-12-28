@@ -458,9 +458,24 @@ function syncPartnerEarnings() {
     }
   }, 2000);
 }
+// The side bar on a computer lists your projects under the five places, as in the laptop sample
+function sideMine() {
+  const nav = $("#app>.nav"); if (!nav || !me) return;
+  let box = $("#side-mine");
+  if (!box) { box = el("div", { class: "side-mine", id: "side-mine" }); const more = $("#more-tab"); more ? nav.insertBefore(box, more) : nav.append(box) }
+  const mine = ideas.filter(p => p.status === "approved" && projTeam(p).includes(me) && !isPaused(p)).sort((a, b) => (isActive(b) ? 1 : 0) - (isActive(a) ? 1 : 0) || prioRank(a) - prioRank(b)).slice(0, 4);
+  const sig = mine.map(p => { const ts = tasksOf(p), st = stageMap(p); return [p.id, p.title, ts.filter(t => t.done).length, ts.length, st.cur ? st.cur.i : -1, st.list.length].join(":") }).join("|");
+  if (box.dataset.sig === sig) return; box.dataset.sig = sig;
+  box.replaceChildren(...(mine.length ? [el("h2", {}, "Your projects"), ...mine.map(p => {
+    const ts = tasksOf(p), dn = ts.filter(t => t.done).length, pct = ts.length ? Math.round(dn / ts.length * 100) : 0, st = stageMap(p), n = st.list.length;
+    return el("a", { href: "#project-" + p.id }, el("b", {}, p.title), el("span", { class: "mx-bar", "aria-hidden": "true" }, el("i", { style: `width:${pct}%` })),
+      el("small", {}, !n ? "No plan yet" : st.cur ? `Stage ${st.cur.i + 1} of ${n}, ${st.cur.ph.name}` : "All stages done"));
+  })] : []));
+}
+
 function renderAll() {
   sheetUsed = false;
-  syncPartnerEarnings(); if (live) { syncClientPay(); fixOldTeams() } renderSearch(); renderMore(); maybeWeekly();
+  syncPartnerEarnings(); if (live) { syncClientPay(); fixOldTeams() } renderSearch(); renderMore(); sideMine(); maybeWeekly();
   const voting = ideas.filter(i => i.status === "voting").sort((a, b) => b.createdAt - a.createdAt);
   const removed = ideas.filter(i => i.status === "removed");
   const projects = ideas.filter(i => i.status === "approved").sort((a, b) => (a.approvedAt || 0) - (b.approvedAt || 0));
@@ -3915,6 +3930,8 @@ function renderLog(k, fresh) {
     const b = el("div", { class: "nc-b" + (rich ? " rich" : "") + (hit ? " hl" : "") + (emo ? " emo" : "") + (inl ? " tm" : "") + (rtl ? " rtl" : ""), tabindex: "0", role: "button", "aria-label": "Message options",
       onclick: e => { if (String(getSelection()) || e.target.closest("a, button, audio, video")) return; openSheet(m.id) },
       onkeydown: e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); openSheet(m.id) } } },
+      // on a computer the name sits inside the bubble, as in the laptop sample (the phone keeps it above)
+      !mine && !grouped && !u ? el("span", { class: "nc-bwho" }, chatName(m.by)) : null,
       m.fwd ? el("span", { class: "nc-fwd" }, nIc("fwd"), "Forwarded") : null,
       m.replyTo ? el("button", { type: "button", class: "nc-quote", onclick: e => { e.stopPropagation(); if (orig) ncJump(orig.id) } }, el("b", {}, orig ? (orig.by === me ? "You" : firstOf(orig.by)) : "Message"), el("span", { dir: "auto" }, orig ? msgSummary(orig) : "This message was deleted")) : null,
       voice ? voiceEl(m.file) : m.file ? attachmentEl(m.file) : null,
