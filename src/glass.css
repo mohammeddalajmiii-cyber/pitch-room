@@ -380,3 +380,91 @@ html[data-theme="light"] .nc-search #nc-q{background:transparent!important;box-s
   html[data-theme="light"] .side-mine small{font-size:13px;color:var(--muted)}
   html[data-theme="light"] .side-mine .mx-bar{display:block;height:4px;margin:6px 0 5px}
 }
+/* ===== computer: the laptop sample's side bar and frame ===== */
+.i3d-d,.side-foot{display:none}
+@media (min-width:1024px){
+  /* no top bar: the page starts at the very top; search, alerts and you are at the foot of the side bar */
+  html[data-theme="light"] #app>.topbar{height:0!important;min-height:0!important;padding:0!important;margin:0 0 30px!important;background:none!important;border:0!important;box-shadow:none!important}
+  html[data-theme="light"] #app>.topbar>:not(.brand){display:none!important}
+  html[data-theme="light"] #app>.topbar .brand{top:22px!important;left:24px!important;font-size:21px!important}
+  html[data-theme="light"] .brand-sub,html[data-theme="light"] #app>.nav::before{display:none!important}
+  html[data-theme="light"] #app>.nav{padding-top:74px!important}
+  html[data-theme="light"] html.has-add #app>.nav,html.has-add[data-theme="light"] #app>.nav{padding-top:128px!important}
+  /* the sample's bigger 3D symbols */
+  html[data-theme="light"] #app>.nav .tab .ico{width:30px!important;height:30px!important}
+  html[data-theme="light"] #app>.nav .tab .ico svg{width:24px!important;height:24px!important}
+  html[data-theme="light"] #app>.nav .tab .ico:has(.i3d-d) .i3d{display:none!important}
+  html[data-theme="light"] #app>.nav .tab .ico .i3d-d{display:block;width:26px!important;height:26px!important;overflow:visible}
+  html[data-theme="light"] #app>.nav .tab[aria-selected="true"] .ico{transform:scale(1.08)}
+  html[data-theme="light"] #app>.nav .tab{height:44px;font-size:15px!important}
+  html[data-theme="light"] #app>.nav .tab .count{min-width:21px;height:21px;border-radius:11px;font:700 12px/21px var(--body)!important;padding:0 6px!important}
+  /* the foot */
+  html[data-theme="light"] .side-foot{display:grid;gap:2px;margin-top:auto;padding-top:10px}
+  html[data-theme="light"] .side-foot .sf-row{display:flex;align-items:center;gap:11px;width:100%;height:42px;border-radius:21px;padding:0 12px;border:0;background:none;color:var(--ink);font:500 15px var(--body);cursor:pointer}
+  html[data-theme="light"] .side-foot .sf-row:hover{background:rgba(255,255,255,.62)}
+  html[data-theme="light"] .side-foot .sf-ic{width:26px;height:26px;display:grid;place-items:center;margin:0 -2px}
+  html[data-theme="light"] .side-foot kbd{margin-left:auto;font:500 12px/1 var(--body);border-radius:6px;padding:4px 7px;background:rgba(15,94,88,.075);color:var(--muted)}
+  html[data-theme="light"] .side-foot .count{margin-left:auto;position:static!important;min-width:21px;height:21px;border-radius:11px;padding:0 6px;background:#0B5751;color:#fff;font:700 12px/21px var(--body);font-style:normal;text-align:center}
+  html[data-theme="light"] .side-foot .count[hidden]{display:none}
+  html[data-theme="light"] .side-foot .sf-me{display:flex;align-items:center;gap:11px;width:100%;height:58px;border-radius:18px;margin-top:6px;padding:0 10px;border:0;cursor:pointer;color:var(--ink);text-align:left;
+    background:rgba(255,255,255,.62);box-shadow:inset 0 1px 0 rgba(255,255,255,.95),inset 0 0 0 1px rgba(255,255,255,.55),0 1px 1px rgba(8,60,56,.05),0 4px 8px -3px rgba(8,60,56,.07),0 18px 28px -16px rgba(8,60,56,.2)}
+  html[data-theme="light"] .side-foot .sf-me .av{width:32px;height:32px;border-radius:50%;object-fit:cover;flex:none}
+  html[data-theme="light"] .side-foot .sf-who{flex:1;min-width:0;display:grid}
+  html[data-theme="light"] .side-foot .sf-who b{font-weight:600;line-height:1.25}
+  html[data-theme="light"] .side-foot .sf-who small{font-size:13px;color:var(--muted);white-space:nowrap}
+  html[data-theme="light"] .side-foot .sf-dots{color:var(--muted);letter-spacing:1px;font-weight:700}
+  /* menus that used to open under the top bar now open beside the foot of the side bar */
+  html[data-theme="light"] #alerts:not(.searchbox),html[data-theme="light"] .alerts.morebox{top:auto!important;right:auto!important;left:calc(var(--side) + 12px)!important;bottom:20px!important}
+
+  /* the chat list column sits flush to the top, its search fits, the filters stay on one line */
+  html[data-theme="light"] #view-chat .nc{height:calc(100dvh - 30px)!important;margin-top:-30px!important}
+  html[data-theme="light"] .nc-list{border-radius:0!important}
+  html[data-theme="light"] .nc-srow .nc-search{box-sizing:border-box;max-width:100%}
+  html[data-theme="light"] .nc-filters{flex-wrap:nowrap!important;overflow-x:auto;scrollbar-width:none}
+  html[data-theme="light"] .nc-filters::-webkit-scrollbar{display:none}
+  /* the open chat: no buttons in the header unless you point at it; the name opens the chat's details */
+  html[data-theme="light"] .nc-head .nc-hbar .nc-ib{opacity:0;transition:opacity .2s}
+  html[data-theme="light"] .nc-head:hover .nc-hbar .nc-ib,html[data-theme="light"] .nc-head:focus-within .nc-hbar .nc-ib{opacity:1}
+  html[data-theme="light"] .nc-head .nc-hmain .nc-av.team{border-radius:13px!important;background:rgba(15,94,88,.11)!important;color:#0B5751!important}
+  /* time on its own line under the text, as in the sample */
+  html[data-theme="light"] .nc-b.tm{display:block!important}
+  html[data-theme="light"] .nc-b .nc-meta{justify-content:flex-start!important;margin-top:3px!important;float:none!important;position:static!important;font-size:12.5px!important}
+  html[data-theme="light"] .nc-m.mine .nc-b .nc-meta{color:#DDF3EF!important}
+  /* the weekly summary reads like a message from the team */
+  html[data-theme="light"] .nc-weekly{border:0!important;border-left:0!important;max-width:min(560px,74%)!important;border-radius:20px 20px 20px 6px!important;background:rgba(255,255,255,.62)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.95),inset 0 0 0 1px rgba(255,255,255,.55),0 1px 1px rgba(8,60,56,.05),0 4px 8px -3px rgba(8,60,56,.07),0 18px 28px -16px rgba(8,60,56,.2)!important;padding:11px 15px!important}
+  /* the message box: a round field and the round teal send button */
+  html[data-theme="light"] #chat-emoji{display:none!important}
+  html[data-theme="light"] .nc-bar{position:relative}
+  html[data-theme="light"] .nc-bar #chat-attach{position:absolute;left:8px;top:50%;transform:translateY(-50%);z-index:2;width:32px!important;height:32px!important;background:none!important;box-shadow:none!important;color:var(--muted)!important}
+  html[data-theme="light"] .nc-bar #chat-input{padding-left:44px!important}
+}
+/* the sample's progress rail: slanted pieces, one per stage, the lit part with a slow sweep */
+.rail{--h:7px;--gap:3px;position:relative;display:block;height:var(--h);container-type:inline-size;margin:6px 0 5px}
+.rail:before,.rail>i:before{--p:calc((100cqw + var(--gap))/var(--n,1)*.9397);--cut:repeating-linear-gradient(110deg,#000 0 calc(var(--p) - var(--gap)),transparent calc(var(--p) - var(--gap) + .4px) calc(var(--p) - .4px),#000 var(--p));content:"";position:absolute;inset:0;border-radius:3.5px;-webkit-mask:var(--cut);mask:var(--cut)}
+.rail:not([style*="--n"]):before,.rail:not([style*="--n"])>i:before{-webkit-mask:none;mask:none}
+.rail:before{background:linear-gradient(180deg,rgba(8,60,56,.24),rgba(8,60,56,.1) 55%,rgba(255,255,255,.35))}
+.rail>i{position:relative;display:block;height:var(--h);max-width:100%;filter:drop-shadow(0 1px 1px rgba(8,60,56,.2)) drop-shadow(0 0 5px rgba(42,180,162,.42))}
+.rail>i:before{background:linear-gradient(180deg,rgba(255,255,255,.5) 0,rgba(255,255,255,.06) 42%,rgba(4,50,46,.16) 100%),linear-gradient(100deg,rgba(96,226,206,0) 34%,rgba(96,226,206,.5) 50%,rgba(96,226,206,0) 66%) 130% 0/260% 100% no-repeat,linear-gradient(90deg,#0B5751,#17877B 55%,#43CDB9);clip-path:polygon(0 0,100% 0,calc(100% - 3.3px) 100%,0 100%);animation:railsweep 4.2s cubic-bezier(.45,.05,.4,1) infinite}
+.rail>i[style*="width:100%"]:before{clip-path:none}
+@keyframes railsweep{0%,22%{background-position:0 0,130% 0,0 0}78%,100%{background-position:0 0,-30% 0,0 0}}
+@media (prefers-reduced-motion:reduce){.rail>i:before{animation:none}}
+@media (min-width:1024px){
+  html[data-theme="light"] #me-btn,html[data-theme="light"] #app>.topbar #me-av{display:none!important}
+  /* Chat uses the whole width beside the side bar, top to bottom */
+  html[data-theme="light"] #app>#view-chat{max-width:none!important;margin:0 calc(-1 * var(--gut))!important}
+  html[data-theme="light"] #view-chat .nc{height:100dvh!important;margin:-30px 0 -64px!important}
+  html[data-theme="light"] #view-chat .nc-list{padding-top:24px!important}
+}
+/* a short computer screen: the side bar tightens, as the sample does */
+@media (min-width:1024px) and (max-height:820px){
+  html[data-theme="light"] #app>.nav .tab{height:40px}
+  html[data-theme="light"] .side-mine{margin:12px 0 4px;gap:0}
+  html[data-theme="light"] .side-foot .sf-row{height:38px}
+  html[data-theme="light"] .side-foot .sf-me{height:54px}
+}
+@media (min-width:1024px){
+  html.has-add[data-theme="light"] #app>.nav{padding-top:142px!important}
+  html[data-theme="light"] .nc-srow .nc-search{margin:0!important;width:100%!important}
+}
+.rail.lg{--h:9px;--gap:4px;margin:12px 0 10px}
+@media (max-width:1023px){html[data-theme="light"] #app>.nav .tab .ico svg.i3d-d,#app>.nav .tab .ico svg.i3d-d{display:none!important}}

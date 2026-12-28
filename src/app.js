@@ -458,6 +458,27 @@ function syncPartnerEarnings() {
     }
   }, 2000);
 }
+// On a computer, search, alerts and your profile sit at the bottom of the side bar, as in the laptop sample.
+// They press the same buttons as the top bar, which a computer doesn't show.
+function sideFoot(pic) {
+  const nav = $("#app>.nav"); if (!nav || !me) return;
+  let box = $("#side-foot");
+  if (!box) {
+    const ic = d => { const x = el("span", { class: "sf-ic", "aria-hidden": "true" }); x.innerHTML = d; return x };
+    box = el("div", { class: "side-foot", id: "side-foot" },
+      el("button", { type: "button", class: "sf-row", onclick: e => { e.stopPropagation(); $("#search-btn").click() } }, ic(SF_SEARCH), el("span", {}, "Search"), el("kbd", {}, "Ctrl K")),
+      el("button", { type: "button", class: "sf-row", id: "sf-alerts", onclick: e => { e.stopPropagation(); $("#bell").click() } }, ic(SF_BELL), el("span", {}, "Alerts"), el("i", { class: "count", hidden: true })),
+      el("button", { type: "button", class: "sf-me", onclick: e => { e.stopPropagation(); $("#me-btn").click() } }, el("img", { class: "av", alt: "" }), el("span", { class: "sf-who" }, el("b", {}), el("small", {}, "Profile and skills")), el("span", { class: "sf-dots", "aria-hidden": "true" }, "···")));
+    nav.append(box);
+  }
+  const n = $("#c-alerts"), c = $("#sf-alerts .count"); c.textContent = n ? n.textContent : ""; c.hidden = !n || n.hidden;
+  const img = $(".sf-me img", box); if (img.getAttribute("src") !== pic) img.src = pic;
+  const nm = ((realName(me) || "").split(/\s+/)[0]) || "You"; if ($(".sf-who b", box).textContent !== nm) $(".sf-who b", box).textContent = nm;
+  $(".sf-me", box).setAttribute("aria-label", nm + ", your profile and more");
+}
+const SF_SEARCH = '<svg viewBox="0 0 32 32" width="24" height="24"><defs><linearGradient id="sfs1" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#E9FFFB"/><stop offset="1" stop-color="#8FD9CD"/></linearGradient><linearGradient id="sfs2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2FA89F"/><stop offset="1" stop-color="#0A5458"/></linearGradient><filter id="sfsh" x="-30%" y="-30%" width="160%" height="170%"><feDropShadow dx="0" dy="1.6" stdDeviation="1.1" flood-color="#021B1D" flood-opacity=".5"/></filter></defs><g filter="url(#sfsh)"><path d="M19.5 20.5l6.8 6.8" stroke="#0A4F52" stroke-width="5" stroke-linecap="round"/><circle cx="13.5" cy="13.5" r="9.5" fill="url(#sfs2)"/><circle cx="13.5" cy="13.5" r="6.6" fill="url(#sfs1)"/><path d="M9.6 11.2a4.6 4.6 0 0 1 4-3" stroke="#fff" stroke-width="1.6" stroke-linecap="round" fill="none"/></g></svg>';
+const SF_BELL = '<svg viewBox="0 0 32 32" width="24" height="24"><defs><linearGradient id="sfb1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFE9A3"/><stop offset=".6" stop-color="#F2B233"/><stop offset="1" stop-color="#C67A0C"/></linearGradient><filter id="sfbh" x="-30%" y="-30%" width="160%" height="170%"><feDropShadow dx="0" dy="1.6" stdDeviation="1.1" flood-color="#2B1A02" flood-opacity=".45"/></filter></defs><g filter="url(#sfbh)"><circle cx="16" cy="26.4" r="3" fill="#B06A08"/><path d="M16 3.5c-5.4 0-9 4-9 9.3v5.4L4.4 22.3c-.6 1 .1 2.2 1.3 2.2h20.6c1.2 0 1.9-1.2 1.3-2.2L25 18.2v-5.4c0-5.3-3.6-9.3-9-9.3z" fill="url(#sfb1)"/><path d="M10.5 9.5c1-2 3-3.2 5.3-3.4" stroke="#fff" stroke-opacity=".85" stroke-width="1.5" stroke-linecap="round" fill="none"/></g></svg>';
+
 // The side bar on a computer lists your projects under the five places, as in the laptop sample
 function sideMine() {
   const nav = $("#app>.nav"); if (!nav || !me) return;
@@ -468,7 +489,8 @@ function sideMine() {
   if (box.dataset.sig === sig) return; box.dataset.sig = sig;
   box.replaceChildren(...(mine.length ? [el("h2", {}, "Your projects"), ...mine.map(p => {
     const ts = tasksOf(p), dn = ts.filter(t => t.done).length, pct = ts.length ? Math.round(dn / ts.length * 100) : 0, st = stageMap(p), n = st.list.length;
-    return el("a", { href: "#project-" + p.id }, el("b", {}, p.title), el("span", { class: "mx-bar", "aria-hidden": "true" }, el("i", { style: `width:${pct}%` })),
+    const at = !n ? 0 : st.cur ? st.cur.i + .5 : n;
+    return el("a", { href: "#project-" + p.id }, el("b", {}, p.title), el("span", { class: "rail", style: n > 1 ? `--n:${n}` : "", "aria-hidden": "true" }, el("i", { style: `width:${n ? Math.min(100, at / n * 100) : pct}%` })),
       el("small", {}, !n ? "No plan yet" : st.cur ? `Stage ${st.cur.i + 1} of ${n}, ${st.cur.ph.name}` : "All stages done"));
   })] : []));
 }
@@ -502,6 +524,7 @@ function renderAll() {
   renderAssistant();
   renderUniversalProblemPop();
   const meAv = $("#me-av"); const src = (people[me] || {}).pic || (myProfile && myProfile.photo) || (people[me] || {}).photo || initialsAv(me); if (meAv.getAttribute("src") !== src) meAv.src = src;
+  sideFoot(src);
   sheetCleanup();
   saveCache();
   renderChat();
@@ -1851,7 +1874,7 @@ function projCard2(p) {
   const why = (h.id === "stuck" || h.id === "attn") && h.why ? h.why.replace(/\.$/, "") : "";
   return el("button", { class: "mx-card pj-card" + (why ? " bad" : ""), onclick: () => { location.hash = "project-" + p.id } },
     el("span", { class: "pj-top" }, el("b", {}, p.title), el("span", { class: "pt-h " + h.id }, h.label)),
-    n || isPaused(p) ? el("span", { class: "mx-bar", "aria-hidden": "true" }, el("i", { style: `width:${pct}%` })) : null,
+    n || isPaused(p) ? el("span", { class: "rail lg", style: n > 1 ? `--n:${n}` : "", "aria-hidden": "true" }, el("i", { style: `width:${n ? Math.min(100, (st.cur ? st.cur.i + .5 : n) / n * 100) : pct}%` })) : null,
     el("span", { class: "pj-sub" }, [where, mine ? `${mine} ${mine === 1 ? "task needs" : "tasks need"} you` : ""].filter(Boolean).join(" · ")),
     why ? el("span", { class: "pj-why" }, why) : null);
 }
@@ -3399,7 +3422,7 @@ async function ncSend() {
     else render();
     return;
   }
-  if (!text && !pending.length) { startRec(); return }
+  if (!text && !pending.length) { if (addWide()) { inp.focus(); return } startRec(); return }
   inp.value = ""; autoGrow(inp); ncDrafts[k] = ""; closeMentions(); if (chatEmojiOpen) $("#chat-emoji").click();
   await fbReady;
   let replyTo = chatReply && msgById(chatReply) ? chatReply : null;
@@ -3737,7 +3760,7 @@ function renderChatList(cur, rows) {
   const talking = rest.filter(r => r.last), quiet = rest.filter(r => !r.last);
   const row = r => el("button", { type: "button", class: "nc-row" + (r.unread && !r.muted ? " unread" : "") + (r.last ? "" : " quiet"), "aria-current": String(r.k === cur), onclick: () => openRow(r) }, rowAv(r),
     el("span", { class: "nc-rmain" }, el("span", { class: "nc-cname" }, el("span", { class: "t" }, r.title),
-      r.kind === "ideas" && r.needVote ? el("span", { class: "nc-tag vote" }, `${r.needVote} to vote`) : r.partner && r.last ? el("span", { class: "nc-tag" }, r.kind === "pgroup" ? "Partners" : "Partner") : null), previewEl(r)),
+      r.kind === "ideas" && r.needVote ? el("span", { class: "nc-tag vote" }, `${r.needVote} to vote`) : r.partner && r.last ? el("span", { class: "nc-tag" }, r.kind === "pgroup" ? "Partners" : "Partner") : null), r.kind === "ideas" && r.needVote && matchMedia("(min-width: 1024px)").matches ? el("span", { class: "nc-cprev" }, `${r.needVote} ${r.needVote === 1 ? "idea" : "ideas"} to vote on`) : previewEl(r)),
     el("span", { class: "nc-cmeta" + (r.unread && !r.muted ? " unread" : "") }, r.last ? whenShort(r.last.at) : "",
       el("span", { class: "nc-badges" }, r.muted ? nIc("mute") : null, r.mention ? el("span", { class: "nc-at" }, "@") : null, r.unread ? el("span", { class: "nc-count" + (r.muted ? " muted" : "") }, String(r.unread)) : null)));
   const out = [];
@@ -3811,7 +3834,7 @@ function kbBarTip() {
 function renderHead(k) {
   const typers = typersIn(k), p = projOfKey(k), u = chatWith();
   // under the name: who's in this chat (or, for one person, whether they're here)
-  const sub = typers.length ? typingWord(k, typers) : k === "ideas" ? "Pitch and vote on ideas" : u ? (isPartnerUid(u) ? "Partner · " : "") + (isOnline(u) ? "Online" : lastSeenText(u)) : peopleLine(chatMembers(k));
+  const sub = typers.length ? typingWord(k, typers) : k === "ideas" ? "Pitch and vote on ideas" : k === "team" ? "The whole team" : u ? (isPartnerUid(u) ? "Partner · " : "") + (isOnline(u) ? "Online" : lastSeenText(u)) : peopleLine(chatMembers(k));
   // as in the sample: a thin bar with "‹ Chats" and the buttons, then the chat's face and name, large
   $("#chat-head").replaceChildren(
     el("div", { class: "nc-hbar" },
@@ -3978,9 +4001,10 @@ function startReply(id) { chatReply = id; chatEdit = null; ncSheet = null; rende
 /* the message box */
 function updateSendBtn() {
   const b = $("#chat-send"), has = !!$("#chat-input").value.trim() || pending.length > 0 || !!chatEdit;
-  const want = chatEdit ? "check" : has ? "send" : "mic";
+  // on a computer the round button is always Send, as in the laptop sample (a voice message is in the + menu there)
+  const want = chatEdit ? "check" : has || addWide() ? "send" : "mic";
   if (b.dataset.ic !== want) { b.dataset.ic = want; b.replaceChildren(nIc(want)) }
-  b.setAttribute("aria-label", chatEdit ? "Save" : has ? "Send" : "Record a voice message"); b.title = chatEdit ? "Save" : has ? "Send" : "Record a voice message";
+  const lbl = chatEdit ? "Save" : want === "send" ? "Send" : "Record a voice message"; b.setAttribute("aria-label", lbl); b.title = lbl;
   b.disabled = sending;
 }
 function renderComposer(k) {
@@ -4009,6 +4033,7 @@ function renderPlus() {
     it("image", "Photos and videos", "Send several at once", () => $("#chat-photo").click()),
     touch ? it("camera", "Camera", null, () => $("#chat-camera").click()) : null,
     it("file", "File", "PDF, design files, anything up to 10 MB", () => $("#chat-file").click()),
+    addWide() ? it("mic", "Voice message", "Record from your computer's microphone", () => startRec()) : null,
     k && !k.startsWith("dm:") ? it("poll", "Poll", "Let the team vote", () => { ncForm = "poll"; ncPollN = 2; setTimeout(() => { const n = document.getElementById("nc-pq"); if (n) n.focus() }, 0) }) : null,
     p && canPlan(p) ? it("task", "Task", "Give someone a task in this project", () => { ncForm = "task"; setTimeout(() => { const n = document.getElementById("nc-tt"); if (n) n.focus() }, 0) }) : null].filter(Boolean));
 }
@@ -5391,7 +5416,7 @@ function renderMe() {
       const ts = tasksOf(p), dn = ts.filter(t => t.done).length, pct = ts.length ? Math.round(dn / ts.length * 100) : 0, st = stageMap(p), n = st.list.length;
       return el("button", { class: "mx-card mx-proj", onclick: () => { location.hash = "project-" + p.id } },
         el("span", { class: "td-ptop" }, el("b", {}, p.title), meIc(ME_IC.chev)),
-        el("span", { class: "mx-bar", "aria-hidden": "true" }, el("i", { style: `width:${pct}%` })),
+        el("span", { class: "rail lg", style: n > 1 ? `--n:${n}` : "", "aria-hidden": "true" }, el("i", { style: `width:${n ? Math.min(100, (st.cur ? st.cur.i + .5 : n) / n * 100) : pct}%` })),
         el("span", { class: "mx-pl" }, !n ? "No plan yet" : st.cur ? `Stage ${st.cur.i + 1} of ${n} · ${st.cur.ph.name}` : "All stages done"));
     })));
     if (held.length) colB.append(el("details", { class: "mx-card td-fold" }, el("summary", {}, el("span", {}, `On hold (${held.length})`), meIc(ME_IC.down)),
