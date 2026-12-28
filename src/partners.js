@@ -549,8 +549,8 @@ let phTab = "leads", phView = "board", phGid = "", phSt = "", phQ = "", phDelM =
 function renderPartnersHub(box) {
   const now = Date.now(), wk = 7 * 864e5;
   box.classList.add("phub");
-  box.append(el("div", { class: "ph-head" }, el("h1", { class: "ph-h1" }, "Partners"),
-    el("span", { class: "ph-sub" }, "People in Egypt and around the world who bring us clients."), el("span", { class: "spacer" }),
+  box.append(el("div", { class: "ph-head" }, el("h1", { class: "ph-h1" }, "Sales"),
+    el("span", { class: "ph-sub" }, "Our partners in Egypt and abroad, the numbers they call, and the clients they bring."), el("span", { class: "spacer" }),
     el("div", { class: "ph-acts" },
       el("button", { class: "btn", disabled: !pGroups.length, onclick: () => phSheetNumbers({}) }, nIc("plus"), "Add numbers"),
       isAdmin ? el("button", { class: "btn primary", onclick: () => phSheetPartner({}) }, nIc("plus"), "Add a partner") : null)));

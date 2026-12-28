@@ -1,0 +1,126 @@
+/* ===== The glass look (Dec 28, Hamo's new look). Light theme only; dark stays as it was. =====
+   A light teal room with daylight from the top left. Glass panes hold things, raised keys are what you press,
+   sunk wells are where something goes. The open tab shows its name. Same pages and features underneath. */
+:root[data-theme="light"]{
+  --bg:transparent; --surface:rgba(255,255,255,.58); --solid:rgba(244,250,249,.86); --hero:rgba(255,255,255,.58);
+  --ink:#13292A; --muted:#3E5856; --line:rgba(15,94,88,.13); --accent:#0B5751; --fill:#0B5751; --accent-soft:#D6ECE8; --tone:#0B5751;
+  --keep:#0B5751; --keep-soft:#D6ECE8; --warn:#0B5751; --warn-soft:#D6ECE8; --drop:#213E3C; --drop-soft:#DCEAE7;
+  --topbar:transparent; --notch:#DDF2EE; --chatbg:rgba(255,255,255,.5); --field:rgba(232,244,242,.9); --sky:#DDF2EE;
+  --gl-pane:rgba(255,255,255,.58);
+  --gl-rim:inset 0 1px 0 rgba(255,255,255,.95),inset 0 0 0 1px rgba(255,255,255,.55),0 1px 1px rgba(8,60,56,.05),0 4px 8px -3px rgba(8,60,56,.07),0 18px 28px -16px rgba(8,60,56,.2);
+  --gl-key:linear-gradient(180deg,#FFFFFF 0%,#F3F9F8 62%,#E9F3F1 100%);
+  --gl-lift:inset 0 1px 0 #fff,0 1px 1px rgba(8,60,56,.12),0 3px 5px -1px rgba(8,60,56,.1),0 9px 14px -7px rgba(8,60,56,.22);
+  --gl-down:inset 0 1px 0 #fff,0 1px 2px rgba(8,60,56,.2);
+  --gl-tkey:linear-gradient(180deg,#1D7D73 0%,#0F6A62 48%,#0D5C55 100%);
+  --gl-tlift:inset 0 1px 0 rgba(255,255,255,.38),0 1px 1px rgba(8,60,56,.28),0 4px 7px -2px rgba(8,60,56,.24),0 12px 18px -9px rgba(8,60,56,.42);
+  --gl-well:inset 0 1px 3px rgba(8,60,56,.2);
+  --gl-r:26px;
+}
+html[data-theme="light"]{background:#BAE1DA;color-scheme:light}
+html[data-theme="light"] body{background:
+  radial-gradient(95% 44% at 8% 0,#FFFFFF 0,rgba(246,253,251,.72) 42%,rgba(214,240,235,0) 100%),
+  radial-gradient(80% 34% at 104% 60%,rgba(255,255,255,.5) 0,rgba(255,255,255,0) 100%),
+  radial-gradient(90% 40% at -10% 88%,rgba(20,110,102,.2) 0,rgba(20,110,102,0) 100%),
+  linear-gradient(172deg,#DDF2EE 0%,#BAE1DA 46%,#98D0C6 100%) fixed;
+  background-attachment:fixed;min-height:100vh;color:var(--ink)}
+html[data-theme="light"] #stars,html[data-theme="light"] .bg-map{display:none!important}
+
+/* ----- glass: the panes that hold things ----- */
+html[data-theme="light"] :is(.mx-card,.idea,.setlist2,.tsheet,.mt-card,.ph-card,.ph-pcard,.cstatus,.notice,.goalform,.mform,.setdetails,.sched,.mstat,.mtile,.tl-list,.pt-card,.sp-hero,.sh-tile,.bs-card,.moretile,.task,.card,.pstat,.lcard,.pgcard,.qcard){
+  background:var(--gl-pane)!important;border:0!important;border-radius:var(--gl-r)!important;
+  -webkit-backdrop-filter:blur(9px) saturate(1.3) brightness(1.04);backdrop-filter:blur(9px) saturate(1.3) brightness(1.04);
+  box-shadow:var(--gl-rim)!important}
+/* glass inside glass stays one pane */
+html[data-theme="light"] :is(.mx-card,.tl-list,.pt-card,.sp-hero,.card,.task,.td-focus) :is(.mx-card,.mt-card,.sh-tile,.mstat,.mtile,.card){
+  -webkit-backdrop-filter:none;backdrop-filter:none;box-shadow:none!important;background:rgba(255,255,255,.5)!important}
+html[data-theme="light"] .tl-list>.mx-card{background:none!important;border-radius:0!important;box-shadow:none!important}
+html[data-theme="light"] .tl-list>.mx-card+.mx-card{border-top:1px solid var(--line)!important}
+/* the dark panes (next step, money balance) become teal glass */
+html[data-theme="light"] :is(.td-focus,.mo-hero,.ph-next){background:linear-gradient(165deg,#1B776D 0%,#0E5F58 58%,#0B534D 100%)!important;color:#fff!important;border:0!important;border-radius:var(--gl-r)!important;box-shadow:var(--gl-tlift)!important}
+
+/* ----- raised keys: what you press ----- */
+html[data-theme="light"] .btn{background:var(--gl-key)!important;border:0!important;color:var(--ink)!important;border-radius:999px!important;box-shadow:var(--gl-lift)!important;transition:transform .13s cubic-bezier(.3,.7,.3,1),box-shadow .13s}
+html[data-theme="light"] .btn:active{transform:translateY(2px);box-shadow:var(--gl-down)!important}
+html[data-theme="light"] .btn.primary,html[data-theme="light"] .btn.primary:hover{background:var(--gl-tkey)!important;color:#fff!important;box-shadow:var(--gl-tlift)!important}
+html[data-theme="light"] .btn.primary:active{box-shadow:inset 0 1px 0 rgba(255,255,255,.4),0 1px 2px rgba(8,60,56,.3)!important}
+html[data-theme="light"] :is(.btn.ghost,.linkbtn){background:none!important;box-shadow:none!important;color:var(--accent)!important}
+html[data-theme="light"] .btn.small{height:38px;padding:0 14px}
+html[data-theme="light"] .btn.danger{color:#8E2A21!important}
+html[data-theme="light"] :is(.chip,.sp-chip,.pill,.mx-hi,.pt-h){background:#E1EFED!important;border:0!important;border-radius:999px!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.8)!important;color:#0A4F49}
+
+/* ----- sunk wells: where something goes ----- */
+html[data-theme="light"] :is(input:not([type=checkbox]):not([type=radio]):not([type=range]),textarea,select){background:var(--field)!important;border:0!important;border-radius:18px!important;box-shadow:var(--gl-well)!important;color:var(--ink)}
+html[data-theme="light"] :is(input,textarea)::placeholder{color:#2C4745;opacity:.8}
+html[data-theme="light"] :is(.mx-bar,.td-bar,.bar){background:rgba(15,94,88,.15)!important;border-radius:9px!important;box-shadow:none!important}
+html[data-theme="light"] :is(.mx-bar,.td-bar,.bar)>i{background:linear-gradient(90deg,#0B5751,#2FA093)!important;border-radius:9px!important;box-shadow:0 0 6px rgba(42,180,162,.35)!important}
+
+/* ----- type ----- */
+html[data-theme="light"] .pg-head h1,html[data-theme="light"] .mx-hello h1{font-size:43px;line-height:1;letter-spacing:-.035em}
+@media (min-width:1024px){html[data-theme="light"] .pg-head h1{font-size:46px}}
+html[data-theme="light"] .mx-k span{text-transform:none;letter-spacing:0;font-size:15px;font-weight:600;color:var(--muted)}
+html[data-theme="light"] .mx-k::before,html[data-theme="light"] .mx-k>span::before{display:none!important}
+
+/* ----- top bar: no bar, the symbols stand on their own; your picture opens your menu ----- */
+html[data-theme="light"] #app>.topbar{background:transparent!important;border:0!important;-webkit-backdrop-filter:none;backdrop-filter:none}
+html[data-theme="light"].scrolled #app>.topbar,html[data-theme="light"] body.scrolled #app>.topbar{background:linear-gradient(180deg,rgba(240,250,248,.95),rgba(226,244,240,.8))!important;-webkit-backdrop-filter:blur(10px) saturate(1.4);backdrop-filter:blur(10px) saturate(1.4)}
+html[data-theme="light"] #app>.topbar :is(#more-btn,#refresh-btn,#asst-btn){display:none!important}
+html[data-theme="light"] #app>.topbar .bell{background:var(--gl-key)!important;box-shadow:var(--gl-lift)!important;border:0!important;border-radius:999px}
+html[data-theme="light"] #me-btn .av{box-shadow:0 0 0 2px #fff,0 4px 10px -3px rgba(8,60,56,.35)!important}
+html[data-theme="light"] #app .moretab{display:none!important}
+/* your menu drops down from your picture */
+html[data-theme="light"] .morebox{background:linear-gradient(180deg,rgba(240,250,248,.9),rgba(214,236,232,.86))!important;-webkit-backdrop-filter:blur(14px) saturate(1.6);backdrop-filter:blur(14px) saturate(1.6);border:0!important;border-radius:30px!important;box-shadow:inset 0 1.5px 0 #fff,0 20px 40px -10px rgba(8,60,56,.4)!important}
+html[data-theme="light"] .morebox .moretile{background:rgba(255,255,255,.62)!important;box-shadow:inset 0 1px 0 #fff!important;-webkit-backdrop-filter:none;backdrop-filter:none}
+
+/* ----- the tab bar: a floating pane of frosted glass; the open tab is a raised key with its name ----- */
+@media (max-width:1023px){
+  html[data-theme="light"] #app>.nav{left:16px!important;right:16px!important;bottom:calc(14px + env(safe-area-inset-bottom,0px))!important;height:62px;padding:5px!important;gap:2px!important;border:0!important;border-radius:31px!important;
+    background:linear-gradient(180deg,rgba(255,255,255,.8),rgba(232,246,243,.62))!important;-webkit-backdrop-filter:blur(8px) saturate(1.6)!important;backdrop-filter:blur(8px) saturate(1.6)!important;
+    box-shadow:inset 0 1px 0 #fff,inset 0 0 0 1px rgba(255,255,255,.5),0 1px 2px rgba(8,60,56,.08),0 8px 16px -6px rgba(8,60,56,.2),0 24px 34px -18px rgba(8,60,56,.36)!important}
+  html[data-theme="light"] #app>.nav .tab{border-radius:26px;font-size:0;color:#3E5856;flex-direction:column;gap:1px;transition:flex-grow .45s cubic-bezier(.2,.8,.2,1),background-color .25s,color .25s}
+  html[data-theme="light"] #app>.nav .tab .ico{background:none!important;width:auto;height:24px}
+  html[data-theme="light"] #app>.nav .tab svg{width:23px;height:23px}
+  html[data-theme="light"] #app>.nav .tab[aria-selected="true"]{font-size:11px;font-weight:700;color:var(--accent);background:var(--gl-key)!important;box-shadow:var(--gl-lift)!important;flex-grow:1.6}
+  html[data-theme="light"] #app>.nav .tab .count{top:2px;border:1.5px solid #fff}
+  html[data-theme="light"] #app>.nav .tab:active{transform:scale(.94)}
+}
+html[data-theme="light"] #app>.nav{grid-auto-columns:minmax(0,1fr)}
+/* on a computer the tab list is a tall glass pane on the left */
+@media (min-width:1024px){
+  html[data-theme="light"] #app>.nav{background:linear-gradient(180deg,rgba(255,255,255,.62),rgba(232,246,243,.42))!important;border-right:0!important;-webkit-backdrop-filter:blur(12px) saturate(1.4);backdrop-filter:blur(12px) saturate(1.4);box-shadow:inset -1px 0 0 rgba(255,255,255,.8),12px 0 30px -24px rgba(8,60,56,.35)!important}
+  html[data-theme="light"] #app>.nav .tab{border-radius:18px}
+  html[data-theme="light"] #app>.nav .tab[aria-selected="true"]{background:var(--gl-key)!important;box-shadow:var(--gl-lift)!important;color:var(--accent)}
+  html[data-theme="light"] #app>.nav .tab[aria-selected="true"] .ico{background:none!important}
+}
+
+/* ----- sheets and dialogs: frosted glass rising from the bottom ----- */
+html[data-theme="light"] :is(.add-panel,.alerts:not(.morebox),.asst,.bs-sheet){background:linear-gradient(180deg,rgba(240,250,248,.9),rgba(206,233,228,.86))!important;-webkit-backdrop-filter:blur(14px) saturate(1.6);backdrop-filter:blur(14px) saturate(1.6);border:0!important;box-shadow:inset 0 1.5px 0 #fff,0 -20px 40px -10px rgba(8,60,56,.4)!important}
+html[data-theme="light"] .add-panel{border-radius:34px 34px 0 0!important}
+@media (min-width:1024px){html[data-theme="light"] .add-panel{border-radius:34px!important}}
+html[data-theme="light"] .add-scrim{background:rgba(9,52,48,.3)!important}
+html[data-theme="light"] :is(.add-tile,.moreitem){background:var(--gl-key)!important;box-shadow:var(--gl-lift)!important;border:0!important;border-radius:22px!important}
+
+/* ----- chat: my bubbles are teal glass, theirs are white glass ----- */
+html[data-theme="light"] .nc-b{background:rgba(255,255,255,.66)!important;border:0!important;box-shadow:inset 0 0 0 1px rgba(255,255,255,.7),0 6px 14px -10px rgba(8,60,56,.4)!important;border-radius:22px!important}
+html[data-theme="light"] .nc-m.mine .nc-b{background:#12665E!important;color:#fff!important}
+
+/* ----- the tick: a sunk well that fills with a teal bead ----- */
+html[data-theme="light"] .mx-tick:not(.on){background:rgba(255,255,255,.7)!important;box-shadow:inset 0 0 0 1.75px #5F958E!important;border:0!important}
+
+/* ----- Today: the first task is the one to start with, so it reads first ----- */
+html[data-theme="light"] .tl-lead>.mx-card:first-child .mx-tt b{font:700 21px/1.15 var(--display);letter-spacing:-.02em}
+html[data-theme="light"] .tl-lead>.mx-card:first-child{padding-top:18px;padding-bottom:18px}
+html[data-theme="light"] .tl-prog{font-size:15px}
+
+/* ----- fixes: your picture is the way into your menu, on phones too; the open tab keeps its symbol ----- */
+html[data-theme="light"] #app>.topbar #me-btn{display:inline-flex!important}
+html[data-theme="light"] #app .tab[aria-selected="true"] .ico{background:none!important;color:var(--accent)!important;box-shadow:none!important}
+html[data-theme="light"] :is(.mx-chips,.chips)>*{color:#0A4F49!important}
+html[data-theme="light"] :is(.mx-chips,.chips)>.late{color:#13292A!important;background:#D3E5E2!important;font-weight:700}
+html[data-theme="light"] .mo-hero :is(.mo-k,.label,span,p){color:#DDF3EF!important}
+html[data-theme="light"] .mo-hero b,html[data-theme="light"] .mo-hero h2{color:#fff!important}
+
+/* ----- segmented switches (project tabs, filters): a sunk tray with a raised key for the one that's on ----- */
+html[data-theme="light"] .ptabs{background:rgba(255,255,255,.4)!important;border:0!important;border-radius:25px!important;padding:5px!important;box-shadow:inset 0 0 0 1px rgba(15,94,88,.08)!important}
+html[data-theme="light"] .ptab{border-radius:20px!important;color:#1D3B39!important;background:none!important}
+html[data-theme="light"] .ptab[aria-current="page"]{background:var(--gl-key)!important;color:var(--accent)!important;font-weight:700;box-shadow:0 1px 0 #A9CAC5,0 3px 7px rgba(8,60,56,.14)!important}
+html[data-theme="light"] .ptab[aria-current="page"] *{color:var(--accent)!important}

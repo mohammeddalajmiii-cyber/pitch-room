@@ -5268,9 +5268,12 @@ function renderMe() {
   const kicker = (t, extra) => el("div", { class: "mx-k" }, el("span", {}, t), extra || null);
   const MAXW = 8, top = [];
   const group = (t, list, cap) => { if (!list.length) return; const shown = cap && !meNeedsAll ? list.slice(0, cap) : list; top.push(...shown);
-    colA.append(kicker(t, el("span", { class: "tl-n" }, String(list.length))), el("div", { class: "tl-list" }, shown.map(y => needCard(y, today))));
+    colA.append(kicker(t, el("span", { class: "tl-n" }, String(list.length))), el("div", { class: "tl-list" + (t === "Your tasks" ? " tl-lead" : "") }, shown.map(y => needCard(y, today))));
     if (shown.length < list.length || (cap && meNeedsAll && list.length > cap)) colA.append(el("button", { class: "linkbtn", style: "justify-self:start;margin:2px 4px 0", onclick: () => { meNeedsAll = !meNeedsAll; render() } }, meNeedsAll ? "Show fewer" : `Show ${list.length - shown.length} more`)) };
-  group("Now", now);
+  // your own work first; the quick asks (sizes, votes, ideas to confirm, payments) wait under "When you have a minute"
+  const myNow = now.filter(y => y.kind === "task" || y.kind === "check"), minute = now.filter(y => !(y.kind === "task" || y.kind === "check"));
+  group("Your tasks", myNow);
+  group("When you have a minute", minute);
   group("This week", thisWeek, MAXW);
   group("Waiting on others", wait, 4);
   if (!now.length && !thisWeek.length) colA.append(el("div", { class: "mx-card mx-empty" }, el("b", {}, "All clear"), el("span", {}, "Nothing is waiting on you. Tap Add to add something.")));
@@ -5902,7 +5905,6 @@ function renderMore() {
     el("div", { class: "more-k" }, "The team"),
     el("div", { class: "moregrid" },
       tile(nIc("brief"), "Company", "Profile, quotes and invoices", go("company")),
-      tile(nIc("globe"), "Partners", "Countries, partners and leads", go("partners")),
       tile(nIc("sparkle"), "Agent", "Ask it to plan or update work", go("agent"))),
     el("div", { class: "more-k" }, "You"),
     el("div", { class: "moregrid" },
@@ -5910,10 +5912,11 @@ function renderMore() {
       isHomeScreenApp() ? null : tile(nIc("phone"), "Install the app", "Pitch Room on your home screen", go("settings-install")),
       tile(nIc("help"), "Help", "How Pitch Room works", go("settings-help"))),
     el("div", { class: "morediv" }),
+    item(nIc("refresh"), "Refresh this device", () => { moreOpen = false; clearCache(); location.replace(location.pathname + "?v=" + Date.now() + location.hash) }),
     item(nIc("out"), "Sign out", () => { moreOpen = false; doSignOut() }, true));
 }
 $("#more-btn").onclick = e => { e.stopPropagation(); moreOpen = !moreOpen; alertsOpen = false; searchOpen = false; render() };
-document.addEventListener("click", e => { if (moreOpen && !e.target.closest("#more") && !e.target.closest("#more-btn") && !e.target.closest("#more-tab")) { moreOpen = false; render() } });
+document.addEventListener("click", e => { if (moreOpen && !e.target.closest("#more") && !e.target.closest("#more-btn") && !e.target.closest("#more-tab") && !e.target.closest("#me-btn")) { moreOpen = false; render() } });
 document.addEventListener("keydown", e => { if (e.key === "Escape" && moreOpen) { moreOpen = false; render() } });
 
 /* ----- assistant (Gemini through Firebase AI Logic) -----
@@ -8357,7 +8360,8 @@ function line(pr, unit) {
   return el("div", { style: "display:grid;gap:6px" }, t, el("div", { class: "pmeta" }, el("span", {}, pr.total ? `${pr.done} of ${pr.total} ${unit} done` : `No ${unit} yet`), el("span", {}, pr.pct + "%")));
 }
 
-$("#me-btn").onclick = () => { location.hash = "me" };
+// the picture at the top right opens your menu: profile, company, settings, help, sign out
+$("#me-btn").onclick = e => { e.stopPropagation(); moreOpen = !moreOpen; alertsOpen = false; asstOpen = false; if (searchOpen) closeSearch(); else render() };
 $("#bell").onclick = e => { e.stopPropagation(); toggleAlerts() };
 // the ✦ button opens the agent (the small assistant panel still opens for the morning brief and "Solve with AI")
 $("#asst-btn").onclick = () => { asstOpen = false; alertsOpen = false; location.hash = route().view === "agent" && route().cid ? "agent" : (route().view === "agent" ? location.hash : "agent"); render() };
@@ -8801,7 +8805,7 @@ addEventListener("popstate", () => { if (sheetHist) { const f = sheetHist; sheet
 function moreTabTick() {
   const tab = $("#more-tab"); if (!tab) return;
   const v = route().view;
-  tab.setAttribute("aria-selected", String(moreOpen || ["settings", "agent", "partners", "skills"].includes(v)));
+  tab.setAttribute("aria-selected", String(moreOpen || ["settings", "agent", "skills", "company"].includes(v)));
 }
 
 /* ----- a simple sheet (All my tasks, My notes): same look as the Add sheet ----- */

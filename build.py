@@ -48,7 +48,7 @@ page = page.replace("__BUILD_ID__", build_id)
 # The brand look (src/redesign.css) sits on top of the page's own styles. CLASSIC=1 builds the older look without it.
 import os
 if not os.environ.get("CLASSIC"):
-    css = (root / "src/redesign.css").read_text()
+    css = (root / "src/redesign.css").read_text() + "\n" + (root / "src/glass.css").read_text()
     assert page.count("</head>") == 1
     page = page.replace("</head>", "<style id=\"redesign\">\n" + css + "\n</style>\n</head>")
 tag = '<script type="module">\n/*APP*/\n</script>'
