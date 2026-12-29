@@ -2616,6 +2616,9 @@ function taskRead(p, t, key, ph) {
   box.append(el("div", { class: "tr-chips" }, el("span", { class: "tr-chip" + (t.due && t.due <= today && !t.done ? " amber" : "") }, dueTxt),
     hi ? el("span", { class: "tr-chip teal" }, t.priority === "urgent" ? "Urgent" : "High") : null,
     sz ? el("span", { class: "tr-chip" }, `${sz.id}, ${sz.pts} ${sz.pts === 1 ? "point" : "points"}`) : el("span", { class: "tr-chip" }, "No size yet")));
+  // what this task waits for, as on the live site
+  { const w = waitInfo(p, t); if (w.deps.length) box.append(el("div", { class: "tr-wait" }, el("span", { class: "tr-wl" }, "Waiting for"),
+      w.deps.map(d => el("span", { class: "tr-chip" + (d.done ? "" : " amber") }, (d.done ? "Done: " : "") + d.text + ", " + ownerName(d))))) }
   // a check that waits, or changes that were asked for, come first
   if (inCheck(t) || (!t.done && t.changes && t.changes.text)) box.append(checkField(p, t, key, (label, ...kids) => el("div", { class: "tfield" }, el("span", { class: "tlabel" }, label), el("div", { class: "tval" }, ...kids)), set));
   const cl = checkList(t), d = cl.filter(c => c.done).length;
@@ -2653,6 +2656,7 @@ function mountSheet(p, t, key) {
       el("div", { class: "ts-head ts-bar" }, el("a", { class: "ts-back", href: "#project-" + p.id, onclick: () => { openTask = null } }, nIc("back"), p.title),
         el("span", { class: "spacer" }),
         canPlan(p) && inTeam(p) || canWork(p, t) ? el("button", { class: "ts-edit", onclick: () => { taskEdit = key; render() } }, nIc("edit"), "Edit details") : null,
+        feat("shareLinks") ? el("button", { class: "pp-ic ts-x ts-link", "aria-label": "Copy a link to this task", title: "Copy link", onclick: () => shareLink(taskLink(p, t), t.text) }, nIc("copy")) : null,
         el("button", { class: "pp-ic ts-x", "aria-label": "Close", onclick: closeTaskSheetBack }, nIc("x"))),
       taskRead(p, t, key, ph)]));
   root.replaceChildren(el("div", { class: "ts-scrim", onclick: closeTaskSheetBack }), sheet);
