@@ -5962,7 +5962,8 @@ function renderSettings() {
     row("globe", "Assistant language", (ASST_LANGS.find(l => l[0] === asstLang()) || [])[1], goto("language")),
     row("sparkle", "Claude", claudeOn() ? "Connected" : "Connect", goto("claude")),
     row("sparkle", "What's new", prof.newsOff ? "Off" : "On", goto("news")),
-    row("eye", "Background animation", getMeteors() ? "On" : "Off", goto("appearance")),
+    // the light look has no moving stars (Hamo, Dec 29: keep them off), so the switch shows only in the dark look
+    document.documentElement.dataset.theme === "light" ? null : row("eye", "Background animation", getMeteors() ? "On" : "Off", goto("appearance")),
     row("note", "Nicknames", String(Object.keys(nicks).length || "None"), goto("nicknames")),
     row("edit", "Build Pitch Room", (() => { const n = upgradeList().filter(x => x.status !== "done").length; return n ? `${n} request${n > 1 ? "s" : ""}` : "" })(), goto("build")),
     row("copy", "Share the site link", "Copy", () => copyText(SITE_LINK, "Link copied")),

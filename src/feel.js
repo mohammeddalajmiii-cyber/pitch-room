@@ -49,7 +49,8 @@ function lensTarget() {
 function lensFrame() {
   lens.raf = 0;
   if (!lensEnsure()) return;
-  const t = lensTarget(); if (!t) { lens.el.style.opacity = "0"; return }
+  // measure where the lens goes once, not on every frame: each measure made the browser lay the page out again
+  const t = feelPhone() || (lens.drag && lens.drag.on) || !lens.tc ? (lens.tc = lensTarget()) : lens.tc; if (!t) { lens.el.style.opacity = "0"; return }
   const V = !feelPhone(); if (lens.v !== V) { lens.v = V; lens.placed = false; lens.el.style.cssText = "" }
   lens.el.style.opacity = "1";
   if (!lens.placed) { lens.x = t.x; lens.w = t.w; lens.vx = lens.vw = 0; lens.placed = true }
@@ -66,17 +67,20 @@ function lensFrame() {
   // the open tab widens over .45s, so the target moves too: keep following for a moment after it settles
   if (moving || performance.now() < lens.until || (lens.drag && lens.drag.on)) lens.raf = requestAnimationFrame(lensFrame);
 }
-function lensKick(ms = 700) { lens.until = Math.max(lens.until, performance.now() + ms); if (!lens.raf) lens.raf = requestAnimationFrame(lensFrame) }
+addEventListener("resize", () => { lens.tc = null });
+function lensKick(ms = 700) { lens.tc = null; lens.until = Math.max(lens.until, performance.now() + ms); if (!lens.raf) lens.raf = requestAnimationFrame(lensFrame) }
 let lensSel = null;
 // called after every page change: the lens goes to the open place, and its symbol bounces once
 function lensSync() {
   const n = feelNav(); if (!n) return;
   const sel = n.querySelector('.tab[aria-selected="true"]');
   if (sel !== lensSel) {
-    if (lensSel && sel && lens.placed) { const ic = sel.querySelector(".ico"); if (ic) { ic.classList.remove("bump"); void ic.offsetWidth; ic.classList.add("bump") } }
+    // restart the bounce without asking the browser to lay the page out first (that forced layout cost 20 to 100 ms per switch)
+    if (lensSel && sel && lens.placed) { const ic = sel.querySelector(".ico"); if (ic) { ic.classList.remove("bump"); requestAnimationFrame(() => ic.classList.add("bump")) } }
     lensSel = sel;
   }
-  lensKick();
+  lens.tc = null;
+  if (!lens.raf) lens.until = Math.max(lens.until, performance.now() + 700), lens.raf = requestAnimationFrame(lensFrame); else lens.until = Math.max(lens.until, performance.now() + 700);
 }
 
 /* ---- dragging along the bar, rings where you tap, the mouse hovering ---- */
@@ -185,12 +189,8 @@ function prFlowBefore(prevHash, nextHash) {
   if (!v) return null;
   if (a && b && a !== b) {
     const d = dir || (FEEL_TABS.indexOf(b) > FEEL_TABS.indexOf(a) ? 1 : -1);
-    const r = v.getBoundingClientRect();
-    const g = v.cloneNode(true);
-    g.removeAttribute("id"); g.classList.add("pr-ghost"); g.setAttribute("aria-hidden", "true"); g.inert = true;
-    Object.assign(g.style, { position: "fixed", left: r.left + "px", top: r.top + "px", width: r.width + "px", margin: "0", pointerEvents: "none", zIndex: "3" });
-    v.after(g);
-    return { kind: "side", dir: d, g };
+    // no copy of the old page: copying a whole page cost a phone 60 to 130 ms on every switch
+    return { kind: "side", dir: d, g: null };
   }
   // into something inside a place slides in from the right; back to a main page from the left
   return { kind: "in", dir: b && !a ? -1 : 1 };
@@ -200,9 +200,7 @@ function prFlowAfter(f) {
   const v = feelView(); if (!v || !v.animate) { if (f.g) f.g.remove(); return }
   const ease = "cubic-bezier(.25,1,.35,1)";
   if (f.kind === "side") {
-    f.g.animate([{ transform: "none", opacity: 1 }, { transform: `translateX(${-f.dir * 32}%)`, opacity: 0 }], { duration: 460, easing: ease, fill: "forwards" });
-    v.animate([{ transform: `translateX(${f.dir * 46}%)`, opacity: .35 }, { transform: "none", opacity: 1 }], { duration: 460, easing: ease });
-    setTimeout(() => f.g.remove(), 480);
+    v.animate([{ transform: `translateX(${f.dir * 18}%)`, opacity: 0 }, { transform: "none", opacity: 1 }], { duration: 380, easing: ease });
   } else {
     v.animate([{ transform: `translateX(${f.dir * 26}px)`, opacity: .6 }, { transform: "none", opacity: 1 }], { duration: 340, easing: "cubic-bezier(.2,.9,.3,1)" });
   }
