@@ -659,6 +659,28 @@ function projMoreList(box, p, ctx) {
   if (!inTeam(p)) box.append(el("p", { class: "mx-hint" }, "Client and Settings show for the project's team only."));
 }
 
+// The Plan tab on a computer, as in the laptop sample: the stages in a list on the left (done, now, after this),
+// and the open stage on the right. The editing itself is the same Plan as on the phone.
+let planSel = {};
+function planSplit(body, p, st) {
+  const wrap = body.querySelector(".pstages"); if (!wrap || !st.list.length) return;
+  const secs = [...wrap.querySelectorAll(":scope > section.phase")]; if (secs.length !== st.list.length) return;
+  const cur = st.cur ? st.cur.i : st.list.length - 1;
+  let sel = planSel[p.id]; if (sel == null || sel >= secs.length) sel = cur;
+  secs.forEach((x, i) => { x.hidden = i !== sel });
+  const bar = wrap.querySelector(":scope > .st-bar"); if (bar) bar.hidden = true;
+  const row = x => { const ts = x.tasks || [], d = ts.filter(t => t.done).length, done = x.state === "done", now = x === st.cur;
+    return el("button", { class: "pl-row", "aria-current": x.i === sel ? "true" : null, onclick: () => { planSel[p.id] = x.i; render() } },
+      el("span", { class: "pl-stg" + (done ? " d" : now ? " n" : "") }, done ? meIc(ME_IC.tick) : String(x.i + 1)),
+      el("span", { class: "pl-t" }, el("b", {}, x.ph.name), el("small", {}, ts.length ? `${d} of ${ts.length} done` : "No tasks yet"))) };
+  const grp = (t, a) => a.length ? [el("h3", { class: "pl-g" }, t), ...a.map(row)] : [];
+  const nav = el("div", { class: "pl-nav mx-card" }, ...grp("Done", st.list.filter(x => x.state === "done")), ...grp("Now", st.cur ? [st.cur] : []),
+    ...grp("After this", st.list.filter(x => x.state !== "done" && x !== st.cur)));
+  const grid = el("div", { class: "pl-split" }, nav, el("div", { class: "pl-main" }));
+  wrap.before(grid); grid.lastChild.append(wrap);
+  const add = wrap.querySelector(":scope > section.addphase"); if (add) { const side = el("div", { class: "pl-side" }); nav.replaceWith(side); side.append(nav, add) }
+}
+
 // One part of a project on its own page, with a way back. Nothing else on screen.
 let projPage = {}, projLastId = null;
 const PROJ_PARTS = { more: "More", plan: "Plan", money: "Money", client: "Client view", notes: "Notes and meetings", files: "Files and links", team: "Team", settings: "Settings", week: "This week" };
@@ -671,7 +693,7 @@ function renderProjectPart(box, p, part, ctx) {
       canAdd ? el("button", { class: "btn small primary", onclick: () => openAdd({ pid: p.id }) }, nIc("plus"), "Add task") : null));
     box.append(spHead(p, canAdd ? () => openAdd({ pid: p.id }) : null), projTabsBar(p, PTAB_PARTS[part] || part));
     const body = el("div", { class: "sp-part ptab-body" }); box.append(body);
-    if (part === "plan") { if (canPlan(p) && planEdit !== p.id) planEdit = p.id; body.append(planBody(p, { st: stageMap(p), planPage: true })) }
+    if (part === "plan") { if (canPlan(p) && planEdit !== p.id) planEdit = p.id; const st = stageMap(p); body.append(planBody(p, { st, planPage: true })); planSplit(body, p, st) }
     else if (part === "money") renderMoney(body, p);
     else if (part === "client") { if (!inTeam(p)) body.append(el("div", { class: "empty" }, "The client view is run by this project's team.")); else renderShare(body, p) }
     else if (part === "more") projMoreList(body, p, ctx);
@@ -2229,7 +2251,7 @@ function addPhaseRow(p, phases, placeholder) {
     write(() => phaseWrite(p, { ["phases." + uid()]: { name: v, order, due: null } }), "Phase added");
   };
   inp.addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); add() } });
-  return el("div", { class: "addtask" }, inp, el("button", { class: "btn primary", onclick: add }, "Add phase"));
+  return el("div", { class: "addtask" }, inp, el("button", { class: "btn primary", onclick: add }, "Add stage"));
 }
 
 /* ----- tasks: the same row everywhere; tap a task to open its details ----- */
@@ -5440,7 +5462,7 @@ function renderMe() {
     openCount ? el("button", { class: "mx-card td-morerow", onclick: () => openMyTasks() }, el("span", {}, el("b", {}, `All my tasks (${openCount})`)), meIc(ME_IC.chev)) : null);
 
   // the quick asks: sizes, votes, ideas to confirm, payments
-  if (minute.length) colA.append(kicker("When you have a minute"), el("div", { class: "tl-list" }, minute.map(y => needCard(y, today))));
+  if (minute.length) colA.append(kicker("When you have a minute"), el("div", { class: "tl-list td-min" }, minute.map(y => needCard(y, today))));
 
   // your projects: the ones going, then a fold with the ones on hold
   const mine = ideas.filter(p => p.status === "approved" && projTeam(p).includes(me)).sort((a, b) => (isActive(b) ? 1 : 0) - (isActive(a) ? 1 : 0) || prioRank(a) - prioRank(b));
