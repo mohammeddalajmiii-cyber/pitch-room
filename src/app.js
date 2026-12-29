@@ -2600,6 +2600,43 @@ function taskItem(p, t, where, opts = {}) {
 let sheetUsed = false;
 function closeTaskSheet() { openTask = null; delTask = null; waitPick = null; changesFor = null; render() }
 function closeTaskSheetBack() { if (sheetHist === closeTaskSheet) sheetPop(); closeTaskSheet() }
+let taskEdit = null;
+// The open task as the laptop sample shows it: who, when and how big, the steps, the notes, then Start and Done.
+// Everything you can change sits behind Edit details.
+function taskRead(p, t, key, ph) {
+  const can = canWork(p, t), set = (data, ok) => write(() => upd(p.id, typeof data === "function" ? data() : data), ok);
+  const box = el("div", { class: "tdetail tread" });
+  const people = assignees(t), nm = people.map(u => u === me ? "You" : cap(firstName(u)));
+  const said = nm.length < 2 ? (nm[0] || "Nobody yet") : nm.slice(0, -1).join(", ") + " and " + nm[nm.length - 1];
+  if (ph) box.append(el("p", { class: "tr-stage" }, ph.name));
+  box.append(el("h2", { class: "ts-title ts-big", tabindex: "-1", dir: "auto" }, t.text));
+  box.append(el("div", { class: "tr-who" }, people.length ? el("span", { class: "tr-avs" }, people.slice(0, 4).map(u => av(u))) : null, el("span", {}, said)));
+  const sz = t.size ? sizeOf(t.size) : null, today = todayStr(), hi = t.priority === "high" || t.priority === "urgent";
+  const dueTxt = !t.due ? "No date" : t.due === today ? "Due today" : t.due < today ? "Was due " + fmtDate(t.due) : "Due " + fmtDate(t.due);
+  box.append(el("div", { class: "tr-chips" }, el("span", { class: "tr-chip" + (t.due && t.due <= today && !t.done ? " amber" : "") }, dueTxt),
+    hi ? el("span", { class: "tr-chip teal" }, t.priority === "urgent" ? "Urgent" : "High") : null,
+    sz ? el("span", { class: "tr-chip" }, `${sz.id}, ${sz.pts} ${sz.pts === 1 ? "point" : "points"}`) : el("span", { class: "tr-chip" }, "No size yet")));
+  // a check that waits, or changes that were asked for, come first
+  if (inCheck(t) || (!t.done && t.changes && t.changes.text)) box.append(checkField(p, t, key, (label, ...kids) => el("div", { class: "tfield" }, el("span", { class: "tlabel" }, label), el("div", { class: "tval" }, ...kids)), set));
+  const cl = checkList(t), d = cl.filter(c => c.done).length;
+  const tick = (c, on) => { const after = cl.filter(x => x.id === c.id ? on : x.done).length;
+    set(() => { const x = { [`${t.path}.check.${c.id}.done`]: on }; if (on && !t.done && t.status !== "doing") { x[t.path + ".status"] = "doing"; x[t.path + ".startedBy"] = me; x[t.path + ".startedAt"] = Date.now() } return x },
+      on && after === cl.length && !t.done ? "All steps done. Mark the task done when you're happy with it" : on && !t.done && t.status !== "doing" ? "Started. It's in progress now" : null) };
+  box.append(el("div", { class: "tr-h" }, el("h3", {}, "Steps"), cl.length ? el("span", {}, `${d} of ${cl.length}`) : null));
+  const list = el("div", { class: "tr-list" }, cl.map(c => el("div", { class: "tr-row" + (c.done ? " isdone" : "") },
+    el("button", { class: "tr-tick", "aria-pressed": String(!!c.done), disabled: !can, "aria-label": c.text, onclick: e => { e.currentTarget.setAttribute("aria-pressed", String(!c.done)); tick(c, !c.done) } }),
+    el("span", { class: "tr-t" }, c.text))));
+  if (can) { const inp = el("input", { class: "tr-in", placeholder: "Add a step", "aria-label": "Add a step", maxlength: "120", autocomplete: "off" });
+    const add = () => { const v = inp.value.trim(); if (!v) return; inp.value = ""; set({ [`${t.path}.check.${uid()}`]: { text: v, done: false, order: Date.now() } }) };
+    inp.addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); add() } });
+    list.append(el("div", { class: "tr-add" }, inp, el("button", { class: "btn small", onclick: add }, "Add"))) }
+  else if (!cl.length) list.append(el("p", { class: "tr-none" }, "No steps"));
+  box.append(list);
+  box.append(el("h3", { class: "tr-h3" }, "Notes"), notesBlock(p, t, key));
+  if (taskFilesOf(t).length) box.append(el("h3", { class: "tr-h3" }, "Files"), taskFilesBlock(p, t, key));
+  const foot = taskFoot(p, t, key, can); if (foot) box.append(foot);
+  return box;
+}
 function mountSheet(p, t, key) {
   sheetUsed = true;
   let root = document.getElementById("tsheet");
@@ -2608,17 +2645,22 @@ function mountSheet(p, t, key) {
   const ph = getPhases(p).find(x => x.id === t.phase);
   const sheet = el("div", { class: "tsheet" + (same ? "" : " enter"), role: "dialog", "aria-modal": "true", "aria-label": t.text },
     el("div", { class: "ts-grip", "aria-hidden": "true" }),
-    el("div", { class: "ts-head" }, el("span", { class: "ts-k" }, [p.title, ph && ph.name].filter(Boolean).join(" · ")),
-      feat("shareLinks") ? el("button", { class: "pp-ic", "aria-label": "Copy a link to this task", title: "Copy link", onclick: () => shareLink(taskLink(p, t), t.text) }, nIc("copy")) : null,
-      el("button", { class: "pp-ic", "aria-label": "Close", onclick: closeTaskSheetBack }, nIc("x"))),
-    el("h2", { class: "ts-title" }, t.text),
-    taskDetail(p, t, key));
+    ...(taskEdit === key ? [
+      el("div", { class: "ts-head ts-bar" }, el("button", { class: "ts-back", onclick: () => { taskEdit = null; render() } }, nIc("back"), "Back to the task"),
+        el("span", { class: "spacer" }), el("button", { class: "pp-ic ts-x", "aria-label": "Close", onclick: closeTaskSheetBack }, nIc("x"))),
+      el("h2", { class: "ts-title ts-big" }, "Edit details"),
+      taskDetail(p, t, key)] : [
+      el("div", { class: "ts-head ts-bar" }, el("a", { class: "ts-back", href: "#project-" + p.id, onclick: () => { openTask = null } }, nIc("back"), p.title),
+        el("span", { class: "spacer" }),
+        canPlan(p) && inTeam(p) || canWork(p, t) ? el("button", { class: "ts-edit", onclick: () => { taskEdit = key; render() } }, nIc("edit"), "Edit details") : null,
+        el("button", { class: "pp-ic ts-x", "aria-label": "Close", onclick: closeTaskSheetBack }, nIc("x"))),
+      taskRead(p, t, key, ph)]));
   root.replaceChildren(el("div", { class: "ts-scrim", onclick: closeTaskSheetBack }), sheet);
   if (!same) sheetPush(closeTaskSheet);
   root.dataset.key = key;
   if (top) sheet.scrollTop = top;
   document.body.classList.add("sheet-open");
-  if (!same) setTimeout(() => { if (!sheet.contains(document.activeElement)) { const b = sheet.querySelector(".ts-head .pp-ic"); if (b) b.focus({ preventScroll: true }) } }, 40);
+  if (!same) setTimeout(() => { if (!sheet.contains(document.activeElement)) { const b = sheet.querySelector(".ts-big") || sheet.querySelector(".ts-head .pp-ic"); if (b) { if (!b.hasAttribute("tabindex")) b.tabIndex = -1; b.focus({ preventScroll: true }) } } }, 40);
 }
 function sheetCleanup() {
   if (sheetUsed) return;
@@ -2641,6 +2683,11 @@ function taskDetail(p, t, key) {
   const solve = hardTaskPopBanner(p, t); if (solve) more.append(solve);   // asking the assistant is there, just not shouting at the top
 
   const people = assignees(t);
+  if (planner) {
+    const nameIn = el("input", { class: "te-name", value: t.text, maxlength: "200", "aria-label": "Name", dir: "auto",
+      onchange: e => { const v = e.target.value.trim(); if (v && v !== t.text) set({ [t.path + ".text"]: v }, "Name saved") } });
+    box.append(field("Name", nameIn));
+  }
   if (planner) {
     const lead = el("select", { class: "mini", "aria-label": "Main person", onchange: e => set({ [t.path + ".owner"]: e.target.value || null, [t.path + ".assignedBy"]: me, [t.path + ".assignedAt"]: Date.now() }, e.target.value ? `Given to ${name(e.target.value)}` : null) },
       el("option", { value: "" }, "Nobody yet"), teamPick(p, [t.owner]).map(u => el("option", { value: u }, name(u))));
@@ -2702,30 +2749,6 @@ function taskDetail(p, t, key) {
     if (needs.length) more.append(field("Needed by", ...needs.map(x => el("span", { class: "planner" + (x.done ? " waitdone" : "") }, (x.done ? "✓ " : "") + x.text, el("span", { class: "label", style: "text-transform:none;letter-spacing:0" }, ownerName(x))))));
   }
 
-  /* checklist: ticking a step starts the task; ticking the last one offers to finish it */
-  const cl = checkList(t);
-  const ck = el("div", { class: "checklist" });
-  const tick = (c, on) => {
-    const after = cl.filter(x => x.id === c.id ? on : x.done).length;
-    set(() => {
-      const d = { [`${t.path}.check.${c.id}.done`]: on };
-      if (on && !t.done && t.status !== "doing") { d[t.path + ".status"] = "doing"; d[t.path + ".startedBy"] = me; d[t.path + ".startedAt"] = Date.now() }
-      return d;
-    }, on && after === cl.length && !t.done ? "All steps done. Mark the task done when you're happy with it" : on && !t.done && t.status !== "doing" ? "Started. It's in progress now" : null);
-  };
-  if (cl.length) ck.append(el("div", { class: "track", style: "height:6px" }, el("div", { class: "fill", style: `width:${pctOf(cl.filter(c => c.done).length, cl.length)}%` })));
-  for (const c of cl) ck.append(el("div", { class: "ck" + (c.done ? " done" : "") },
-    el("input", { type: "checkbox", id: `ck-${key}-${c.id}`, checked: !!c.done, disabled: !can, onchange: e => tick(c, e.target.checked) }),
-    el("label", { for: `ck-${key}-${c.id}` }, c.text),
-    can ? el("button", { class: "x", "aria-label": "Remove step " + c.text, onclick: () => set(() => ({ [`${t.path}.check.${c.id}`]: DEL() })) }, "✕") : null));
-  if (can) {
-    const inp = el("input", { id: "ckadd-" + key, placeholder: cl.length ? "Add a step" : "Break it into steps (optional)", maxlength: "120" });
-    const add = () => { const v = inp.value.trim(); if (!v) return; inp.value = ""; set({ [`${t.path}.check.${uid()}`]: { text: v, done: false, order: Date.now() } }) };
-    inp.addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); add() } });
-    ck.append(el("div", { class: "padd", style: "margin:2px 0 0" }, el("div", { class: "addtask", style: "margin:0;flex-wrap:nowrap" }, inp, el("button", { class: "btn", onclick: add }, "Add"))));
-  } else if (!cl.length) ck.append(el("span", { class: "label" }, "No steps"));
-  box.append(field("Steps", ck));
-
   { const mf = taskMoneyField(p, t); if (mf) more.append(field("Money", mf)) }
   box.append(field("Files", taskFilesBlock(p, t, key)));
   // drop files anywhere on the open task to attach them
@@ -2733,7 +2756,6 @@ function taskDetail(p, t, key) {
   box.addEventListener("dragleave", e => { if (!box.contains(e.relatedTarget)) box.classList.remove("dropping") });
   box.addEventListener("drop", e => { e.preventDefault(); box.classList.remove("dropping"); addTaskFiles(p, t, key, [...e.dataTransfer.files]) });
 
-  box.append(field("Notes", notesBlock(p, t, key)));
   if (!inTeam(p)) box.append(el("p", { class: "label", style: "margin:0;text-transform:none;letter-spacing:0" }, "You can leave notes. To work on tasks, ask to join the team at the top of the project."));
 
   if (planner) more.append(el("div", { class: "row", style: "justify-content:flex-end" },
@@ -2746,8 +2768,8 @@ function taskDetail(p, t, key) {
       el("span", {}, open ? "Fewer options" : "More options"), el("span", { class: "chev2", "aria-hidden": "true" }, open ? "⌃" : "⌄")));
     if (open) box.append(more);
   }
-  const foot = taskFoot(p, t, key, can);
-  if (foot) box.append(foot);
+  // edits save as you make them; this takes you back to the task
+  box.append(el("div", { class: "te-end" }, el("button", { class: "btn primary", onclick: () => { taskEdit = null; render(); toast("Changes saved") } }, "Save changes")));
   return box;
 }
 // The one main action at the bottom of an open task

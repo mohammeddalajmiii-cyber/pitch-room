@@ -740,3 +740,101 @@ html[data-theme="light"] .tl-list.td-min>.mx-card .btn{margin-top:auto;width:100
 }
 html[data-theme="light"] .phase-h .nowtag{background:rgba(15,94,88,.11)!important;color:#0B5751!important;font-weight:600;font-size:13px;padding:2px 10px!important;border-radius:13px;box-shadow:none!important}
 @media (min-width:1024px){html[data-theme="light"] .pl-main .phase-h .nowtag{background:none!important;padding:0!important}}
+/* ===== the open task, copied from the laptop sample's #panel ===== */
+html[data-theme="light"] .tsheet{background:#F7FCFB!important}
+html[data-theme="light"] .tsheet .ts-bar{display:flex!important;align-items:center;gap:8px;padding:18px 20px 6px 24px!important;margin:0!important}
+html[data-theme="light"] .tsheet .ts-bar .spacer{flex:1}
+html[data-theme="light"] .tsheet .ts-back{display:inline-flex;align-items:center;gap:4px;font-weight:600;color:#0B5751!important;height:32px;margin:0 0 0 -5px;background:none;border:0;padding:0;font-size:15px;text-decoration:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:220px}
+html[data-theme="light"] .tsheet .ts-back .nic svg{width:18px;height:18px}
+html[data-theme="light"] .tsheet .ts-edit{display:inline-flex;align-items:center;gap:7px;height:36px;padding:0 14px;border-radius:18px;background:rgba(15,94,88,.11)!important;color:#0A4541!important;font-weight:600;font-size:14px;border:0;box-shadow:none!important;white-space:nowrap;cursor:pointer;transition:transform .15s,filter .2s}
+html[data-theme="light"] .tsheet .ts-edit:hover{filter:brightness(.95)}
+html[data-theme="light"] .tsheet .ts-edit:active{transform:scale(.97)}
+html[data-theme="light"] .tsheet .ts-edit .nic svg{width:18px;height:18px}
+html[data-theme="light"] .tsheet .ts-x{width:42px!important;height:42px!important;border-radius:21px!important;display:inline-grid!important;place-items:center;background:rgba(15,94,88,.11)!important;color:#0A4541!important;box-shadow:none!important;border:0!important;flex:none}
+html[data-theme="light"] .tsheet .ts-x .nic svg{width:20px;height:20px}
+html[data-theme="light"] .tsheet > .ts-title.ts-big,html[data-theme="light"] .tsheet .tread{padding-left:24px!important;padding-right:24px!important}
+html[data-theme="light"] .tsheet > .ts-title.ts-big{margin:4px 0 10px!important}
+html[data-theme="light"] .tread{padding-top:6px!important;padding-bottom:0!important;display:block!important}
+html[data-theme="light"] .tread .tr-stage{margin:0;color:#213E3C;font-size:14px}
+html[data-theme="light"] .ts-big{font:700 28px/1.1 var(--display)!important;letter-spacing:-.03em!important;margin:4px 0 10px!important;color:#13292A}
+html[data-theme="light"] .tread .tr-who{display:inline-flex;align-items:center;gap:9px;color:#213E3C}
+html[data-theme="light"] .tread .tr-avs{display:inline-flex}
+html[data-theme="light"] .tread .tr-avs .av{width:32px;height:32px;border-radius:50%;margin-left:-8px;box-shadow:0 0 0 2px #F7FCFB}
+html[data-theme="light"] .tread .tr-avs .av:first-child{margin-left:0}
+html[data-theme="light"] .tread .tr-chips{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:14px}
+html[data-theme="light"] .tread .tr-chip{display:inline-flex;align-items:center;height:25px;padding:0 10px;border-radius:13px;font-size:13px;font-weight:600;white-space:nowrap;background:rgba(15,94,88,.075);color:#13292A}
+html[data-theme="light"] .tread .tr-chip.amber{background:#F6EBD6;color:#734700}
+html[data-theme="light"] .tread .tr-chip.teal{background:none;padding:0 4px;color:#0B5751}
+html[data-theme="light"] .tread .tr-h{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:22px 0 11px;min-height:26px}
+html[data-theme="light"] .tread .tr-h h3,html[data-theme="light"] .tread .tr-h3{font:700 20px/1.2 var(--display)!important;letter-spacing:-.02em;margin:0;color:#13292A}
+html[data-theme="light"] .tread .tr-h3{margin:22px 0 10px}
+html[data-theme="light"] .tread .tr-h span{color:#213E3C;font-size:14px}
+html[data-theme="light"] .tread .tr-list{margin:0 -10px}
+html[data-theme="light"] .tread .tr-row{position:relative;display:flex;align-items:center;gap:13px;min-height:48px;padding:10px;border-radius:14px}
+html[data-theme="light"] .tread .tr-row+.tr-row::before{content:"";position:absolute;top:0;left:10px;right:10px;height:1px;background:rgba(15,94,88,.13)}
+html[data-theme="light"] .tread .tr-row:hover{background:rgba(15,94,88,.075)}
+html[data-theme="light"] .tread .tr-row:hover::before,html[data-theme="light"] .tread .tr-row:hover+.tr-row::before{opacity:0}
+html[data-theme="light"] .tread .tr-t{flex:1;font-weight:600;letter-spacing:-.012em}
+html[data-theme="light"] .tread .tr-row.isdone .tr-t{text-decoration:line-through;color:#213E3C}
+html[data-theme="light"] .tread .tr-tick{width:26px;height:26px;border-radius:13px;border:1.75px solid #5F958E;background:rgba(255,255,255,.62);flex:none;display:grid;place-items:center;position:relative;padding:0;cursor:pointer;transition:background-color .2s,border-color .2s}
+html[data-theme="light"] .tread .tr-tick::before{content:"";position:absolute;inset:-9px}
+html[data-theme="light"] .tread .tr-tick:hover{border-color:#0B5751}
+html[data-theme="light"] .tread .tr-tick::after{content:"";width:11px;height:6px;border:solid #fff;border-width:0 0 2.4px 2.4px;transform:translateY(-2px) rotate(-45deg) scale(0);transition:transform .25s cubic-bezier(.34,1.6,.5,1)}
+html[data-theme="light"] .tread .tr-tick[aria-pressed="true"]{background:#0B5751;border-color:#0B5751}
+html[data-theme="light"] .tread .tr-tick[aria-pressed="true"]::after{transform:translateY(-2px) rotate(-45deg) scale(1)}
+html[data-theme="light"] .tread .tr-add{display:flex;gap:10px;align-items:center;padding:8px 10px}
+html[data-theme="light"] .tread input.tr-in{flex:1;min-height:44px;padding:10px 14px!important;border-radius:16px!important;border:0!important;background:rgba(232,244,242,.9)!important;box-shadow:inset 0 1px 3px rgba(8,60,56,.2)!important;font:inherit;color:inherit}
+html[data-theme="light"] .tread .tr-add .btn{height:36px!important;padding:0 14px!important;border-radius:18px!important;font-size:14px;background:rgba(15,94,88,.11)!important;color:#0A4541!important;box-shadow:none!important;border:0!important}
+html[data-theme="light"] .tread .tr-none{color:#213E3C;margin:4px 10px}
+html[data-theme="light"] .tread textarea{min-height:88px;border-radius:16px!important;background:rgba(232,244,242,.9)!important;box-shadow:inset 0 1px 3px rgba(8,60,56,.2)!important;border:0!important;padding:10px 14px!important}
+/* Start and Done at the bottom, as the sample's .end */
+html[data-theme="light"] .tread .ts-foot{position:sticky;bottom:0;z-index:2;display:flex!important;gap:8px;padding:14px 24px 20px!important;margin:22px -24px 0!important;border-top:1px solid rgba(15,94,88,.13);background:#F7FCFB!important}
+html[data-theme="light"] .tread .ts-foot>.btn{flex:1;height:48px!important;border-radius:24px!important;font-size:15px;white-space:normal;line-height:1.2}
+html[data-theme="light"] .tread .ts-foot>.btn:not(.primary){background:rgba(15,94,88,.11)!important;color:#0A4541!important;box-shadow:none!important;border:0!important}
+html[data-theme="light"] .tread .ts-foot>.btn.primary{flex:1.6;background:linear-gradient(180deg,#1D7D73 0%,#0F6A62 48%,#0D5C55 100%)!important;color:#fff!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.38),0 1px 1px rgba(8,60,56,.28),0 4px 7px -2px rgba(8,60,56,.24),0 12px 18px -9px rgba(8,60,56,.42)!important}
+html[data-theme="light"] .tread .ts-foot>.label{flex:1 1 100%}
+@media (min-width:1024px){
+html[data-theme="light"] .tsheet{box-shadow:0 1px 2px rgba(8,60,56,.08),0 12px 24px -8px rgba(8,60,56,.2),0 40px 70px -24px rgba(8,60,56,.42)!important;border-radius:28px 0 0 28px!important;padding:0!important}
+html[data-theme="light"] .tsheet .ts-grip{display:none!important}
+}
+html[data-theme="light"] .ts-big:focus{outline:none}
+html[data-theme="light"] .tread input.tr-in{height:44px!important;min-height:44px!important;max-height:44px}
+@media (min-width:1024px){
+html[data-theme="light"] .tsheet{display:flex!important;flex-direction:column}
+html[data-theme="light"] .tsheet .tread{flex:1 0 auto;display:flex!important;flex-direction:column}
+html[data-theme="light"] .tread .ts-foot{margin-top:auto!important}
+html[data-theme="light"] .tread .tr-foot-gap{flex:1}
+}
+/* ===== Edit details, as the sample's edit window: label over each field, pick chips, one Save button ===== */
+html[data-theme="light"] .tsheet .tdetail:not(.tread){display:grid!important;gap:15px;padding:6px 24px 24px!important}
+html[data-theme="light"] .tsheet .tdetail:not(.tread) .tfield{display:block!important;border:0!important;padding:0!important;margin:0!important}
+html[data-theme="light"] .tsheet .tdetail:not(.tread) .tfield::before,html[data-theme="light"] .tsheet .tdetail:not(.tread) .tfield::after{display:none!important}
+html[data-theme="light"] .tsheet .tdetail:not(.tread) .tlabel{display:block!important;font-weight:600!important;font-size:14px!important;margin:0 0 6px!important;color:#13292A!important;text-transform:none!important;letter-spacing:0!important;width:auto!important}
+html[data-theme="light"] .tsheet .tdetail:not(.tread) .tval{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+html[data-theme="light"] .tsheet .tdetail:not(.tread) :is(input:not([type=checkbox]):not([type=radio]),select,textarea){min-height:44px;padding:10px 14px!important;border-radius:16px!important;border:0!important;background-color:rgba(232,244,242,.9)!important;box-shadow:inset 0 1px 3px rgba(8,60,56,.2)!important;font:inherit;font-size:15px}
+html[data-theme="light"] .tsheet .tdetail:not(.tread) input.te-name{width:100%}
+html[data-theme="light"] .tsheet .tdetail:not(.tread) :is(.qd,.seg>button,.sizebtn,.sz,.tval>button:not(.linkbtn):not(.x)){height:34px!important;border-radius:17px!important;padding:0 13px!important;font-size:14px!important;font-weight:600!important;background:rgba(15,94,88,.11)!important;color:#0A4541!important;box-shadow:none!important;border:0!important}
+html[data-theme="light"] .tsheet .tdetail:not(.tread) :is(.qd,.seg>button,.sizebtn,.sz,.tval>button:not(.linkbtn):not(.x))[aria-pressed="true"]{background:#13292A!important;color:#fff!important}
+html[data-theme="light"] .tsheet .tdetail:not(.tread) .seg{background:none!important;box-shadow:none!important;padding:0!important;gap:6px!important;display:flex!important}
+html[data-theme="light"] .tsheet .tdetail:not(.tread) .te-end{display:flex;margin-top:4px}
+html[data-theme="light"] .tsheet .tdetail:not(.tread) .te-end .btn{flex:1;height:48px!important;border-radius:24px!important;background:linear-gradient(180deg,#1D7D73 0%,#0F6A62 48%,#0D5C55 100%)!important;color:#fff!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.38),0 1px 1px rgba(8,60,56,.28),0 4px 7px -2px rgba(8,60,56,.24),0 12px 18px -9px rgba(8,60,56,.42)!important}
+html[data-theme="light"] .tsheet .tdetail:not(.tread) .tmore{border-radius:16px!important;background:rgba(15,94,88,.075)!important;box-shadow:none!important;border:0!important}
+html[data-theme="light"] .tsheet .tdetail:not(.tread) .tmore-body{display:grid;gap:15px}
+html[data-theme="light"] .tsheet .tdetail:not(.tread) :is(input:not([type=checkbox]):not([type=radio]),select){height:44px!important;min-height:44px!important}
+@media (max-width:1023px){
+html[data-theme="light"] .tsheet{padding-left:0!important;padding-right:0!important;overflow-x:hidden}
+html[data-theme="light"] .tsheet .ts-bar{padding:10px 16px 6px 20px!important}
+html[data-theme="light"] .tsheet .ts-back{max-width:46vw}
+html[data-theme="light"] .tsheet > .ts-title.ts-big,html[data-theme="light"] .tsheet .tread,html[data-theme="light"] .tsheet .tdetail:not(.tread){padding-left:20px!important;padding-right:20px!important}
+html[data-theme="light"] .tread .ts-foot{margin:22px -20px 0!important;padding:14px 20px calc(16px + env(safe-area-inset-bottom))!important}
+}
+html[data-theme="light"] .tread .tr-add input.tr-in{min-width:0;width:auto}
+html[data-theme="light"] .tread .tr-add .btn{flex:none}
+@media (max-width:1023px){html[data-theme="light"] .tsheet{padding:8px 0 0!important}html[data-theme="light"] .tsheet .ts-bar{padding-right:20px!important}}
+html[data-theme="light"] .tsheet>.ts-bar,html[data-theme="light"] .tsheet>.tread,html[data-theme="light"] .tsheet>.tdetail,html[data-theme="light"] .tsheet>.ts-title{box-sizing:border-box!important;width:auto!important;max-width:100%!important;margin-left:0!important;margin-right:0!important}
+html[data-theme="light"] .tsheet .ts-bar{min-width:0;overflow:hidden}
+html[data-theme="light"] .tsheet .ts-back{flex:0 1 auto;min-width:0}
+html[data-theme="light"] .tsheet .ts-back>:not(.nic){overflow:hidden;text-overflow:ellipsis}
+html[data-theme="light"] .tsheet .ts-edit,html[data-theme="light"] .tsheet .ts-x{flex:none}
+@media (max-width:1023px){html[data-theme="light"] .tsheet{display:block!important}html[data-theme="light"] .tsheet .ts-back{max-width:none}}
+html[data-theme="light"] .tsheet .tread .tr-add input.tr-in:not([type=checkbox]){height:44px!important;min-height:44px!important;padding:0 14px!important;line-height:44px}
