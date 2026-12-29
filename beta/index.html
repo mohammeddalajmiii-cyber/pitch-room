@@ -17,7 +17,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:image" content="https://mohammeddalajmiii-cyber.github.io/pitch-room/og.png?v=4">
 <meta name="apple-mobile-web-app-title" content="Pitch Room">
-<meta name="build" content="20261229061644">
+<meta name="build" content="20261229201348">
 <link rel="manifest" href="manifest.json?v=5">
 <link rel="icon" href="favicon.ico" sizes="48x48">
 <link rel="icon" href="torch-32.png" type="image/png" sizes="32x32">
@@ -52,7 +52,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://firestore.googleapis.com">
-<link rel="modulepreload" href="assets/app-20261229061644.js">
+<link rel="modulepreload" href="assets/app-20261229201348.js">
 <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js">
 <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js">
 <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js">
@@ -3559,6 +3559,131 @@ html .pj-rest[hidden]{display:none!important}
   html[data-theme="light"] .tsheet .ts-title{font:700 28px/1.1 var(--display)!important;letter-spacing:-.03em;margin:4px 0 10px!important}
 }
 @keyframes ts-side{from{transform:translateX(104%)}to{transform:none}}
+/* ===== the profile menu on a computer: a tall sheet from the left (laptop sample) ===== */
+@media (min-width:1024px){
+  html[data-theme="light"] #more.mside{top:auto!important;left:14px!important;bottom:14px!important;right:auto!important;width:324px!important;max-height:calc(100dvh - 28px)!important;height:auto;padding:24px 24px 18px!important;border-radius:26px!important;background:#F7FCFB!important;border:0!important;box-shadow:0 1px 2px rgba(8,60,56,.08),0 12px 24px -8px rgba(8,60,56,.2),0 40px 70px -24px rgba(8,60,56,.42)!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;display:block!important;animation:msin .3s cubic-bezier(.2,.8,.2,1)}
+  html[data-theme="light"] #more.mside[hidden]{display:none!important}
+  html[data-theme="light"] #more.mside .mshead{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px}
+  html[data-theme="light"] #more.mside .mshead h2{font:700 23px/1.2 var(--display);letter-spacing:-.02em;margin:0;color:var(--ink)}
+  html[data-theme="light"] #more.mside .msx{width:42px;height:42px;border-radius:21px;border:0;display:grid;place-items:center;background:rgba(15,94,88,.11);color:#0A4541;cursor:pointer}
+  html[data-theme="light"] #more.mside .msx svg{width:18px;height:18px}
+  html[data-theme="light"] #more.mside .mslist{display:grid}
+  html[data-theme="light"] #more.mside .msrow{position:relative;display:flex;align-items:center;gap:15px;width:100%;min-height:62px;padding:10px 0;border:0;background:none;color:var(--ink);font:600 15px var(--body);text-align:left;cursor:pointer;border-radius:0}
+  html[data-theme="light"] #more.mside .msrow+.msrow{border-top:1px solid rgba(15,94,88,.13)}
+  html[data-theme="light"] #more.mside .msrow:hover{background:none}
+  html[data-theme="light"] #more.mside .msrow:hover .i3w{transform:translateX(2px) scale(1.06)}
+  html[data-theme="light"] #more.mside .i3w{width:28px;height:28px;display:grid;place-items:center;flex:none;transition:transform .35s cubic-bezier(.3,1.35,.5,1)}
+  html[data-theme="light"] #more.mside .i3w.line svg{width:20px;height:20px;color:#0A4541}
+}
+@keyframes msin{from{opacity:0;transform:translateY(14px) scale(.985)}}
+.i3w svg{display:block;overflow:visible}
+.rail{width:100%;box-sizing:border-box}
+/* ===== Company, as in the laptop sample ===== */
+html[data-theme="light"] .cg-head h1{font:700 40px/1 var(--display);letter-spacing:-.035em;margin:0}
+html[data-theme="light"] .cg-head p{margin:7px 0 0;color:var(--muted)}
+html[data-theme="light"] .cg-hero{display:flex;align-items:center;gap:18px;margin-top:24px;padding:22px 24px;border-radius:26px;background:rgba(255,255,255,.62);box-shadow:inset 0 1px 0 rgba(255,255,255,.95),inset 0 0 0 1px rgba(255,255,255,.55),0 1px 1px rgba(8,60,56,.05),0 4px 8px -3px rgba(8,60,56,.07),0 18px 28px -16px rgba(8,60,56,.2)}
+html[data-theme="light"] .cg-mark{width:24px;height:40px;flex:none}
+html[data-theme="light"] .cg-hero h2{font:700 22px/1.2 var(--display);letter-spacing:-.025em;margin:0}
+html[data-theme="light"] .cg-hero p{margin:4px 0 0;color:var(--muted)}
+html[data-theme="light"] .cg-cols{display:grid;grid-template-columns:minmax(0,1fr);gap:24px;margin-top:26px;align-items:start}
+@media (min-width:1024px){html[data-theme="light"] .cg-cols{grid-template-columns:repeat(3,minmax(0,1fr));gap:22px}}
+html[data-theme="light"] .cg-h{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin:0 2px 11px}
+html[data-theme="light"] .cg-h h2{font:700 20px/1.2 var(--display);letter-spacing:-.02em;margin:0}
+html[data-theme="light"] .cg-h .cg-n,html[data-theme="light"] .cg-h .cg-all{font-size:14px;color:var(--muted);font-weight:600;text-decoration:none}
+html[data-theme="light"] .cg-h .cg-all{color:#0B5751}
+html[data-theme="light"] .cg-sub{margin:14px 10px 7px;font-weight:600;font-size:14px;color:var(--muted)}
+html[data-theme="light"] .cg-sub:first-of-type{margin-top:0}
+html[data-theme="light"] .cg-list{padding:4px 18px;border-radius:24px;background:rgba(255,255,255,.62);box-shadow:inset 0 1px 0 rgba(255,255,255,.95),inset 0 0 0 1px rgba(255,255,255,.55),0 1px 1px rgba(8,60,56,.05),0 4px 8px -3px rgba(8,60,56,.07),0 18px 28px -16px rgba(8,60,56,.2)}
+html[data-theme="light"] .cg-row{display:flex;align-items:center;gap:13px;min-height:62px;padding:10px 0;color:var(--ink);text-decoration:none}
+html[data-theme="light"] .cg-row+.cg-row{border-top:1px solid rgba(15,94,88,.13)}
+html[data-theme="light"] .cg-row:hover .i3w{transform:translateX(2px) scale(1.06)}
+html[data-theme="light"] .cg-row .i3w{width:30px;height:30px;display:grid;place-items:center;flex:none;transition:transform .35s cubic-bezier(.3,1.35,.5,1)}
+html[data-theme="light"] .cg-main{display:flex;align-items:center;gap:13px;flex:1;min-width:0;color:inherit;text-decoration:none}
+html[data-theme="light"] .cg-t{flex:1;min-width:0;display:grid}
+html[data-theme="light"] .cg-t b{font-weight:600;letter-spacing:-.012em}
+html[data-theme="light"] .cg-t small{font-size:14px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+html[data-theme="light"] .cg-t small.attn{color:#0B5751;font-weight:600}
+html[data-theme="light"] .cg-row .chev2{color:#5F958E}
+html[data-theme="light"] .cg-dl{width:32px;height:32px;display:grid;place-items:center;color:#5F958E;flex:none}
+html[data-theme="light"] .cg-dl svg{width:18px;height:18px}
+html[data-theme="light"] .cg-empty{padding:18px 20px;display:grid;gap:4px}
+html[data-theme="light"] .cg-empty small{color:var(--muted)}
+html[data-theme="light"] .cg-acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+html[data-theme="light"] .cg-acts .btn{width:auto!important;flex:none!important;height:42px;padding:0 18px}
+/* ===== open project on a computer, as in the laptop sample ===== */
+@media (min-width:1024px){
+html[data-theme="light"] #view-project .sp-top .btn.primary{display:none!important}
+html[data-theme="light"] #view-project .sp-hero{background:none!important;box-shadow:none!important;border:0!important;padding:0!important;margin:4px 0 18px!important;gap:8px!important}
+html[data-theme="light"] #view-project .sp-hero::before,html[data-theme="light"] #view-project .sp-hero::after{display:none!important}
+html[data-theme="light"] .sp-hero .sh-top{display:flex;align-items:center;justify-content:space-between;gap:16px}
+html[data-theme="light"] .sp-hero .sh-top h1{font:700 40px/1.05 var(--display)!important;letter-spacing:-.035em!important;margin:0!important}
+html[data-theme="light"] .sp-hero .sh-add{flex:none;height:44px;padding:0 20px;border-radius:999px!important;background:linear-gradient(180deg,#fff,#F4FAF9)!important;color:var(--ink)!important;font-weight:600;box-shadow:inset 0 1px 0 #fff,0 1px 1px rgba(8,60,56,.06),0 6px 14px -6px rgba(8,60,56,.22)!important;border:0!important;display:inline-flex;align-items:center;gap:7px}
+html[data-theme="light"] .sp-hero .sh-add svg{width:16px;height:16px}
+html[data-theme="light"] .sp-hero > p:not(.sh-where){color:var(--muted);font-size:15px}
+html[data-theme="light"] .sp-hero .sh-bar{margin:8px 0 2px;max-width:none}
+html[data-theme="light"] .sp-hero .sh-where{display:flex;gap:10px;align-items:baseline;font-size:15px}
+html[data-theme="light"] .sp-hero .sh-where .pt-h{background:none!important;padding:0!important;color:#0B5751!important;font-weight:600;box-shadow:none!important}
+/* text tabs with a teal line under the open one */
+html[data-theme="light"] .ptabs.ptabs-line{background:none!important;box-shadow:none!important;border-radius:0!important;padding:0!important;gap:26px!important;border-bottom:1px solid rgba(15,94,88,.14)!important;margin:0 0 22px!important;display:flex!important;width:auto!important}
+html[data-theme="light"] .ptabs-line .ptab{flex:none!important;background:none!important;box-shadow:none!important;border-radius:0!important;padding:0 0 12px!important;margin-bottom:-1px;color:var(--muted)!important;font-weight:600!important;font-size:15px!important;border-bottom:2px solid transparent!important;min-height:0!important;height:auto!important}
+html[data-theme="light"] .ptabs-line .ptab:hover{color:var(--ink)!important}
+html[data-theme="light"] .ptabs-line .ptab[aria-current="page"]{color:var(--ink)!important;border-bottom-color:#0F5E57!important}
+html[data-theme="light"] .ptabs-line .ptab-n{background:#0F5E57!important;color:#fff!important;min-width:18px;height:18px;font-size:11px;border-radius:9px;display:inline-grid;place-items:center;margin-left:6px;padding:0 5px}
+html[data-theme="light"] .ptabs-line::before,html[data-theme="light"] .ptabs-line .lens{display:none!important}
+/* round stage chips */
+html[data-theme="light"] .sp-dots{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 22px}
+html[data-theme="light"] .sp-dot{height:36px;min-width:36px;padding:0;border-radius:999px;border:0;display:inline-grid;place-items:center;font:600 14px/1 var(--body);color:var(--muted);background:rgba(255,255,255,.62);box-shadow:inset 0 1px 0 #fff,inset 0 0 0 1px rgba(15,94,88,.12);cursor:pointer;transition:transform .2s}
+html[data-theme="light"] .sp-dot:hover{transform:translateY(-1px)}
+html[data-theme="light"] .sp-dot.done{background:#E3F1EE;color:#0F5E57;box-shadow:inset 0 0 0 1px rgba(15,94,88,.18)}
+html[data-theme="light"] .sp-dot.done svg{width:15px;height:15px}
+html[data-theme="light"] .sp-dot.on{padding:0 16px;background:#22262B;color:#fff;box-shadow:0 6px 14px -6px rgba(8,30,30,.45)}
+/* stage heading: name left, count right */
+html[data-theme="light"] #view-project .sp-stage{display:grid;grid-template-columns:1fr auto;align-items:end;margin:0 0 14px}
+html[data-theme="light"] #view-project .sp-stage .mx-k{grid-column:1/-1;margin:0 0 2px}
+html[data-theme="light"] #view-project .sp-stage .sp-sname{font:700 26px/1.15 var(--display);letter-spacing:-.025em;margin:0}
+html[data-theme="light"] #view-project .sp-stage .sp-scount{margin:0;color:var(--muted);font-size:15px}
+/* Yours and The team's side by side */
+html[data-theme="light"] .sp-cols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px;align-items:start}
+html[data-theme="light"] .sp-col > .mx-k{margin:0 4px 10px;display:flex;justify-content:space-between}
+html[data-theme="light"] .sp-col > .mx-k > span:first-child{font:700 18px/1.2 var(--display);color:var(--ink);text-transform:none;letter-spacing:-.015em}
+html[data-theme="light"] .sp-col .tl-n{background:none!important;color:var(--muted)!important;padding:0!important;font-weight:600}
+/* simple task rows: circle, name, person under it, then priority and day on the right */
+html[data-theme="light"] #view-project .sp-list2 .sp-row{grid-template-columns:auto 1fr!important;display:grid!important;align-items:center;gap:13px;min-height:62px}
+html[data-theme="light"] #view-project .sp-list2 .sp-size,html[data-theme="light"] #view-project .sp-list2 .sp-who{display:none!important}
+html[data-theme="light"] #view-project .sp-list2 .sp-main{display:grid!important;grid-template-columns:1fr auto;column-gap:12px;align-items:center}
+html[data-theme="light"] #view-project .sp-list2 .sp-text{grid-column:1;grid-row:1}
+html[data-theme="light"] #view-project .sp-list2 .sp-mob{display:flex!important;grid-column:1;grid-row:2}
+html[data-theme="light"] #view-project .sp-list2 .sp-mob .sp-chip.size,html[data-theme="light"] #view-project .sp-list2 .sp-mob .sp-av{display:none!important}
+html[data-theme="light"] #view-project .sp-list2 .sp-mwho{color:var(--muted);font-size:14px;background:none!important;padding:0!important}
+html[data-theme="light"] #view-project .sp-list2 .sp-sub{grid-column:2;grid-row:1/3;display:flex;gap:10px;align-items:center;justify-content:flex-end}
+html[data-theme="light"] #view-project .sp-list2 .sp-chip{background:none!important;box-shadow:none!important;padding:0!important;font-size:14px;color:var(--muted)}
+html[data-theme="light"] #view-project .sp-list2 .sp-chip svg{display:none}
+html[data-theme="light"] #view-project .sp-list2 .sp-chip.hi,html[data-theme="light"] #view-project .sp-list2 .sp-chip.prio{color:#0B5751!important;font-weight:600}
+html[data-theme="light"] #view-project .sp-list2 .sp-chip.today{background:#E3F1EE!important;color:#0B5751!important;padding:3px 10px!important;border-radius:999px;font-weight:600}
+html[data-theme="light"] #view-project .sp-list2 .sp-chip.late{color:#8A5A12!important;font-weight:600}
+/* the add field */
+html[data-theme="light"] .sp-addform{display:flex;gap:10px;align-items:center;padding:8px 8px 8px 20px!important;margin-top:16px;border-radius:999px!important}
+html[data-theme="light"] .sp-addin{flex:1;border:0!important;background:none!important;box-shadow:none!important;font:inherit;font-size:15px;outline:none;min-width:0;height:40px;padding:0!important}
+html[data-theme="light"] .sp-addform .btn{flex:none;height:40px;padding:0 20px;border-radius:999px}
+/* the size reminder: one quiet line, not a banner */
+html[data-theme="light"] #view-project .sp-next{background:none!important;box-shadow:none!important;border:0!important;padding:0!important;margin:-8px 0 18px!important;color:var(--muted);font-size:14px;display:flex;gap:10px;align-items:center}
+html[data-theme="light"] #view-project .sp-next .btn{height:auto!important;padding:0!important;background:none!important;box-shadow:none!important;color:#0B5751!important;font-weight:600;border:0!important}
+}
+/* project list: status as plain teal words, counts as plain numbers */
+html[data-theme="light"] .pj-card .pt-h{background:none!important;box-shadow:none!important;padding:0!important;color:#0B5751!important;font-weight:600;font-size:14px}
+html[data-theme="light"] .pj-card.bad .pt-h{color:#8A5A12!important}
+html[data-theme="light"] :is(#view-projects,#pj-rest) .tl-n,html[data-theme="light"] :is(#view-projects) .mx-k .tl-n{background:none!important;box-shadow:none!important;padding:0!important;color:var(--muted)!important;font-weight:600;min-width:0!important}
+html[data-theme="light"] :is(#view-projects,#pj-rest) .btn{display:inline-flex!important;align-items:center!important;justify-content:center;gap:7px}
+html[data-theme="light"] :is(#view-projects,#pj-rest) .btn svg{width:16px;height:16px;flex:none;margin:0!important;vertical-align:0!important}
+@media (min-width:1024px){
+html[data-theme="light"] #view-project header.sp-hero{background:transparent!important;background-image:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+html[data-theme="light"] .sp-addform input.sp-addin{background:transparent!important;box-shadow:none!important;border:0!important;border-radius:0!important}
+html[data-theme="light"] #view-project .tl-n{background:none!important;box-shadow:none!important;padding:0!important;color:var(--muted)!important;font-weight:600}
+html[data-theme="light"] #view-project .sp-list2 .sp-main{grid-template-columns:minmax(0,1fr) auto}
+html[data-theme="light"] #view-project .sp-list2 .sp-sub{gap:12px;white-space:nowrap}
+}
+html[data-theme="light"] .pj-card.bad .pt-h{color:#0B5751!important}
+html[data-theme="light"] #view-project .sp-addform input.sp-addin{background:transparent!important;box-shadow:none!important;border-radius:0!important}
 
 </style>
 </head>
@@ -4061,7 +4186,7 @@ html .pj-rest[hidden]{display:none!important}
     setTimeout(function () { stuck(false) }, 20000);
   })();
 </script>
-<script type="module" src="assets/app-20261229061644.js"></script>
+<script type="module" src="assets/app-20261229201348.js"></script>
     <svg width="0" height="0" style="position:absolute" aria-hidden="true" id="nc-icons">
       <symbol id="ni-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></symbol>
       <symbol id="ni-edit" viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></symbol>
