@@ -1265,7 +1265,9 @@ function spHead(p, onAdd) {
   const where = isPaused(p) ? (p.paused && p.paused.at ? `On hold since ${fmtDay(p.paused.at)}` : "On hold") : p.status === "completed" ? `Completed ${fmtDay(p.completedAt)}` : !n ? (canPlan(p) ? "No plan yet" : "A planner will add the plan") : st.cur ? `Stage ${st.cur.i + 1} of ${n}, ${st.cur.ph.name}` : "All stages done";
   return el("header", { class: "sp-head sp-hero" },
     el("div", { class: "sh-top" }, el("h1", {}, p.title), onAdd && addWide() ? el("button", { class: "btn sh-add", onclick: onAdd }, nIc("plus"), "Add task") : null),
-    el("p", {}, [planners.length ? "Planner: " + planners.map(who).join(", ") : "", others.length ? "Team: " + others.map(u => cap(who(u))).join(", ") : "", client && !String(p.title || "").toLowerCase().includes(client.toLowerCase()) ? "Client: " + client : ""].filter(Boolean).join(" · ")),
+    addWide() ? el("p", {}, (() => { const lst = a => a.length < 2 ? a.join("") : a.slice(0, -1).join(", ") + " and " + a[a.length - 1];
+      const pl = planners.map(who), tm = others.map(u => cap(who(u)));
+      return [pl.length ? `${cap(lst(pl))} ${pl.length === 1 && pl[0] === "you" ? "plan" : pl.length === 1 ? "plans" : "plan"} it.` : "", tm.length ? `Team: ${lst(tm)}.` : "", client && !String(p.title || "").toLowerCase().includes(client.toLowerCase()) ? `Client: ${client}.` : ""].filter(Boolean).join(" ") })()) : el("p", {}, [planners.length ? "Planner: " + planners.map(who).join(", ") : "", others.length ? "Team: " + others.map(u => cap(who(u))).join(", ") : "", client && !String(p.title || "").toLowerCase().includes(client.toLowerCase()) ? "Client: " + client : ""].filter(Boolean).join(" · ")),
     n ? el("span", { class: "rail lg sh-bar", style: n > 1 ? `--n:${n}` : "", "aria-hidden": "true" }, el("i", { style: `width:${Math.min(100, (st.cur ? st.cur.i + .5 : n) / n * 100)}%` })) : null,
     el("p", { class: "sh-where" }, el("span", {}, where), el("span", { class: "pt-h " + h.id }, h.label)));
 }
