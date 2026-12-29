@@ -646,7 +646,8 @@ function projMoreList(box, p, ctx) {
   const go = k => () => { openTask = null; location.hash = "part-" + k + "-" + p.id };
   const links = linksOf(p).length + filesOf(p).length, reqs = joinReqsOf(p).length;
   const up = upcomingMeets(p).length, past = pastMeets(p).length, nm = inTeam(p) ? +(String(countNew(p.id)).replace(/\D/g, "")) || 0 : 0;
-  const row = (icon, title, value, k, attn) => el("button", { class: "setrow2", onclick: go(k) }, el("span", { class: "seticon2", "aria-hidden": "true" }, nIc(icon)),
+  const W3 = { list: "sheet", cal: "cal3", users: "person", file: "doc", gear: "gear" }, wide = addWide() && typeof i3 === "function";
+  const row = (icon, title, value, k, attn) => el("button", { class: "setrow2", onclick: go(k) }, el("span", { class: "seticon2", "aria-hidden": "true" }, wide ? i3(title === "Team" ? "building" : W3[icon] || icon, 30) : nIc(icon)),
     el("span", { class: "setrow2-name" }, title), value ? el("span", { class: "setrow2-val" + (attn ? " attn" : "") }, value) : null, el("span", { class: "chev2", "aria-hidden": "true" }, "›"));
   box.append(el("section", { class: "setgroup sp-parts" }, el("div", { class: "setlist2" },
     row("list", "Plan", st.list.length ? `${st.list.length} ${st.list.length === 1 ? "stage" : "stages"}` : "Not made yet", "plan", !st.list.length && planner),
@@ -5884,23 +5885,24 @@ function renderSettings() {
   const alertsOn = pushOn && perm === "granted";
   const rulesAttn = isAdmin && prof.rulesPublished !== RULES_VERSION;
 
-  box.append(pageHead("You and the team", "Settings"),
+  const setHead = [pageHead("You and the team", "Settings"),
     el("button", { class: "setprofile", onclick: goto("profile") },
       el("img", { class: "av", src: prof.pic || (myProfile && myProfile.photo) || prof.photo || initialsAv(me), alt: "", referrerpolicy: "no-referrer" }),
       el("span", { class: "who-n" }, el("b", {}, realName(me) || (myProfile && myProfile.name) || ""), el("span", { class: "label" }, "Your photo and name")), el("span", { class: "chev2", "aria-hidden": "true" }, "›")),
-    group("You",
+  ];
+  const gYou = group("You",
       lookRow,
       row("bell", "Alerts", alertsOn ? "On" : "Off", goto("alerts"), !alertsOn),
-      row("star", "Skills", topSkills(me).map(s => SKILLS[s].name).join(", ") || "Take the quiz", () => { location.hash = "skills" })),
-    group("Team",
+      row("star", "Skills", topSkills(me).map(s => SKILLS[s].name).join(", ") || "Take the quiz", () => { location.hash = "skills" }));
+  const gTeam = group("Team",
       row("money", "Money rules", agreed ? "Agreed" : "Please read and agree", () => { location.hash = "money-rules" }, !agreed),
       isAdmin ? row("users", "People and access", `${teamEmails().length || teamIds().length} team · ${pMembers.length} partner${pMembers.length === 1 ? "" : "s"}`, goto("access")) : null,
-      rulesAttn ? row("lock", "Database rules", "Publish new rules", goto("rules"), true) : null),
-    group("Help",
+      rulesAttn ? row("lock", "Database rules", "Publish new rules", goto("rules"), true) : null);
+  const gHelp = group("Help",
       row("help", "How Pitch Room works", "", goto("guide")),
       row("info", "Something not working?", "", goto("help")),
       row("bulb", "Ideas and bugs", (() => { const n = upgradeList().filter(x => x.status !== "done").length; return n ? `${n} open` : "" })(), goto("feedback")),
-      isHomeScreenApp() ? null : row("phone", "Install the app", "", goto("install"))));
+      isHomeScreenApp() ? null : row("phone", "Install the app", "", goto("install")));
 
   // rarely used: closed until opened
   const more = el("section", { class: "setgroup" },
@@ -5918,8 +5920,11 @@ function renderSettings() {
     isAdmin ? row("bulb", "New features", (() => { const n = FEATURES.filter(([id]) => (((flagsDoc || {}).items || {})[id] || {}).mode === "some").length; return n ? `${n} on trial` : "All on" })(), goto("features")) : null,
     isAdmin ? row("file", "Backup", prof.lastBackup ? "Last: " + fmtDay(prof.lastBackup) : "Never", goto("backup")) : null,
     isAdmin ? row("bell", "Alert server", pushServerState === "ok" ? "Working" : pushBase() ? "Check" : "Not set up", goto("alerts")) : null].filter(Boolean)));
-  box.append(more,
-    el("button", { class: "set-out", onclick: doSignOut }, "Sign out"),
+  const out = el("button", { class: "set-out", onclick: doSignOut }, "Sign out");
+  // on a computer, as in the laptop sample: two columns
+  if (addWide()) box.append(...setHead, el("div", { class: "set-cols" }, el("div", {}, gYou, gTeam), el("div", {}, gHelp, more, out)));
+  else box.append(...setHead, gYou, gTeam, gHelp, more, out);
+  box.append(
     el("p", { class: "label setfoot" }, "Pitch Room · Ardent Creative Studios" + (typeof BUILD_ID !== "undefined" ? " · " + BUILD_ID.replace(/^(\d{4})(\d{2})(\d{2})(\d{2})(\d{2}).*/, "$3/$2/$1 $4:$5") : "")));
 }
 function renderSettingsClassic() {
@@ -6064,6 +6069,10 @@ function ico3d(n, s = 26) {
     pencil: ["teal,dark,gold", '<path d="M21.4 4.6a3 3 0 0 1 4.2 0l1.8 1.8a3 3 0 0 1 0 4.2L12 26l-6.6 1.6L7 21z" fill="url(#i3t)"/><path d="M7 21l4.2 1.2L12 26l-6.6 1.6z" fill="url(#i3g)"/><path d="M5.4 27.6 6.3 24l2.6 2.7z" fill="#2A2D32"/><path d="M19.6 6.4l6 6" stroke="#0A4F52" stroke-width="1.4"/>'],
     star: ["gold", '<path d="M16 3.2l3.9 7.9 8.7 1.3-6.3 6.1 1.5 8.7L16 23.1l-7.8 4.1 1.5-8.7-6.3-6.1 8.7-1.3z" fill="url(#i3g)" stroke="#C67A0C" stroke-width=".6" stroke-linejoin="round"/>' + shine("M11.2 12.4l3.4-.5")],
     spark: ["teal,gold", '<path d="M14 3l2.6 7.4L24 13l-7.4 2.6L14 23l-2.6-7.4L4 13l7.4-2.6z" fill="url(#i3t)"/><path d="M24.5 18l1.4 3.6 3.6 1.4-3.6 1.4-1.4 3.6-1.4-3.6-3.6-1.4 3.6-1.4z" fill="url(#i3g)"/>'],
+    cal3: ["mint,teal", '<rect x="4" y="6.5" width="24" height="22.5" rx="6" fill="url(#i3m)" stroke="#8CCBC3" stroke-width=".9"/><path d="M4 12.5a6 6 0 0 1 6-6h12a6 6 0 0 1 6 6V14H4z" fill="url(#i3t)"/><rect x="9.2" y="3.4" width="3.2" height="6.4" rx="1.6" fill="#0B5A5E"/><rect x="19.6" y="3.4" width="3.2" height="6.4" rx="1.6" fill="#0B5A5E"/><circle cx="11" cy="20" r="1.8" fill="#0D5E63"/><circle cx="16" cy="20" r="1.8" fill="#0D5E63"/><circle cx="21" cy="20" r="1.8" fill="#2A9F94"/><circle cx="11" cy="24.6" r="1.8" fill="#2A9F94"/>'],
+    chart3: ["teal,dark,mint", '<path d="M3.6 20h5.4v8.2H3.6z" fill="url(#i3t)"/><path d="M11.6 15h5.4v13.2h-5.4z" fill="url(#i3t)"/><path d="M19.6 9.4H25v18.8h-5.4z" fill="url(#i3t)"/><path d="M9 20l2.2-1.8v8.2L9 28.2zM17 15l2.2-1.8v13.2L17 28.2zM25 9.4l2.2-1.8v18.8L25 28.2z" fill="url(#i3d)"/><path d="M4 13.2l7.2-5.6 4.4 3.1 8.6-7.2" fill="none" stroke="#0D5E63" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>'],
+    receipt3: ["mint,teal", '<path d="M7 3h18v26l-3-2.2-3 2.2-3-2.2-3 2.2-3-2.2L7 29z" fill="url(#i3m)" stroke="#8CCBC3" stroke-width=".9"/><path d="M11 9.5h10M11 14h10M11 18.5h6" stroke="#2A9F94" stroke-width="2.2" stroke-linecap="round"/><circle cx="21" cy="22" r="3.4" fill="url(#i3t)"/>'],
+    target3: ["teal,mint,dark", '<circle cx="16" cy="16" r="12.5" fill="url(#i3t)"/><circle cx="16" cy="16" r="8.4" fill="url(#i3m)"/><circle cx="16" cy="16" r="4.4" fill="url(#i3t)"/><path d="M16 16l9-9" stroke="#0A4F52" stroke-width="2.4" stroke-linecap="round"/><path d="M23 5.5l3.5 3.5-3 .5z" fill="url(#i3d)"/>'],
     brief: ["teal,dark", '<rect x="11" y="4.5" width="10" height="5" rx="2" fill="none" stroke="#0A4F52" stroke-width="2.2"/><rect x="3.5" y="8.5" width="25" height="19" rx="3.4" fill="url(#i3t)"/><path d="M3.5 15.5h25" stroke="#0F6E69" stroke-width="1.6"/><rect x="14" y="13.6" width="4" height="4" rx="1" fill="#F2FFFC"/>']
   };
   const p = P[n]; if (!p) return "";
@@ -8164,6 +8173,8 @@ function renderMoneyPage() {
     el("p", { class: "td-lede" }, lede));
   if (!agreed) box.append(el("div", { class: "sp-line" }, el("span", {}, rulesChanges(R).length ? "The money rules changed. Please read them and agree." : "Please read the money rules and agree."),
     el("a", { class: "btn small primary", href: "#money-rules" }, "Read")));
+  // on a computer, as in the laptop sample: balance, team fund and deals side by side, then the tiles in two columns
+  if (addWide()) return moneyWide(box, all, F, agreed);
   // what you're owed: the big teal card
   const meBits = [all.me.earned ? `you earned ${fmtEGP(all.me.earned)}` : "", all.me.back ? `${fmtEGP(all.me.back)} of costs paid back` : "", all.me.paid ? `${fmtEGP(all.me.paid)} already handed to you` : ""].filter(Boolean);
   box.append(el("section", { class: "mx-card mo-hero" }, el("span", { class: "mo-k" }, all.me.balance > 0 ? "You're owed" : "Your balance"), el("b", { class: "mo-big" }, fmtEGP(all.me.balance)),
@@ -8196,6 +8207,30 @@ function renderMoneyPage() {
   box.append(secH("The team"), el("div", { class: "gl-tiles" },
     tile("star", "fund", "40% of what's left"),
     tile("lock", "rules", agreed ? "Agreed" : "Please agree", !agreed)));
+}
+function moneyWide(box, all, F, agreed) {
+  const meBits = [all.me.earned ? `you earned ${fmtEGP(all.me.earned)}` : "", all.me.back ? `${fmtEGP(all.me.back)} of costs paid back` : "", all.me.paid ? `${fmtEGP(all.me.paid)} already handed to you` : ""].filter(Boolean);
+  const hero = el("section", { class: "mx-card mo-hero mw-card" }, el("span", { class: "mo-k" }, all.me.balance > 0 ? "You're owed" : "Your balance"), el("b", { class: "mo-big" }, fmtEGP(all.me.balance)),
+    el("span", { class: "mo-sub" }, meBits.length ? cap(meBits.join(" · ")) : "Nothing earned yet. Your share shows here once a project you work on gets paid."));
+  const months = F.perMonth > 0 ? Math.floor(F.balance / F.perMonth) : 0;
+  const fund = el("section", { class: "mx-card mw-card mw-fund" }, el("span", { class: "mw-lab" }, "Team fund"), el("b", { class: "mw-num" }, fmtEGP(F.balance)),
+    el("span", { class: "mw-sub" }, F.perMonth > 0 ? `Covers ${months} ${months === 1 ? "month" : "months"} of subscriptions.` : "40% of what's left after costs and finder's fees."),
+    el("a", { class: "mw-link", href: "#money-fund" }, "Team fund and goals"));
+  const deals = all.projects.slice().sort((a, b) => (b.r.late.length - a.r.late.length) || (a.r.proposal - b.r.proposal));
+  const dealCard = el("section", { class: "mx-card mw-card mw-deals" }, el("div", { class: "mw-dh" }, el("h2", {}, "Deals"), el("button", { class: "btn small", onclick: () => openAdd() }, nIc("plus"), "Money in")),
+    deals.length ? deals.slice(0, 5).map(({ p, r }) => { const [stx] = moneyStatus(p, r);
+      return el("a", { class: "mw-kv", href: "#part-money-" + p.id }, el("span", {}, el("b", {}, p.title), el("small", {}, stx)), r.late.length ? el("span", { class: "mw-chip late" }, "Late") : null) })
+      : el("p", { class: "mw-sub" }, "No deals yet. Open a project, then Money, to set one up."));
+  box.append(el("div", { class: "mw-g3" }, hero, fund, dealCard));
+  const tile = (icon, k, val, attn) => el("a", { class: "gl-tile" + (attn ? " attn" : ""), href: "#money-" + k }, el("span", { class: "gl-tic", "aria-hidden": "true" }, typeof i3 === "function" ? i3(icon, 34) : nIc(icon)),
+    el("b", {}, MONEY_PARTS[k]), el("span", { class: "gl-tval" }, val || "Open"), el("span", { class: "chev2 gl-tch", "aria-hidden": "true" }, "›"));
+  const col = (t, tiles) => el("section", {}, el("div", { class: "gl-sech" }, el("h2", {}, t)), el("div", { class: "gl-tiles" }, tiles));
+  box.append(el("div", { class: "mw-g2" },
+    col("Where it went", [tile("cal3", "month", all.month.expected ? `${fmtEGP(all.month.received)} of ${fmtEGP(all.month.expected)}` : "Nothing due"),
+      tile("chart3", "flow", all.flow.received > 0 ? fmtEGP(all.flow.received) + " in" : "No money in yet"),
+      tile("receipt3", "phases", all.projects.length ? `${all.projects.length} ${all.projects.length === 1 ? "deal" : "deals"}` : "No deals yet"),
+      tile("person", "everyone", "Everyone can see it")]),
+    col("The team", [tile("target3", "fund", "40% of what's left"), tile("sheet", "rules", agreed ? "Agreed" : "Please agree", !agreed)])));
 }
 // One part of the Money page on its own (the same numbers as before, without the rest around them)
 function moneySection(box, all, only) {
@@ -8964,7 +8999,7 @@ function openAdd(opts) {
     el("button", { type: "button", class: "add-scrim", "aria-label": "Close", tabindex: "-1", onclick: () => closeAdd() }),
     el("div", { class: "add-panel", role: "dialog", "aria-modal": "true", "aria-labelledby": "add-h" },
       el("span", { class: "add-grab", "aria-hidden": "true" }),
-      el("div", { class: "add-head" }, el("h2", { id: "add-h" }, "Add"), el("button", { type: "button", class: "add-x", onclick: () => closeAdd() }, "Close")),
+      el("div", { class: "add-head" }, el("h2", { id: "add-h" }, addWide() ? "Add something new" : "Add"), el("button", { type: "button", class: "add-x", "aria-label": "Close", onclick: () => closeAdd() }, addWide() ? nIc("x") : "Close")),
       tiles, body));
   document.body.append(sheet);
   document.documentElement.classList.add("add-lock");

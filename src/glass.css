@@ -630,3 +630,80 @@ html[data-theme="light"] #view-project .sp-list2 .sp-sub{gap:12px;white-space:no
 }
 html[data-theme="light"] .pj-card.bad .pt-h{color:#0B5751!important}
 html[data-theme="light"] #view-project .sp-addform input.sp-addin{background:transparent!important;box-shadow:none!important;border-radius:0!important}
+/* ===== second batch: Money, Settings, project More, Search, Alerts, Add, Sales, Meetings, as in the laptop sample ===== */
+@media (min-width:1024px){
+/* Money: balance, team fund and deals side by side, tiles in two columns */
+html[data-theme="light"] .mw-g3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;align-items:stretch;margin-top:20px}
+html[data-theme="light"] .mw-g3 .mo-hero{margin:0!important}
+html[data-theme="light"] .mw-card{border-radius:24px!important;padding:18px!important;display:flex!important;flex-direction:column;gap:6px;min-height:0}
+html[data-theme="light"] .mw-lab{font-weight:600;font-size:14px;color:#213E3C}
+html[data-theme="light"] .mw-num{font:700 40px/1 var(--display);letter-spacing:-.035em;margin:8px 0 10px;font-variant-numeric:tabular-nums}
+html[data-theme="light"] .mw-sub{color:#213E3C;font-size:15px}
+html[data-theme="light"] .mw-link{color:#0B5751;font-weight:600;margin-top:auto;padding-top:12px}
+html[data-theme="light"] .mw-dh{display:flex;align-items:center;justify-content:space-between;margin-bottom:4px}
+html[data-theme="light"] .mw-dh h2{font:700 17px/1.25 var(--display);letter-spacing:-.015em;margin:0}
+html[data-theme="light"] .mw-kv{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:9px 0;color:inherit;text-decoration:none}
+html[data-theme="light"] .mw-kv+.mw-kv{border-top:1px solid rgba(15,94,88,.13)}
+html[data-theme="light"] .mw-kv b{display:block;font-weight:600}
+html[data-theme="light"] .mw-kv small{display:block;color:#213E3C;font-size:14px}
+html[data-theme="light"] .mw-kv:hover b{color:#0B5751}
+html[data-theme="light"] .mw-chip.late{background:#F6EBD6;color:#734700;font-size:13px;font-weight:600;padding:3px 10px;border-radius:13px}
+html[data-theme="light"] .mw-g2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px;align-items:start;margin-top:28px}
+html[data-theme="light"] .mw-g2 .gl-tiles{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+html[data-theme="light"] .mw-g2 .gl-tile{position:relative;min-height:128px}
+html[data-theme="light"] .mw-g2 .gl-tic{background:none!important;box-shadow:none!important;width:36px!important;height:36px!important}
+html[data-theme="light"] .gl-tch{position:absolute;top:16px;right:16px;color:#5F958E}
+/* Settings in two columns */
+html[data-theme="light"] .set-cols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px;align-items:start}
+html[data-theme="light"] .set-cols .setgroup:first-child{margin-top:0}
+/* project More: one small card per row, three to a line */
+html[data-theme="light"] .sp-parts .setlist2{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;background:none!important;box-shadow:none!important;padding:0!important}
+html[data-theme="light"] .sp-parts .setrow2{background:rgba(255,255,255,.62)!important;border-radius:24px!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.95),inset 0 0 0 1px rgba(255,255,255,.55),0 1px 1px rgba(8,60,56,.05),0 4px 8px -3px rgba(8,60,56,.07),0 18px 28px -16px rgba(8,60,56,.2)!important;min-height:72px;padding:12px 18px!important;border:0!important}
+html[data-theme="light"] .sp-parts .setrow2::before{display:none!important}
+html[data-theme="light"] .sp-parts .seticon2{background:none!important;box-shadow:none!important}
+html[data-theme="light"] .sp-parts .setrow2{flex-wrap:wrap}
+/* Meetings: plain headings, a quiet New meeting button */
+html[data-theme="light"] .ptab-h h2{font:700 20px/1.2 var(--display)!important;letter-spacing:-.02em;color:var(--ink)!important;text-transform:none!important}
+html[data-theme="light"] .ptab-h .kick{display:none!important}
+html[data-theme="light"] .ptab-h .btn.primary{background:linear-gradient(180deg,#FFFFFF 0%,#F3F9F8 62%,#E9F3F1 100%)!important;color:var(--ink)!important;box-shadow:inset 0 1px 0 #fff,0 1px 1px rgba(8,60,56,.12),0 3px 5px -1px rgba(8,60,56,.1),0 9px 14px -7px rgba(8,60,56,.22)!important}
+/* Search: a window in the middle, as in the sample */
+html[data-theme="light"] #search.searchbox:not([hidden]){position:fixed!important;top:12vh!important;left:50%!important;right:auto!important;bottom:auto!important;transform:translateX(-50%);width:min(660px,calc(100vw - 32px))!important;max-height:min(760px,calc(100vh - 24vh))!important;border-radius:28px!important;background:#F7FCFB!important;padding:22px 24px 24px!important;box-shadow:0 0 0 100vmax rgba(20,26,28,.42),0 12px 24px -8px rgba(8,60,56,.2),0 40px 70px -24px rgba(8,60,56,.42)!important;z-index:60!important;animation:srpop .3s cubic-bezier(.2,.8,.2,1)}
+@keyframes srpop{from{opacity:0;transform:translate(-50%,14px) scale(.985)}}
+html[data-theme="light"] #search.searchbox::before{content:"Search";display:block;font:700 23px/1.2 var(--display);letter-spacing:-.02em;margin:0 0 14px}
+/* Alerts: the tall sheet at the bottom left, like the profile menu */
+html[data-theme="light"] #alerts:not(.searchbox):not([hidden]){left:14px!important;bottom:14px!important;top:auto!important;right:auto!important;width:324px!important;max-height:calc(100vh - 28px)!important;border-radius:26px!important;background:#F7FCFB!important;padding:22px 16px 16px!important;box-shadow:0 0 0 100vmax rgba(20,26,28,.32),0 12px 24px -8px rgba(8,60,56,.2),0 40px 70px -24px rgba(8,60,56,.42)!important;z-index:60!important;animation:msin .32s cubic-bezier(.2,.8,.2,1)}
+html[data-theme="light"] #alerts .alerts-h,html[data-theme="light"] #alerts h2,html[data-theme="light"] #alerts > header b{font:700 23px/1.2 var(--display)!important;letter-spacing:-.02em}
+/* Add window */
+html[data-theme="light"] #add-h{font:700 23px/1.2 var(--display)!important;letter-spacing:-.02em}
+html[data-theme="light"] .add-x:has(.nic){width:42px;height:42px;border-radius:21px;display:grid;place-items:center;background:rgba(15,94,88,.11)!important;color:#0A4541!important;padding:0!important}
+html[data-theme="light"] .add-x .nic svg{width:18px;height:18px}
+/* Sales */
+html[data-theme="light"] .phub .ph-head{display:grid!important;grid-template-columns:1fr auto;align-items:start;gap:7px 16px;margin-bottom:22px}
+html[data-theme="light"] .phub .ph-head .ph-h1{font:700 40px/1 var(--display)!important;letter-spacing:-.035em;margin:0;grid-column:1;border:0!important;padding:0!important}
+html[data-theme="light"] .phub .ph-head .ph-h1::before{display:none!important}
+html[data-theme="light"] .phub .ph-head .ph-sub{grid-column:1;grid-row:2;color:#213E3C;font-size:15px}
+html[data-theme="light"] .phub .ph-head .spacer{display:none}
+html[data-theme="light"] .phub .ph-head .ph-acts{grid-column:2;grid-row:1/3;display:flex;gap:8px}
+html[data-theme="light"] .phub .ph-funnel{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr)) 1.25fr;gap:12px}
+html[data-theme="light"] .phub .ph-funnel>button{background:rgba(255,255,255,.62)!important;border-radius:24px!important;padding:18px!important;text-align:left;box-shadow:inset 0 1px 0 rgba(255,255,255,.95),inset 0 0 0 1px rgba(255,255,255,.55),0 1px 1px rgba(8,60,56,.05),0 4px 8px -3px rgba(8,60,56,.07),0 18px 28px -16px rgba(8,60,56,.2)!important;border:0!important}
+html[data-theme="light"] .phub .ph-funnel>button.money{background:rgba(15,94,88,.11)!important}
+html[data-theme="light"] .phub .ph-funnel .n{display:block;font:700 27px/1 var(--display)!important;letter-spacing:-.035em;margin-bottom:5px}
+html[data-theme="light"] .phub .ph-funnel .l{color:#213E3C;font-size:14px}
+html[data-theme="light"] .phub .ph-funnel>button[aria-pressed="true"]{box-shadow:inset 0 0 0 2px #0B5751!important}
+html[data-theme="light"] .phub .ph-tabs{display:inline-flex!important;gap:3px;padding:4px;border-radius:22px;background:rgba(255,255,255,.4)!important;box-shadow:inset 0 0 0 1px rgba(15,94,88,.08)!important;margin:20px 0 14px!important;width:auto!important}
+html[data-theme="light"] .phub .ph-tabs>button{height:36px;padding:0 16px;border-radius:18px;font-weight:600;font-size:14.5px;background:none!important;box-shadow:none!important;border:0!important;color:var(--ink)}
+html[data-theme="light"] .phub .ph-tabs>button[aria-pressed="true"]{background:linear-gradient(180deg,#FFFFFF,#EDF6F4)!important;color:#0B5751!important;box-shadow:inset 0 1px 0 #fff,0 1px 1px rgba(8,60,56,.1),0 3px 6px -1px rgba(8,60,56,.14),0 12px 18px -12px rgba(8,60,56,.24)!important}
+html[data-theme="light"] .phub .ph-tabs .n{background:none!important;color:inherit!important;margin-left:6px;padding:0!important}
+html[data-theme="light"] .phub .ph-card{border-radius:24px!important}
+}
+@media (min-width:1024px){
+html[data-theme="light"] .mw-g2 .gl-tic svg,html[data-theme="light"] .mw-g2 .gl-tic .i3w{width:36px!important;height:36px!important}
+html[data-theme="light"] .sp-parts .setrow2{display:grid!important;grid-template-columns:auto minmax(0,1fr) auto;column-gap:13px;align-items:center}
+html[data-theme="light"] .sp-parts .seticon2{grid-row:1/3;grid-column:1}
+html[data-theme="light"] .sp-parts .setrow2-name{grid-column:2;grid-row:1;font-weight:600;align-self:end}
+html[data-theme="light"] .sp-parts .setrow2-val{grid-column:2;grid-row:2;font-size:14px;color:#213E3C;text-align:left!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;align-self:start;margin:0!important}
+html[data-theme="light"] .sp-parts .setrow2-val.attn{color:#0B5751;font-weight:600}
+html[data-theme="light"] .sp-parts .chev2{grid-column:3;grid-row:1/3}
+html[data-theme="light"] #alerts .alert,html[data-theme="light"] #alerts .al-row,html[data-theme="light"] #alerts button.row{background:none!important;box-shadow:none!important;border-radius:14px!important}
+}
+@media (min-width:1024px){html[data-theme="light"] #alerts .alert{position:relative}html[data-theme="light"] #alerts .alert+.alert::before{content:"";position:absolute;top:0;left:10px;right:10px;height:1px;background:rgba(15,94,88,.13)}html[data-theme="light"] #alerts .alert:hover{background:rgba(15,94,88,.075)!important}}
