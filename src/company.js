@@ -181,24 +181,36 @@ function renderCompany() {
     return ({ profile: coProfile, prices: coPrices, brand: coBrand, docs: coAllDocs, details: coDetailsPage })[part](body);
   }
   const make = canMakeDocs(), docs = coDocList();
-  box.append(el("h1", { class: "set-title" }, "Company"),
-    el("section", { class: "mx-card co-hero" }, coLockup(document.documentElement.dataset.theme !== "light", 40), el("p", {}, "We make businesses easy to find and easy to choose."),
-      el("span", {}, "Websites · Web apps · Google Ads · Brand identity · Social media"),
-      el("span", {}, "Egypt · Europe · Gulf · English and Arabic")));
-  box.append(coKick("Quotations and invoices", docs.length > 4 ? el("a", { href: "#company-docs" }, "See all") : null));
-  if (make) box.append(el("div", { class: "co-make" },
-    el("a", { class: "btn primary", href: "#company-new-quote" }, nIc("plus"), "New quotation"),
-    el("a", { class: "btn", href: "#company-new-invoice" }, nIc("plus"), "New invoice")));
-  if (!docs.length) box.append(el("div", { class: "mx-card mx-empty" }, el("b", {}, coLoaded ? "Nothing yet" : "Loading…"),
-    el("span", {}, make ? "Make a quotation in a minute. It's numbered for you and downloads as a branded PDF." : "Quotations and invoices the planners make show up here.")));
-  else box.append(coDocRows(docs.slice(0, 4)));
-  box.append(el("section", { class: "setgroup" }, el("div", { class: "setgroup-h" }, "About the company"), el("div", { class: "setlist2" },
-    coRow("note", "Company profile", "", "#company-profile"),
-    coRow("money", "Price list", "EGP and USD", "#company-prices"),
-    coRow("star", "Brand guidelines", "", "#company-brand"),
-    coRow("info", "Our details", coDetails.whatsapp || coDetails.email ? "" : (make ? "Add them" : ""), "#company-details", !(coDetails.whatsapp || coDetails.email) && make))));
-  box.append(el("section", { class: "setgroup" }, el("div", { class: "setgroup-h" }, "Files"), coFileList(),
-    el("p", { class: "co-small co-files-note" }, "The official PDFs. Tap one to open it, or the arrow to save it and send it on WhatsApp or email.")));
+  // as in the laptop sample: a short head, the hero line, then three columns with 3D symbols
+  const sym = n => typeof i3 === "function" ? i3(n, 28) : el("span", { class: "seticon2" }, nIc("file"));
+  const head = (t, right) => el("div", { class: "cg-h" }, el("h2", {}, t), right || null);
+  const link = (ic, t, sub, href, attn) => el("a", { class: "cg-row", href }, sym(ic), el("span", { class: "cg-t" }, el("b", {}, t), sub ? el("small", { class: attn ? "attn" : "" }, sub) : null), el("span", { class: "chev2", "aria-hidden": "true" }, "›"));
+  const fileRow = f => { const url = coFileUrl(f.key); return el("div", { class: "cg-row" }, el("a", { class: "cg-main", href: url, target: "_blank", rel: "noopener" }, sym("doc"), el("span", { class: "cg-t" }, el("b", {}, f.name), el("small", {}, "PDF · " + f.size))),
+    el("a", { class: "cg-dl", href: url, download: f.file, "aria-label": "Save " + f.name, title: "Save" }, nIc("down"))) };
+  const hasDetails = coDetails.whatsapp || coDetails.email;
+  const colDocs = el("section", { class: "cg-col" }, head("Quotations and invoices", docs.length > 3 ? el("a", { class: "cg-all", href: "#company-docs" }, `All ${docs.length}`) : null),
+    docs.length ? el("div", { class: "cg-list" }, docs.slice(0, 3).map(d => link("doc", d.client.company || d.client.name || "No client yet", `${d.type === "invoice" ? "Invoice" : "Quotation"} ${d.number || ""}, ${coStatusName(d).toLowerCase()}`, "#company-doc-" + d.id)))
+      : el("div", { class: "cg-list cg-empty" }, el("b", {}, coLoaded ? "Nothing yet" : "Loading…"), el("small", {}, make ? "Make a quotation in a minute. It's numbered for you and downloads as a branded PDF." : "Quotations and invoices the planners make show up here.")),
+    make ? el("div", { class: "cg-acts" }, el("a", { class: "btn small primary", href: "#company-new-quote" }, nIc("plus"), "New quotation"), el("a", { class: "btn small", href: "#company-new-invoice" }, nIc("plus"), "New invoice")) : null);
+  const colAbout = el("section", { class: "cg-col" }, head("About the company"), el("div", { class: "cg-list" },
+    link("pencil", "Our details", hasDetails ? "Phone, email, address" : "Still empty", "#company-details", !hasDetails && make),
+    link("building", "Company profile", "Who we are and our work", "#company-profile"),
+    link("sheet", "Price list", "EGP and USD", "#company-prices"),
+    link("star", "Brand guidelines", "Logo, colours, type", "#company-brand")));
+  const forC = CO_FILES.filter(f => /^For clients/.test(f.note)), forT = CO_FILES.filter(f => !/^For clients/.test(f.note));
+  const colFiles = el("section", { class: "cg-col" }, head("Files", el("span", { class: "cg-n" }, String(CO_FILES.length))),
+    el("p", { class: "cg-sub" }, "For clients"), el("div", { class: "cg-list" }, forC.map(fileRow)),
+    el("p", { class: "cg-sub" }, "For the team"), el("div", { class: "cg-list" }, forT.map(fileRow)));
+  box.append(el("header", { class: "cg-head" }, el("h1", {}, "Company"), el("p", {}, "Everything a client might ask for.")),
+    el("section", { class: "cg-hero" }, coMarkOnly(), el("div", {}, el("h2", {}, "We make businesses easy to find and easy to choose."),
+      el("p", {}, "Websites, web apps, Google Ads, brand identity and social media. Egypt, Europe and the Gulf, in English and Arabic."))),
+    el("div", { class: "cg-cols" }, colDocs, colAbout, colFiles));
+}
+// the torch on its own, for the Company hero
+function coMarkOnly() {
+  const s = document.createElementNS("http://www.w3.org/2000/svg", "svg"); s.setAttribute("viewBox", "0 0 60 100"); s.setAttribute("class", "cg-mark"); s.setAttribute("aria-hidden", "true");
+  s.innerHTML = '<path fill="#0F5E57" d="M30 2C40 12 45 22 45 34A15 15 0 0 1 15 34C15 22 20 12 30 2Z"/><path fill="#3E9C8F" d="M30 21C34.5 26.5 36.5 31 36.5 38A6.5 6.5 0 0 1 23.5 38C23.5 31 25.5 26.5 30 21Z"/><path fill="#2B2E33" d="M20 66A10 10 0 0 1 40 66L36.5 92A6.5 6.5 0 0 1 23.5 92Z"/>';
+  return s;
 }
 function coDocRows(docs) {
   return el("div", { class: "setlist2" }, docs.map(d => {

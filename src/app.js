@@ -569,7 +569,13 @@ function renderProjectSimple(box, p, back, ctx) {
 
   box.append(el("div", { class: "sp-top" }, back, el("span", { class: "spacer" }),
     canAdd ? el("button", { class: "btn small primary", onclick: () => openAdd({ phase: sel && sel.ph.id }) }, nIc("plus"), "Add task") : null));
-  box.append(spHead(p), projTabsBar(p, "tasks"));
+  box.append(spHead(p, canAdd ? () => openAdd({ phase: sel && sel.ph.id }) : null), projTabsBar(p, "tasks"));
+  // on a computer, as in the laptop sample: round stage chips under the tabs (ticks, the open stage as a dark pill, numbers)
+  if (addWide() && st.list.length > 1) box.append(el("div", { class: "sp-dots", role: "group", "aria-label": "Stages" }, st.list.map(x => {
+    const on = sel && x === sel && !onLoose, done = x.state === "done";
+    return el("button", { class: "sp-dot" + (on ? " on" : done ? " done" : ""), title: x.ph.name, "aria-label": `Stage ${x.i + 1}, ${x.ph.name}${done ? ", done" : x === st.cur ? ", now" : ""}`, "aria-pressed": String(on), onclick: () => { projStage[p.id] = x.ph.id; render() } },
+      on ? `${x.i + 1}\u2002${x.ph.name}` : done ? meIc(ME_IC.tick) : String(x.i + 1));
+  })));
   { const nx = upcomingMeets(p)[0]; if (nx) box.append(nextMeetStrip(p, nx)) }
   // what this project needs next, in one line with one button
   if (live && inTeam(p)) {
@@ -598,11 +604,15 @@ function renderProjectSimple(box, p, back, ctx) {
       el("h2", { class: "sp-sname" }, onLoose ? "Tasks with no stage" : viewing ? viewing.ph.name : ""),
       el("p", { class: "sp-scount" }, `${ts.filter(t => t.done).length} of ${ts.length} done`)));
     const mineT = ts.filter(t => isAssignee(t, me)), teamT = ts.filter(t => !isAssignee(t, me));
-    const list = (title, arr, empty) => { box.append(el("div", { class: "mx-k" }, el("span", {}, title), el("span", { class: "tl-n" }, String(arr.length))));
-      box.append(arr.length ? el("div", { class: "mx-card sp-list sp-list2" }, arr.map(t => spRow(p, t))) : el("div", { class: "mx-card mx-empty sp-none2" }, el("span", {}, empty))) };
+    const cols = addWide() ? el("div", { class: "sp-cols" }) : null; if (cols) box.append(cols);
+    const list = (title, arr, empty) => { const host = cols ? el("section", { class: "sp-col" }) : box; if (cols) cols.append(host);
+      host.append(el("div", { class: "mx-k" }, el("span", {}, title), el("span", { class: "tl-n" }, String(arr.length))));
+      host.append(arr.length ? el("div", { class: "mx-card sp-list sp-list2" }, arr.map(t => spRow(p, t))) : el("div", { class: "mx-card mx-empty sp-none2" }, el("span", {}, empty))) };
     if (ctx.joined) list("Yours", mineT, (() => { const later = tasksOf(p).filter(t => !t.done && isAssignee(t, me)).length; return later ? `None in this stage. Your ${later} ${later === 1 ? "task is" : "tasks are"} in other stages, below.` : "Nothing for you in this stage." })());
     list(ctx.joined ? "The team's" : "Tasks", ctx.joined ? teamT : ts, "No tasks here yet.");
-    if (canAdd) box.append(el("button", { class: "mx-card sp-addrow sp-addrow2", onclick: () => openAdd({ phase: viewing && viewing.ph.id }) }, el("span", { class: "plus", "aria-hidden": "true" }, nIc("plus")), viewing ? `Add a task to ${viewing.ph.name}` : "Add a task"));
+    if (canAdd && addWide()) { const inp = el("input", { class: "sp-addin", placeholder: viewing ? `Add a task to ${viewing.ph.name}` : "Add a task", "aria-label": viewing ? `Add a task to ${viewing.ph.name}` : "Add a task", maxlength: "200", autocomplete: "off" });
+      box.append(el("form", { class: "mx-card sp-addform", onsubmit: e => { e.preventDefault(); const v = inp.value.trim(); openAdd({ phase: viewing && viewing.ph.id }); setTimeout(() => { const a = document.getElementById("add-text"); if (a && v) { a.value = v; a.dispatchEvent(new Event("input", { bubbles: true })) } }, 30) } }, inp, el("button", { class: "btn small", type: "submit" }, "Add"))) }
+    else if (canAdd) box.append(el("button", { class: "mx-card sp-addrow sp-addrow2", onclick: () => openAdd({ phase: viewing && viewing.ph.id }) }, el("span", { class: "plus", "aria-hidden": "true" }, nIc("plus")), viewing ? `Add a task to ${viewing.ph.name}` : "Add a task"));
     // your tasks in the other stages
     if (ctx.joined) {
       const order = Object.fromEntries(st.list.map(x => [x.ph.id, x.i]));
@@ -653,14 +663,15 @@ let projPage = {}, projLastId = null;
 const PROJ_PARTS = { more: "More", plan: "Plan", money: "Money", client: "Client view", notes: "Notes and meetings", files: "Files and links", team: "Team", settings: "Settings", week: "This week" };
 function renderProjectPart(box, p, part, ctx) {
   // Meetings, Money and Client are tabs of the project: same top, same tab bar, then the tab's page
-  if (PTAB_PARTS[part]) {
+  if (PTAB_PARTS[part] || (part === "plan" && addWide())) {
     const back = el("button", { class: "pp-back", onclick: () => { location.hash = p.status === "completed" ? "projects-done" : "projects" } }, nIc("back"), "Projects");
     const canAdd = canPlan(p) && p.status === "approved" && !isPaused(p) && inTeam(p);
     box.append(el("div", { class: "sp-top" }, back, el("span", { class: "spacer" }),
       canAdd ? el("button", { class: "btn small primary", onclick: () => openAdd({ pid: p.id }) }, nIc("plus"), "Add task") : null));
-    box.append(spHead(p), projTabsBar(p, PTAB_PARTS[part]));
+    box.append(spHead(p, canAdd ? () => openAdd({ pid: p.id }) : null), projTabsBar(p, PTAB_PARTS[part] || part));
     const body = el("div", { class: "sp-part ptab-body" }); box.append(body);
-    if (part === "money") renderMoney(body, p);
+    if (part === "plan") { if (canPlan(p) && planEdit !== p.id) planEdit = p.id; body.append(planBody(p, { st: stageMap(p), planPage: true })) }
+    else if (part === "money") renderMoney(body, p);
     else if (part === "client") { if (!inTeam(p)) body.append(el("div", { class: "empty" }, "The client view is run by this project's team.")); else renderShare(body, p) }
     else if (part === "more") projMoreList(body, p, ctx);
     else renderMeetings(body, p);
@@ -693,7 +704,7 @@ function spRow(p, t) {
   else {
     // each fact is a small chip, so a glance finds what's late, what's today and what's waiting
     const today = !t.done && t.due && t.due === todayStr();
-    const bits = [checking ? [`Waiting for ${checkWho(t)} to check`, "wait"] : null, !t.done && t.changes && t.changes.text ? [`${cap(firstName(t.changes.by))} asked for changes`, "wait"] : null, hi ? [t.priority === "urgent" ? "Urgent" : "High priority", "hi"] : null,
+    const bits = [checking ? [`Waiting for ${checkWho(t)} to check`, "wait"] : null, !t.done && t.changes && t.changes.text ? [`${cap(firstName(t.changes.by))} asked for changes`, "wait"] : null, hi ? [t.priority === "urgent" ? "Urgent" : addWide() ? "High" : "High priority", "hi"] : null,
       !t.done && t.due ? (late ? ["Late · " + fmtDate(t.due), "late"] : [dueText(t.due, false), today ? "today" : "due"]) : null].filter(Boolean);
     sub = bits.length ? el("span", { class: "sp-sub" + (late || hi ? " strong" : "") }, bits.map(([txt, kind]) => el("span", { class: "sp-chip " + kind }, kind === "late" || kind === "today" || kind === "due" ? nIc("clock") : null, txt))) : null;
   }
@@ -1244,17 +1255,17 @@ setInterval(() => {
 
 /* the project's top and its tabs: Tasks · Meetings · Money · Client */
 const PTAB_PARTS = { notes: "meet", money: "money", client: "client", more: "more" };
-function spHead(p) {
+function spHead(p, onAdd) {
   const team = teamOf(p), planners = plannerIds(p).filter(u => team.includes(u) || u === p.author), others = team.filter(u => !planners.includes(u));
   const who = u => u === me ? "you" : firstName(u), client = clientOf(p);
   // as in Hamo's sample: the name, who's on it, then one bar and where the project is
   const st = stageMap(p), h = projHealth(p, st), ts = tasksOf(p), n = st.list.length;
   const pct = ts.length ? Math.round(ts.filter(t => t.done).length / ts.length * 100) : 0;
-  const where = isPaused(p) ? (p.paused && p.paused.at ? `On hold since ${fmtDay(p.paused.at)}` : "On hold") : p.status === "completed" ? `Completed ${fmtDay(p.completedAt)}` : !n ? (canPlan(p) ? "No plan yet" : "A planner will add the plan") : st.cur ? `Stage ${st.cur.i + 1} of ${n} · ${st.cur.ph.name}` : "All stages done";
+  const where = isPaused(p) ? (p.paused && p.paused.at ? `On hold since ${fmtDay(p.paused.at)}` : "On hold") : p.status === "completed" ? `Completed ${fmtDay(p.completedAt)}` : !n ? (canPlan(p) ? "No plan yet" : "A planner will add the plan") : st.cur ? `Stage ${st.cur.i + 1} of ${n}, ${st.cur.ph.name}` : "All stages done";
   return el("header", { class: "sp-head sp-hero" },
-    el("div", { class: "sh-top" }, el("h1", {}, p.title)),
+    el("div", { class: "sh-top" }, el("h1", {}, p.title), onAdd && addWide() ? el("button", { class: "btn sh-add", onclick: onAdd }, nIc("plus"), "Add task") : null),
     el("p", {}, [planners.length ? "Planner: " + planners.map(who).join(", ") : "", others.length ? "Team: " + others.map(u => cap(who(u))).join(", ") : "", client && !String(p.title || "").toLowerCase().includes(client.toLowerCase()) ? "Client: " + client : ""].filter(Boolean).join(" · ")),
-    n ? el("span", { class: "mx-bar sh-bar", "aria-hidden": "true" }, el("i", { style: `width:${pct}%` })) : null,
+    n ? el("span", { class: "rail lg sh-bar", style: n > 1 ? `--n:${n}` : "", "aria-hidden": "true" }, el("i", { style: `width:${Math.min(100, (st.cur ? st.cur.i + .5 : n) / n * 100)}%` })) : null,
     el("p", { class: "sh-where" }, el("span", {}, where), el("span", { class: "pt-h " + h.id }, h.label)));
 }
 function projTabsBar(p, cur) {
@@ -1264,6 +1275,13 @@ function projTabsBar(p, cur) {
   const t = (k, label, hash, badge, badgeSay) => el("a", { class: "ptab", href: "#" + hash, "aria-current": on === k ? "page" : null,
     onclick: () => { if (on !== k) { closeForms(); meetDraft = null; meetNotes = null; shareTab = "status"; openTask = null } } },
     el("span", {}, label), badge ? el("span", { class: "ptab-n", "aria-label": badgeSay }, String(badge)) : null);
+  if (addWide()) {
+    const on2 = cur === "more" ? "more" : cur;
+    const t2 = (k, label, hash, badge) => el("a", { class: "ptab", href: "#" + hash, "aria-current": on2 === k ? "page" : null, onclick: () => { if (on2 !== k) { closeForms(); meetDraft = null; meetNotes = null; shareTab = "status"; openTask = null } } }, el("span", {}, label), badge ? el("span", { class: "ptab-n" }, String(badge)) : null);
+    return el("nav", { class: "ptabs ptabs-line", "aria-label": "Project" }, [t2("tasks", "Tasks", "project-" + p.id), t2("plan", "Plan", "part-plan-" + p.id),
+      p.status === "approved" ? t2("chat", "Chat", "pc-" + p.id) : null, t2("meet", "Meetings", "part-notes-" + p.id, up), t2("money", "Money", "part-money-" + p.id),
+      clientOf(p) ? t2("client", "Client", "part-client-" + p.id, nm) : null, t2("more", "More", "part-more-" + p.id)].filter(Boolean));
+  }
   const tabs = [t("tasks", "Tasks", "project-" + p.id), p.status === "approved" ? t("chat", "Chat", "pc-" + p.id) : null, t("money", "Money", "part-money-" + p.id),
     t("more", "More", "part-more-" + p.id, up + nm, [up ? `${up} meetings coming up` : "", nm ? `${nm} new from the client` : ""].filter(Boolean).join(", "))].filter(Boolean);
   return el("nav", { class: "ptabs", "aria-label": "Project" }, tabs);
@@ -1862,7 +1880,7 @@ function projCard(p) {
   // the word on the right already says On hold / Completed / No plan yet, so this line says where it is, or since when
   const line = isPaused(p) ? `Since ${fmtDay(p.paused.at)}` : p.status === "completed" ? (p.completedAt ? `On ${fmtDay(p.completedAt)}` : "")
     : bad && h.why ? h.why.replace(/\.$/, "")
-    : !n ? (canPlan(p) ? "Open it to make the plan" : "A planner will add the plan") : st.cur ? `Stage ${st.cur.i + 1} of ${n} · ${st.cur.ph.name}` : "All stages done";
+    : !n ? (canPlan(p) ? "Open it to make the plan" : "A planner will add the plan") : st.cur ? `Stage ${st.cur.i + 1} of ${n}, ${st.cur.ph.name}` : "All stages done";
   return el("button", { class: "pj-card", onclick: () => { location.hash = "project-" + p.id } },
     el("span", { class: "pj-t" }, el("b", {}, p.title), el("span", { class: "pj-h" + (bad ? " bad" : "") }, h.label)),
     el("span", { class: "pj-bar", "aria-hidden": "true" }, el("i", { style: `width:${pct}%` })),
@@ -1883,7 +1901,7 @@ function projTile(p) {
 function projCard2(p) {
   const st = stageMap(p), h = projHealth(p, st), ts = tasksOf(p), pct = ts.length ? Math.round(ts.filter(t => t.done).length / ts.length * 100) : 0;
   const mine = ts.filter(t => !t.done && isAssignee(t, me)).length, n = st.list.length;
-  const where = isPaused(p) ? (p.paused && p.paused.at ? `On hold since ${fmtDay(p.paused.at)}` : "On hold") : !n ? (canPlan(p) ? "Open it to make the plan" : "A planner will add the plan") : st.cur ? `Stage ${st.cur.i + 1} of ${n} · ${st.cur.ph.name}` : "All stages done";
+  const where = isPaused(p) ? (p.paused && p.paused.at ? `On hold since ${fmtDay(p.paused.at)}` : "On hold") : !n ? (canPlan(p) ? "Open it to make the plan" : "A planner will add the plan") : st.cur ? `Stage ${st.cur.i + 1} of ${n}, ${st.cur.ph.name}` : "All stages done";
   const why = (h.id === "stuck" || h.id === "attn") && h.why ? h.why.replace(/\.$/, "") : "";
   const rr = route(), cur = rr.view === "project" && rr.id === p.id;
   return el("button", { class: "mx-card pj-card" + (why ? " bad" : ""), "aria-current": cur ? "true" : null, onclick: () => { location.hash = "project-" + p.id } },
@@ -1933,7 +1951,7 @@ function renderProjSide(curId) {
     ...sorted.map(({ p, h }) => {
       const st = stageMap(p), ts = tasksOf(p), dn = ts.filter(t => t.done).length, pct = ts.length ? Math.round(dn / ts.length * 100) : 0;
       const mine = ts.filter(t => !t.done && isAssignee(t, me)).length, n = st.list.length;
-      const line = [isPaused(p) ? (p.paused && p.paused.at ? "Since " + fmtDay(p.paused.at) : "") : p.status === "completed" ? "" : !n ? "" : st.cur ? `Stage ${st.cur.i + 1} of ${n} · ${st.cur.ph.name}` : "All stages done", mine && p.status === "approved" ? `${mine} ${mine === 1 ? "task needs" : "tasks need"} you` : ""].filter(Boolean).join(" · ");
+      const line = [isPaused(p) ? (p.paused && p.paused.at ? "Since " + fmtDay(p.paused.at) : "") : p.status === "completed" ? "" : !n ? "" : st.cur ? `Stage ${st.cur.i + 1} of ${n}, ${st.cur.ph.name}` : "All stages done", mine && p.status === "approved" ? `${mine} ${mine === 1 ? "task needs" : "tasks need"} you` : ""].filter(Boolean).join(" · ");
       return el("button", { class: "pp-item", "aria-current": p.id === curId ? "page" : "false", onclick: () => { if (p.id !== curId) location.hash = "project-" + p.id } },
         el("span", { class: "pp-t" }, el("b", {}, p.title), el("span", { class: "pp-h" + (h.id === "stuck" || h.id === "attn" ? " bad" : "") }, h.label)),
         el("span", { class: "pp-bar", "aria-hidden": "true" }, el("i", { style: `width:${pct}%` })),
@@ -5431,7 +5449,7 @@ function renderMe() {
       return el("button", { class: "mx-card mx-proj", onclick: () => { location.hash = "project-" + p.id } },
         el("span", { class: "td-ptop" }, el("b", {}, p.title), meIc(ME_IC.chev)),
         el("span", { class: "rail lg", style: n > 1 ? `--n:${n}` : "", "aria-hidden": "true" }, el("i", { style: `width:${n ? Math.min(100, (st.cur ? st.cur.i + .5 : n) / n * 100) : pct}%` })),
-        el("span", { class: "mx-pl" }, !n ? "No plan yet" : st.cur ? `Stage ${st.cur.i + 1} of ${n} · ${st.cur.ph.name}` : "All stages done"));
+        el("span", { class: "mx-pl" }, !n ? "No plan yet" : st.cur ? `Stage ${st.cur.i + 1} of ${n}, ${st.cur.ph.name}` : "All stages done"));
     })));
     if (held.length) colB.append(el("details", { class: "mx-card td-fold" }, el("summary", {}, el("span", {}, `On hold (${held.length})`), meIc(ME_IC.down)),
       el("div", { class: "tl-list" }, held.map(p => el("button", { class: "tl-proj", onclick: () => { location.hash = "project-" + p.id } }, el("b", {}, p.title), el("span", { class: "label" }, "On hold"))))));
@@ -6026,6 +6044,33 @@ function settingsPage(box, sub, prof) {
 
 /* ----- the ⋯ menu in the top bar: quick way to everything that isn't a tab ----- */
 let moreOpen = false;
+// Small 3D symbols drawn like the laptop sample's: soft gradients, a white shine, a drop shadow
+function ico3d(n, s = 26) {
+  const G = (id, a, b, c) => `<linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${a}"/>${c ? `<stop offset=".55" stop-color="${b}"/><stop offset="1" stop-color="${c}"/>` : `<stop offset="1" stop-color="${b}"/>`}</linearGradient>`;
+  const F = '<filter id="i3s" x="-30%" y="-30%" width="160%" height="170%"><feDropShadow dx="0" dy="1.5" stdDeviation="1.05" flood-color="#021B1D" flood-opacity=".42"/></filter>';
+  const shine = d => `<path d="${d}" stroke="#fff" stroke-opacity=".85" stroke-width="1.4" stroke-linecap="round" fill="none"/>`;
+  const T = { teal: G("i3t", "#5FD0C1", "#2A9F94", "#0F6E69"), dark: G("i3d", "#1E7E7B", "#0A4F52"), gold: G("i3g", "#FFE9A3", "#F2B233", "#C67A0C"), mint: G("i3m", "#F2FFFC", "#A8E3D8"), ink: G("i3k", "#5F6B75", "#2A2D32"), leaf: G("i3l", "#8FE3C4", "#3FB38A", "#1E7F5E") };
+  const P = {
+    person: ["teal,dark", '<circle cx="16" cy="9.5" r="5.6" fill="url(#i3t)"/><path d="M6 27.5c0-5.8 4.5-10 10-10s10 4.2 10 10v.6H6z" fill="url(#i3d)"/>' + shine("M13 7a3.4 3.4 0 0 1 2.6-1.6")],
+    building: ["teal,dark,mint", '<path d="M5 28V9.5L17 5v23z" fill="url(#i3t)"/><path d="M17 28V11.5l10 3V28z" fill="url(#i3d)"/>' + [9, 13.6, 18.2, 22.8].map(y => `<rect x="8" y="${y}" width="2.6" height="2.6" rx=".5" fill="url(#i3m)"/><rect x="12.2" y="${y}" width="2.6" height="2.6" rx=".5" fill="url(#i3m)"/>`).join("") + '<rect x="20" y="17" width="4" height="2.4" rx=".5" fill="#8FD9CD"/><rect x="20" y="21.6" width="4" height="2.4" rx=".5" fill="#8FD9CD"/>'],
+    gear: ["dark,teal", '<path d="M14 3h4l.7 3.4 2.6 1.1 2.9-1.9 2.8 2.8-1.9 2.9 1.1 2.6L29 14v4l-3.4.7-1.1 2.6 1.9 2.9-2.8 2.8-2.9-1.9-2.6 1.1L18 29h-4l-.7-3.4-2.6-1.1-2.9 1.9L5 23.6l1.9-2.9-1.1-2.6L3 18v-4l3.4-.7 1.1-2.6L5.6 7.8 8.4 5l2.9 1.9 2.6-1.1z" fill="url(#i3d)"/><circle cx="16" cy="16" r="5.2" fill="url(#i3t)"/><circle cx="16" cy="16" r="2.2" fill="#0A4F52"/>'],
+    help: ["teal", '<circle cx="16" cy="16" r="12.5" fill="url(#i3t)"/><path d="M12.3 12.4a3.9 3.9 0 0 1 7.6 1.1c0 2.7-3.6 3-3.6 5.4" stroke="#fff" stroke-width="3" stroke-linecap="round" fill="none"/><circle cx="16.3" cy="23.3" r="1.9" fill="#fff"/>' + shine("M8.4 11a9 9 0 0 1 4.4-4.6")],
+    flag: ["ink,teal,dark", '<rect x="5" y="3.5" width="2.8" height="25" rx="1.4" fill="url(#i3k)"/><path d="M7.6 5h17l-3.6 5.8 3.6 5.8h-17z" fill="url(#i3t)"/><path d="M7.6 16.6h17" stroke="#0F6E69" stroke-width="1"/>'],
+    bulb: ["gold,ink", '<path d="M16 2.5a9.5 9.5 0 0 0-5.6 17.2c1 .8 1.6 1.8 1.6 3v.8h8v-.8c0-1.2.6-2.2 1.6-3A9.5 9.5 0 0 0 16 2.5z" fill="url(#i3g)"/><rect x="11.6" y="23.6" width="8.8" height="4.6" rx="1.6" fill="url(#i3k)"/>' + shine("M10.6 9.2a6.4 6.4 0 0 1 4.4-4")],
+    install: ["teal,dark,mint", '<rect x="8" y="2.5" width="16" height="27" rx="3.6" fill="url(#i3d)"/><rect x="10" y="5.4" width="12" height="19" rx="1.6" fill="url(#i3m)"/><path d="M16 9v9M12.5 14.6 16 18l3.5-3.4" stroke="#0F6E69" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" fill="none"/><circle cx="16" cy="27" r="1.1" fill="#8FD9CD"/>'],
+    refresh: ["teal", '<path d="M26.5 14A10.6 10.6 0 1 0 23.4 24" stroke="url(#i3t)" stroke-width="5.2" stroke-linecap="round" fill="none"/><path d="M28.6 7.2 27.6 16l-8.4-2.6z" fill="#0F6E69"/>'],
+    doc: ["leaf,mint", '<path d="M8 3h11l6 6v18.4a1.6 1.6 0 0 1-1.6 1.6H8a1.6 1.6 0 0 1-1.6-1.6V4.6A1.6 1.6 0 0 1 8 3z" fill="url(#i3l)"/><path d="M19 3v4.6a1.4 1.4 0 0 0 1.4 1.4H25z" fill="#C8F2E2"/><path d="M10.5 14h11M10.5 18h11M10.5 22h7" stroke="#F2FFFC" stroke-width="1.8" stroke-linecap="round"/>'],
+    sheet: ["teal,mint", '<path d="M8 3h11l6 6v18.4a1.6 1.6 0 0 1-1.6 1.6H8a1.6 1.6 0 0 1-1.6-1.6V4.6A1.6 1.6 0 0 1 8 3z" fill="url(#i3t)"/><path d="M19 3v4.6a1.4 1.4 0 0 0 1.4 1.4H25z" fill="#C8F2EC"/><path d="M10.5 13.5h11M10.5 17.5h11M10.5 21.5h11" stroke="#F2FFFC" stroke-width="1.8" stroke-linecap="round"/><path d="M15.5 12v11" stroke="#F2FFFC" stroke-width="1.4"/>'],
+    pencil: ["teal,dark,gold", '<path d="M21.4 4.6a3 3 0 0 1 4.2 0l1.8 1.8a3 3 0 0 1 0 4.2L12 26l-6.6 1.6L7 21z" fill="url(#i3t)"/><path d="M7 21l4.2 1.2L12 26l-6.6 1.6z" fill="url(#i3g)"/><path d="M5.4 27.6 6.3 24l2.6 2.7z" fill="#2A2D32"/><path d="M19.6 6.4l6 6" stroke="#0A4F52" stroke-width="1.4"/>'],
+    star: ["gold", '<path d="M16 3.2l3.9 7.9 8.7 1.3-6.3 6.1 1.5 8.7L16 23.1l-7.8 4.1 1.5-8.7-6.3-6.1 8.7-1.3z" fill="url(#i3g)" stroke="#C67A0C" stroke-width=".6" stroke-linejoin="round"/>' + shine("M11.2 12.4l3.4-.5")],
+    spark: ["teal,gold", '<path d="M14 3l2.6 7.4L24 13l-7.4 2.6L14 23l-2.6-7.4L4 13l7.4-2.6z" fill="url(#i3t)"/><path d="M24.5 18l1.4 3.6 3.6 1.4-3.6 1.4-1.4 3.6-1.4-3.6-3.6-1.4 3.6-1.4z" fill="url(#i3g)"/>'],
+    brief: ["teal,dark", '<rect x="11" y="4.5" width="10" height="5" rx="2" fill="none" stroke="#0A4F52" stroke-width="2.2"/><rect x="3.5" y="8.5" width="25" height="19" rx="3.4" fill="url(#i3t)"/><path d="M3.5 15.5h25" stroke="#0F6E69" stroke-width="1.6"/><rect x="14" y="13.6" width="4" height="4" rx="1" fill="#F2FFFC"/>']
+  };
+  const p = P[n]; if (!p) return "";
+  return `<svg class="i3" width="${s}" height="${s}" viewBox="0 0 32 32" aria-hidden="true"><defs>${p[0].split(",").map(k => T[k]).join("")}${F}</defs><g filter="url(#i3s)">${p[1]}</g></svg>`;
+}
+function i3(n, s) { const x = document.createElement("span"); x.className = "i3w"; x.setAttribute("aria-hidden", "true"); x.innerHTML = ico3d(n, s); return x }
+
 function renderMore() {
   const box = $("#more"); if (!box) return;
   box.hidden = !moreOpen;
@@ -6036,6 +6081,27 @@ function renderMore() {
   // the More tab: everything that isn't Me, Work, Chat or Money, in one short list
   const tab = $("#more-tab"); if (tab) tab.setAttribute("aria-expanded", "true");
   const act = (fn) => () => { moreOpen = false; render(); fn() };
+  // on a computer, as in the laptop sample: a tall sheet from the left with your name, a round close and one plain list
+  if (addWide()) {
+    box.classList.add("mside");
+    const row = (ic, label, fn) => el("button", { class: "msrow", onclick: fn }, i3(ic, 28), el("span", {}, label));
+    box.append(
+      el("div", { class: "mshead" }, el("h2", {}, (realName(me) || (myProfile && myProfile.name) || "You").split(/\s+/)[0]),
+        el("button", { class: "msx", "aria-label": "Close", onclick: () => { moreOpen = false; render() } }, nIc("x"))),
+      el("div", { class: "mslist" },
+        row("person", "Profile and skills", go("skills")),
+        row("building", "Company", go("company")),
+        row("spark", "Agent", go("agent")),
+        row("gear", "Settings", go("settings")),
+        row("help", "How Pitch Room works", go("settings-guide")),
+        row("flag", "Something not working?", go("settings-help")),
+        row("bulb", "Ideas and bugs", go("settings-feedback")),
+        isHomeScreenApp() ? null : row("install", "Install the app", go("settings-install")),
+        row("refresh", "Refresh", () => { moreOpen = false; clearCache(); location.replace(location.pathname + "?v=" + Date.now() + location.hash) }),
+        el("button", { class: "msrow out", onclick: () => { moreOpen = false; doSignOut() } }, el("span", { class: "i3w line" }, nIc("out")), el("span", {}, "Sign out"))));
+    return;
+  }
+  box.classList.remove("mside");
   // tiles in two groups: the team's things and your own, each with a line saying what's inside
   const tile = (sym, label, sub, fn) => el("button", { class: "moretile", onclick: fn }, el("span", { class: "moreico" }, sym), el("b", {}, label), el("span", {}, sub));
   box.append(
