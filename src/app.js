@@ -6026,7 +6026,11 @@ function renderSettingsClassic() {
   }
 }
 function settingsPage(box, sub, prof) {
-  box.append(el("button", { class: "back", onclick: () => { location.hash = "settings" } }, "‹ Settings"), el("h2", { class: "sec-h", style: "margin-top:0" }, SET_PAGES[sub]));
+  // as the laptop sample's pages: a way back, a big title and one line
+  const SET_LEDE = { guide: "From an idea to a payment, and the shortcuts that save time.", help: "Quick fixes when something looks wrong.", feedback: "About Pitch Room itself. The creators get an alert and pick it up.",
+    install: "Pitch Room opens in its own window, with its own icon.", alerts: "Choose what reaches you, on each phone and computer you use.", profile: "How the team sees you." };
+  box.append(el("a", { class: "mw-back", href: "#settings" }, nIc("back"), "Settings"),
+    el("header", { class: "mw-head" }, el("div", {}, el("h1", { tabindex: "-1" }, SET_PAGES[sub]), SET_LEDE[sub] ? el("p", { class: "mw-lede" }, SET_LEDE[sub]) : null)));
   const item = (title, s, ...ctrl) => el("div", { class: "setrow" }, el("div", { class: "setrow-t" }, el("b", {}, title), s ? el("span", {}, s) : null), el("div", { class: "setrow-c" }, ...ctrl));
   const card = (...kids) => el("div", { class: "idea", style: "gap:0" }, ...kids.filter(Boolean));
   if (sub === "profile") {
@@ -8204,6 +8208,16 @@ function renderMoneyPage() {
   const agreed = ((people[me] || {}).moneyAgreed || {}).version === ver;
   // one part on its own page, with a way back
   if (MONEY_PARTS[moneyTab]) {
+    if (addWide() && ["month", "flow", "phases", "everyone"].includes(moneyTab)) return moneySubWide(box, moneyTab, all);
+    if (addWide()) {
+      const lede = moneyTab === "fund" ? `${fmtEGP(F.balance)} in the fund. ${F.goals.filter(g => goalState(g) === "saving").length} goals are saving and ${F.goals.filter(g => goalState(g) === "research").length} need research.`
+        : agreed ? "Everyone agreed to these." : "Please read them and agree.";
+      box.append(el("a", { class: "mw-back", href: "#money" }, nIc("back"), "Money"),
+        el("header", { class: "mw-head" }, el("div", {}, el("h1", { tabindex: "-1" }, MONEY_PARTS[moneyTab]), el("p", { class: "mw-lede" }, lede))));
+      const body = el("div", { class: "sp-part mw-body" }); box.append(body);
+      if (moneyTab === "fund") return renderFundTab(body, all, F);
+      return renderRulesTab(body, all, F, R, ver, agreed);
+    }
     box.append(el("div", { class: "sp-top" }, el("a", { class: "pp-back", href: "#money" }, nIc("back"), "Money")),
       el("header", { class: "sp-head" }, el("h1", {}, MONEY_PARTS[moneyTab])));
     const body = el("div", { class: "sp-part" }); box.append(body);
@@ -8277,6 +8291,54 @@ function moneyWide(box, all, F, agreed) {
       tile("receipt3", "phases", all.projects.length ? `${all.projects.length} ${all.projects.length === 1 ? "deal" : "deals"}` : "No deals yet"),
       tile("person", "everyone", "Everyone can see it")]),
     col("The team", [tile("target3", "fund", "40% of what's left"), tile("sheet", "rules", agreed ? "Agreed" : "Please agree", !agreed)])));
+}
+// Money's own pages on a computer, as the laptop sample lays them out: a way back, the title and one line, then the numbers
+function moneySubWide(box, k, all) {
+  const head = (t, sub, right) => el("header", { class: "mw-head" }, el("div", {}, el("h1", { tabindex: "-1" }, t), sub ? el("p", { class: "mw-lede" }, sub) : null), right || null);
+  const stat = (v, t, soft) => el("div", { class: "mx-card mw-stat" + (soft ? " soft" : "") }, el("b", {}, v), el("span", {}, t));
+  const table = (cols, rows) => el("div", { class: "mx-card mw-tw" }, el("table", {}, el("thead", {}, el("tr", {}, cols.map(([c, r]) => el("th", { class: r ? "r" : "" }, c)))), el("tbody", {}, rows)));
+  box.append(el("a", { class: "mw-back", href: "#money" }, nIc("back"), "Money"));
+  const nowM = thisMonth();
+  if (k === "month") {
+    const ins = [], todo = [];
+    for (const { p, r } of all.projects) for (const x of (r.schedule || [])) if (x.month === nowM && x.label !== "Total" && x.status !== "upcoming") {
+      const lab = p.title + ", " + (/^\d{4}-\d{2}$/.test(x.label) ? monthLabel(x.label) : x.label).toLowerCase();
+      if (x.received > 0) ins.push([lab, Math.round(x.received * r.rate)]); if (x.expected > x.received) todo.push([lab, Math.round((x.expected - x.received) * r.rate)]) }
+    const col = (t, l, sign, empty) => el("section", { class: "mx-card mw-card" }, el("h2", { class: "mw-t3" }, t),
+      l.length ? l.map(([a, n]) => el("div", { class: "mw-kv" }, el("span", {}, a), el("b", {}, sign + fmtEGP(n)))) : el("p", { class: "mw-sub" }, empty));
+    box.append(head("This month", dtf({ month: "long", year: "numeric" }).format(new Date())),
+      el("div", { class: "mw-g3" }, stat(fmtEGP(all.month.received), "Came in"), stat(fmtEGP(Math.max(0, all.month.expected - all.month.received)), "Still to come"), stat(String(all.late.length), all.late.length === 1 ? "Late payment" : "Late payments", true)),
+      el("div", { class: "mw-g2" }, col("Came in", ins, "+", "Nothing yet."), col("Still to come", todo, "", "Nothing left to come this month.")));
+    return;
+  }
+  if (k === "flow") {
+    const fl = all.flow, n = all.projects.filter(x => x.r.receivedEGP > 0).length;
+    const segs = [["Costs paid back", fl.back], ["Partners' commission", fl.partner || 0], ["Team fund", Math.max(0, fl.fund)], ["The team's shares", fl.earned], ["Waiting to be shared", fl.waiting || 0]].filter(x => x[1] > 0);
+    const tot = segs.reduce((a, x) => a + x[1], 0) || 1, pct = v => Math.round(v / tot * 100);
+    box.append(head("Where the money went", fl.received > 0 ? `${fmtEGP(fl.received)} came in from ${n} ${n === 1 ? "project" : "projects"}. ${pct(fl.earned)}% of it went to the people who did the work.` : "No money from clients yet."));
+    if (fl.received > 0) box.append(el("section", { class: "mx-card mw-card" },
+      el("div", { class: "mw-flow", role: "img", "aria-label": segs.map(([l, v]) => `${l} ${pct(v)} percent`).join(", ") }, segs.map(([, v], i) => el("i", { class: "f" + i, style: `width:${v / tot * 100}%` }))),
+      el("div", { class: "mw-legend" }, segs.map(([l, v], i) => el("div", {}, el("p", { class: "mw-key" }, el("i", { class: "f" + i }), `${l}, ${pct(v)}%`), el("p", { class: "mw-num md" }, fmtEGP(v)))))));
+    return;
+  }
+  if (k === "phases") {
+    box.append(head("By project and phase", "Where each project stands on money."));
+    if (!all.projects.length) { box.append(el("div", { class: "mx-card mx-empty" }, el("b", {}, "No deals yet"), el("span", {}, "Open a project, then Money, to set one up."))); return }
+    const rows = [];
+    for (const { p, r } of all.projects.slice().sort((a, b) => b.r.receivedEGP - a.r.receivedEGP)) {
+      const mine = (r.people[me] || {}).earned || 0;
+      rows.push(el("tr", { class: "top" }, el("td", {}, el("a", { class: "mw-link", href: "#part-money-" + p.id }, p.title)), el("td", { class: "r" }, fmtEGP(r.receivedEGP)), el("td", { class: "r" }, r.holding ? "kept: " + fmtEGP(r.holdAmt) : fmtEGP(r.fund)), el("td", { class: "r" }, el("b", {}, fmtEGP(mine)))));
+      for (const pt of Object.values(r.parts || {})) rows.push(el("tr", { class: "sub" }, el("td", {}, pt.name + (pt.agreed ? "" : ", not agreed yet")), el("td", { class: "r" }, fmtEGP(pt.receivedEGP)), el("td", { class: "r" }, r.holding ? "–" : fmtEGP(pt.fund)), el("td", { class: "r" }, fmtEGP(pt.people[me] || 0))));
+    }
+    box.append(table([["Project"], ["Came in", 1], ["Team fund", 1], ["Yours", 1]], rows));
+    return;
+  }
+  // everyone
+  box.append(head("Everyone's balance", "The whole team can see this. Balances are paid out when a project is delivered."));
+  const ppl = Object.entries(all.people).filter(([, v]) => v.earned || v.back || v.paid).sort((a, b) => b[1].balance - a[1].balance);
+  if (!ppl.length) { box.append(el("div", { class: "mx-card mx-empty" }, el("b", {}, "Nobody has earned yet"), el("span", {}, "Balances show here once a project gets paid."))); return }
+  box.append(table([["Person"], ["Earned in all", 1], ["Paid out", 1], ["Balance", 1]], ppl.map(([u, v]) => el("tr", {},
+    el("td", {}, el("span", { class: "mw-who" }, av(u), el("b", {}, name(u) + (u === me ? " (you)" : "")))), el("td", { class: "r" }, fmtEGP(v.earned + v.back)), el("td", { class: "r" }, fmtEGP(v.paid)), el("td", { class: "r" }, el("b", {}, fmtEGP(v.balance)))))));
 }
 // One part of the Money page on its own (the same numbers as before, without the rest around them)
 function moneySection(box, all, only) {

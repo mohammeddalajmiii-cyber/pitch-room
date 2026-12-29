@@ -838,3 +838,48 @@ html[data-theme="light"] .tsheet .ts-back>:not(.nic){overflow:hidden;text-overfl
 html[data-theme="light"] .tsheet .ts-edit,html[data-theme="light"] .tsheet .ts-x{flex:none}
 @media (max-width:1023px){html[data-theme="light"] .tsheet{display:block!important}html[data-theme="light"] .tsheet .ts-back{max-width:none}}
 html[data-theme="light"] .tsheet .tread .tr-add input.tr-in:not([type=checkbox]){height:44px!important;min-height:44px!important;padding:0 14px!important;line-height:44px}
+/* ===== Money's own pages, as the sample's mpage ===== */
+html[data-theme="light"] .mw-back{display:inline-flex;align-items:center;gap:4px;font-weight:600;margin:-6px 0 8px -5px;height:32px;color:#0B5751;text-decoration:none}
+html[data-theme="light"] .mw-back .nic svg{width:18px;height:18px}
+html[data-theme="light"] .mw-head{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;margin-bottom:22px}
+html[data-theme="light"] .mw-head h1{font:700 40px/1 var(--display);letter-spacing:-.03em;margin:0;text-wrap:balance}
+html[data-theme="light"] .mw-head h1:focus{outline:none}
+html[data-theme="light"] .mw-lede{color:#213E3C;margin:7px 0 0;max-width:68ch}
+html[data-theme="light"] .mw-stat{border-radius:24px!important;padding:18px!important}
+html[data-theme="light"] .mw-stat b{display:block;margin-bottom:5px;font:700 27px/1 var(--display);letter-spacing:-.035em;font-variant-numeric:tabular-nums;white-space:nowrap}
+html[data-theme="light"] .mw-stat span{color:#213E3C;font-size:14px}
+html[data-theme="light"] .mw-stat.soft{background:rgba(15,94,88,.11)!important}
+html[data-theme="light"] .mw-stat.soft span{color:#13292A}
+html[data-theme="light"] .mw-t3{font:700 17px/1.25 var(--display);letter-spacing:-.015em;margin:0 0 4px}
+html[data-theme="light"] .mw-kv>span{color:inherit}
+html[data-theme="light"] .mw-kv>b{font-variant-numeric:tabular-nums;text-align:right}
+html[data-theme="light"] .mw-g2 > section.mw-card{margin:0}
+html[data-theme="light"] .mw-flow{display:flex;gap:3px;height:14px;border-radius:7px;overflow:hidden}
+html[data-theme="light"] .mw-flow i,html[data-theme="light"] .mw-key i{background:#0B5751}
+html[data-theme="light"] .mw-flow i.f1,html[data-theme="light"] .mw-key i.f1{background:#5FB3A8}
+html[data-theme="light"] .mw-flow i.f2,html[data-theme="light"] .mw-key i.f2{background:#213E3C}
+html[data-theme="light"] .mw-flow i.f3,html[data-theme="light"] .mw-key i.f3{background:#2A9F94}
+html[data-theme="light"] .mw-flow i.f4,html[data-theme="light"] .mw-key i.f4{background:#9CCFC6}
+html[data-theme="light"] .mw-legend{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:14px;margin-top:20px}
+html[data-theme="light"] .mw-key{display:flex;align-items:center;gap:8px;margin:0}
+html[data-theme="light"] .mw-key i{width:12px;height:12px;border-radius:4px;flex:none}
+html[data-theme="light"] .mw-num.md{font:700 27px/1 var(--display);letter-spacing:-.035em;margin:6px 0 0;font-variant-numeric:tabular-nums}
+html[data-theme="light"] .mw-tw{padding:6px 10px!important;border-radius:24px!important;overflow-x:auto}
+html[data-theme="light"] .mw-tw table{width:100%;border-collapse:collapse}
+html[data-theme="light"] .mw-tw th{text-align:left;font-weight:600;font-size:13.5px;color:#213E3C;padding:11px 10px;white-space:nowrap}
+html[data-theme="light"] .mw-tw td{padding:11px 10px;border-top:1px solid rgba(15,94,88,.13);vertical-align:middle}
+html[data-theme="light"] .mw-tw .r{text-align:right;font-variant-numeric:tabular-nums}
+html[data-theme="light"] .mw-tw tbody tr:hover td{background:rgba(15,94,88,.075)}
+html[data-theme="light"] .mw-tw tr.sub td{color:#213E3C;font-size:14px}
+html[data-theme="light"] .mw-tw tr.sub td:first-child{padding-left:26px}
+html[data-theme="light"] .mw-who{display:inline-flex;align-items:center;gap:9px}
+html[data-theme="light"] .mw-who .av{width:32px;height:32px;border-radius:50%}
+html[data-theme="light"] .mw-link{color:#0B5751;font-weight:600;text-decoration:none}
+/* inner cards of Settings and Money pages, in the sample's panes */
+html[data-theme="light"] :is(#view-settings,#view-money) .idea{border-radius:24px!important}
+html[data-theme="light"] :is(#view-settings,#view-money) .idea h3{font:700 17px/1.25 var(--display)!important;letter-spacing:-.015em}
+html[data-theme="light"] :is(#view-settings) .setrow{min-height:62px;padding:10px 0}
+html[data-theme="light"] :is(#view-settings) .setrow+.setrow{border-top:1px solid rgba(15,94,88,.13)}
+html[data-theme="light"] :is(#view-settings) .setrow-t b{font-weight:600}
+html[data-theme="light"] :is(#view-settings) .setrow-t span{color:#213E3C;font-size:14px}
+@media (min-width:1024px){html[data-theme="light"] #view-settings,html[data-theme="light"] #view-money{max-width:1180px}}
