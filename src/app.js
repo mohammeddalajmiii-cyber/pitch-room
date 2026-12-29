@@ -115,6 +115,10 @@ function show() {
   const r = route(); const tabView = r.view === "project" ? "projects" : r.view === "skills" ? "me" : r.view;
   for (const b of document.querySelectorAll("#app .tab")) b.setAttribute("aria-selected", b.dataset.view === tabView);
   for (const k of VIEWS) $("#view-" + k).hidden = r.view !== k;
+  // on a computer, as in the laptop sample, the project list stays in a column beside the open project
+  const split = pjSplitOn(r); document.documentElement.classList.toggle("pj-split", split);
+  if (split) $("#view-projects").hidden = false;
+  { const pr = $("#pj-rest"); if (pr) pr.hidden = !(split && r.view === "projects") }
   if (r.tab) moneyTab = r.tab;
   if (r.task) { projTab = "tasks"; taskFilter[r.id] = null; onlyMine = false; openTask = "p:" + r.task; showTaskAt = r.task }
   render();
@@ -505,7 +509,7 @@ function renderAll() {
   { const ci = $("#c-ideas"); if (ci) ci.textContent = voting.length } $("#c-projects").textContent = projects.length;
   const r = route();
   if (r.view === "ideas") renderIdeas(voting, removed);
-  if (r.view === "projects") renderProjects(projects);
+  if (r.view === "projects" || pjSplitOn(r)) renderProjects(projects);
   if (r.view === "project") { renderProjectPage(ideas.find(p => p.id === r.id && (p.status === "approved" || p.status === "completed"))); renderProjSide(r.id) }
   if (r.view === "skills") renderSkills();
   if (r.view === "settings") renderSettings();
@@ -1618,6 +1622,14 @@ function needsMe() {
   return { checks, due };
 }
 const HEALTH_ORDER = { stuck: 0, attn: 1, new: 2, ok: 3, hold: 4, done: 5 };
+function pjSplitOn(r) { return matchMedia("(min-width:1024px)").matches && !partnerMode && !clientMode && (r.view === "project" || (r.view === "projects" && r.sub !== "new")) }
+matchMedia("(min-width:1024px)").addEventListener("change", () => { try { show() } catch { } });
+// beside the list when no project is open: what needs you, in a sentence, and the button to start one
+function pjRest(text) {
+  let n = $("#pj-rest"); if (!n) { n = el("div", { id: "pj-rest", class: "pj-rest" }); $("#view-projects").after(n) }
+  n.hidden = route().view !== "projects";
+  n.replaceChildren(el("h2", {}, text), el("button", { class: "btn primary", onclick: () => { location.hash = "new-project" } }, nIc("plus"), "Client project"));
+}
 function renderProjects(all) {
   const box = $("#projects"); box.replaceChildren();
   if (route().sub === "new") { catEls.projects.replaceChildren(); renderNewProject(box); return }
@@ -1653,6 +1665,7 @@ function renderProjects(all) {
     const need = shown.filter(p => mineN(p)).sort((x, y) => mineN(y) - mineN(x)), rest = shown.filter(p => !mineN(p));
     const lede = need.length ? `${need.length} ${need.length === 1 ? "needs" : "need"} you: ` + need.slice(0, 3).map((p, i) => i ? `${p.title} ${mineN(p)}` : `${p.title} has ${mineN(p)} ${mineN(p) === 1 ? "task" : "tasks"} for you`).join(", ") + "." : "Nothing here needs you right now.";
     box.append(el("p", { class: "pg-sub td-lede" }, lede));
+    if (pjSplitOn(route())) pjRest(need.length ? lede : "Nothing needs you. Pick a project to look around.");
     if (need.length) box.append(el("div", { class: "mx-k" }, el("span", {}, "Needs you"), el("span", { class: "tl-n" }, String(need.length))), el("div", { class: "pj-stack" }, need.map(projCard2)));
     if (rest.length) box.append(el("div", { class: "mx-k" }, el("span", {}, "The rest"), el("span", { class: "tl-n" }, String(rest.length))), el("div", { class: "pj-stack" }, rest.map(projCard2)));
     const heldMine = held.reduce((n, p) => n + mineN(p), 0), voting = ideas.filter(i => i.status === "voting");
@@ -1872,7 +1885,8 @@ function projCard2(p) {
   const mine = ts.filter(t => !t.done && isAssignee(t, me)).length, n = st.list.length;
   const where = isPaused(p) ? (p.paused && p.paused.at ? `On hold since ${fmtDay(p.paused.at)}` : "On hold") : !n ? (canPlan(p) ? "Open it to make the plan" : "A planner will add the plan") : st.cur ? `Stage ${st.cur.i + 1} of ${n} · ${st.cur.ph.name}` : "All stages done";
   const why = (h.id === "stuck" || h.id === "attn") && h.why ? h.why.replace(/\.$/, "") : "";
-  return el("button", { class: "mx-card pj-card" + (why ? " bad" : ""), onclick: () => { location.hash = "project-" + p.id } },
+  const rr = route(), cur = rr.view === "project" && rr.id === p.id;
+  return el("button", { class: "mx-card pj-card" + (why ? " bad" : ""), "aria-current": cur ? "true" : null, onclick: () => { location.hash = "project-" + p.id } },
     el("span", { class: "pj-top" }, el("b", {}, p.title), el("span", { class: "pt-h " + h.id }, h.label)),
     n || isPaused(p) ? el("span", { class: "rail lg", style: n > 1 ? `--n:${n}` : "", "aria-hidden": "true" }, el("i", { style: `width:${n ? Math.min(100, (st.cur ? st.cur.i + .5 : n) / n * 100) : pct}%` })) : null,
     el("span", { class: "pj-sub" }, [where, mine ? `${mine} ${mine === 1 ? "task needs" : "tasks need"} you` : ""].filter(Boolean).join(" · ")),
