@@ -3997,7 +3997,8 @@ function renderLog(k, fresh) {
   // only the newest messages are drawn, so a long chat opens instantly; searching or jumping to an old message loads the rest
   if ((ncFindOpen && ncFind.trim()) || (ncFlash && !all.slice(-(ncShow[k] || 80)).some(m => m.id === ncFlash))) ncShow[k] = 1e9;   // the whole chat
   const start = Math.max(0, all.length - (ncShow[k] || 80)), list = start ? all.slice(start) : all;
-  const atBottom = log.scrollHeight - log.scrollTop - log.clientHeight < 80, prevTop = log.scrollTop;
+  // a chat that just opened always goes to the newest message, so there's nothing to measure first
+  const atBottom = !fresh && log.scrollHeight - log.scrollTop - log.clientHeight < 80, prevTop = fresh ? 0 : log.scrollTop;
   const out = [], put = (...ns) => { for (const n of ns) if (n) out.push(n) };
   const denied = (u && dmOff) || (p && pcOff[p.id]);
   if (denied) {
@@ -4276,7 +4277,7 @@ function latestChatKey() {
   for (const p of ideas) if (p.status === "approved" && pchat(p).last && (isAdmin || projTeam(p).includes(me))) see("p:" + p.id, pchat(p).last.at);
   return best;
 }
-let ideasTalk = false;
+let ideasTalk = false, ncFitQ = 0;
 function chatRest(rows) {
   const unread = rows.filter(r => r.unread && !r.muted).reduce((n, r) => n + r.unread, 0), votes = ideas.filter(needsMyVote).length;
   const say = [unread ? `${unread} unread ${unread === 1 ? "message" : "messages"}` : "", votes ? `${votes} ${votes === 1 ? "idea" : "ideas"} waiting for your vote` : ""].filter(Boolean).join(" and ");
@@ -4330,7 +4331,8 @@ function renderChat() {
   const root = document.documentElement;
   if (onChat && !root.classList.contains("nc-lock")) { root.classList.add("nc-lock"); scrollTo(0, 0) }
   else if (!onChat) root.classList.remove("nc-lock");
-  ncFit();
+  // fit the chat to the visible screen after this frame is drawn, when measuring costs nothing (measuring now made the browser lay out the half-built page)
+  if (root.classList.contains("nc-full")) { if (!ncFitQ) ncFitQ = requestAnimationFrame(() => { ncFitQ = 0; ncFit() }) } else ncFit();
   if (!onChat) { if (ncCur) { ncDrafts[ncCur] = $("#chat-input").value; ncCur = null; stopTyping(); if (rec) stopRec(false) } return }
   if (k === "dm:" + me) { location.hash = "chat"; return }
   // switching chats: keep each chat's unfinished message, and remember where "New messages" starts
@@ -4377,6 +4379,7 @@ function renderChat() {
 // the chat fills the screen down to the bottom (or to the menu bar on a phone)
 function ncSize() {
   const nc = $("#nc"); if (!nc || $("#view-chat").hidden) return;
+  if (document.documentElement.classList.contains("nc-full")) { if (!ncFitQ) ncFitQ = requestAnimationFrame(() => { ncFitQ = 0; ncFit() }); return }
   if (ncFit()) return;
   const top = nc.getBoundingClientRect().top + scrollY, nav = document.querySelector("#app .nav"), nr = nav && nav.getBoundingClientRect();
   const bottom = nr && nr.top > innerHeight / 2 ? innerHeight - nr.top + 10 : 20;
@@ -4387,7 +4390,10 @@ addEventListener("resize", () => { if (route().view === "chat") render() });
 // the page, it covers it and slides the view up, which pushed the chat's top bar off the screen and left a gap
 // above the keyboard. So the chat follows the visible area instead, and the newest messages stay in view.
 function ncFit() {
-  const nc = $("#nc"), root = document.documentElement, vv = window.visualViewport, full = root.classList.contains("nc-full");
+  const nc = $("#nc"), root = document.documentElement, full = root.classList.contains("nc-full");
+  // reading the visible screen size makes the browser lay the page out first, so only a full-screen chat on a phone asks for it
+  if (!full) { if (root.classList.contains("kb-open")) root.classList.remove("kb-open"); if (nc.style.top || nc.style.height) { nc.style.top = nc.style.bottom = ""; nc.style.removeProperty("height") } return false }
+  const vv = window.visualViewport;
   root.classList.toggle("kb-open", !!(full && vv && innerHeight - vv.height > 120));
   const moved = full && vv && (innerHeight - vv.height > 1 || vv.offsetTop > 0);
   if (moved) { nc.style.top = Math.max(0, vv.offsetTop) + "px"; nc.style.bottom = "auto"; nc.style.setProperty("height", vv.height + "px", "important") }
@@ -4882,6 +4888,8 @@ function insertAtCursor(inp, text) {
 // when a new line may have started (or text was deleted), not on every letter.
 function autoGrow(ta) {
   const len = ta.value.length, prev = ta._len == null ? -1 : ta._len; ta._len = len;
+  // an empty box is one line high: no need to measure (measuring made the browser lay out the half-built page)
+  if (!len) { if (ta.style.height) ta.style.height = ""; return }
   if (len > prev && prev >= 0 && ta.scrollHeight <= ta.clientHeight + 2) return;
   ta.style.height = "auto"; ta.style.height = Math.min(ta.scrollHeight, 140) + "px";
 }
@@ -5858,6 +5866,16 @@ function guidePage() {
   // the creators' part is only for creators (and the admin)
   const tab = guideTab && (guideTab !== "creators" || creator) ? guideTab : (creator && !isAdmin ? "creators" : planner ? "planners" : "everyone");
   const wrap = el("div", { class: "guide" });
+  // on a computer, as in the laptop sample: the short version first, from an idea to a payment, and the keys
+  if (addWide()) { const R0 = rulesNow(); wrap.append(el("div", { class: "gd-top" },
+    el("section", {}, el("h2", { class: "gd-h" }, "From an idea to a payment"), el("div", { class: "gd-list" }, [
+      ["An idea starts in Chat", "Anyone can pitch one. Two votes decide it, and the person who pitched it confirms it."],
+      ["A planner turns it into a project", "They split it into stages, and stages into tasks."],
+      ["You tick, a planner checks", "A finished task goes to a planner before it counts. Nobody checks their own work."],
+      ["The money is split by points", `After costs, the finder's fee and the team fund (${R0.fundPct}%), bigger tasks earn more.`]].map(([a, b], i) =>
+        el("div", { class: "gd-row" }, el("span", { class: "gd-n" }, String(i + 1)), el("span", {}, el("b", {}, a), el("small", {}, b)))))),
+    el("section", {}, el("h2", { class: "gd-h" }, "Keyboard"), el("div", { class: "gd-keys" }, [["N", "Add something new"], ["Ctrl K or S", "Search everything"], ["1 to 5", "Today, Projects, Sales, Chat, Money"], ["Esc", "Close what is open"]].map(([k, t]) =>
+      el("div", { class: "gd-kv" }, el("span", {}, t), el("kbd", {}, k))))))) }
   wrap.append(el("p", { class: "lede", style: "margin:0" }, "The small things that make work on Pitch Room faster. Read your part once; come back when you need it."),
     el("div", { class: "seg seg-wide", role: "group", "aria-label": "Guide for" }, [["everyone", "Everyone"], ["planners", "Planners"], ...(creator ? [["creators", "Creators"]] : [])].map(([k, l]) =>
       el("button", { "aria-pressed": String(tab === k), onclick: () => { guideTab = k; render() } }, l))));
@@ -9244,6 +9262,8 @@ document.addEventListener("keydown", e => {
   const t = e.target, typing = t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName));
   if (typing || !me || partnerMode || clientMode || $("#app").hidden || document.querySelector("#lightbox:not([hidden]), dialog[open]")) return;
   if (e.key === "n" || e.key === "N") { e.preventDefault(); openAdd() }
+  // 1 to 5 jump to Today, Projects, Sales, Chat and Money, as in the laptop sample (by the key's place, so an Arabic keyboard works too)
+  else if (/^Digit[1-5]$/.test(e.code) && !e.shiftKey && addWide()) { e.preventDefault(); location.hash = ["me", "projects", "partners", "chat", "money"][+e.code.slice(5) - 1] }
   else if ((e.code === "KeyS" || e.key === "s" || e.key === "S" || e.key === "/") && !searchOpen) { e.preventDefault(); searchOpen = true; alertsOpen = false; asstOpen = false; render() }
 });
 /* ----- the phone's back button closes an open sheet (instead of leaving the page) ----- */

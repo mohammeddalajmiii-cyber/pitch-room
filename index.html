@@ -16,7 +16,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:image" content="https://mohammeddalajmiii-cyber.github.io/pitch-room/og.png?v=4">
 <meta name="apple-mobile-web-app-title" content="Pitch Room">
-<meta name="build" content="20261230004545">
+<meta name="build" content="20261230010243">
 <link rel="manifest" href="manifest.json?v=5">
 <link rel="icon" href="favicon.ico" sizes="48x48">
 <link rel="icon" href="torch-32.png" type="image/png" sizes="32x32">
@@ -51,7 +51,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://firestore.googleapis.com">
-<link rel="modulepreload" href="assets/app-20261230004545.js">
+<link rel="modulepreload" href="assets/app-20261230010243.js">
 <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js">
 <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js">
 <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js">
@@ -4075,6 +4075,35 @@ html[data-theme="light"] #add-h:focus{outline:none}
   html[data-theme="light"] #view-partners .ph-attn .ic{background:rgba(255,255,255,.6)!important;color:#0B5751!important}
   html[data-theme="light"] #view-partners .ph-attn .btn{background:linear-gradient(180deg,#FFFFFF 0%,#F3F9F8 62%,#E9F3F1 100%)!important;color:#13292A!important}
 }
+/* Sales on every size: no bar before the title, and Needs you on light glass like the rest of the app */
+html[data-theme="light"] .phub .ph-h1::before{display:none!important}
+html[data-theme="light"] .phub .ph-h1{font:700 34px/1.05 var(--display);letter-spacing:-.03em}
+html[data-theme="light"] .phub .ph-attn{background:rgba(15,94,88,.11)!important;color:#13292A!important;box-shadow:none!important;border-radius:18px!important}
+html[data-theme="light"] .phub .ph-attn .t{color:#13292A!important}
+html[data-theme="light"] .phub .ph-attn .ic{background:rgba(255,255,255,.6)!important;color:#0B5751!important}
+html[data-theme="light"] .phub .ph-attn .tx,html[data-theme="light"] .phub .ph-attn .tx b{color:#13292A!important}
+html[data-theme="light"] .phub .ph-attn .btn{background:linear-gradient(180deg,#FFFFFF 0%,#F3F9F8 62%,#E9F3F1 100%)!important;color:#13292A!important;box-shadow:inset 0 1px 0 #fff,0 1px 1px rgba(8,60,56,.12),0 3px 5px -1px rgba(8,60,56,.1)!important}
+/* How Pitch Room works, on a computer: the sample's two cards at the top */
+html[data-theme="light"] .guide .gd-top{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px;align-items:start;margin-bottom:28px}
+html[data-theme="light"] .guide .gd-h{font:700 20px/1.2 var(--display);letter-spacing:-.02em;margin:0 0 11px}
+html[data-theme="light"] .guide :is(.gd-list,.gd-keys){background:rgba(255,255,255,.62);border-radius:24px;padding:4px 10px;box-shadow:inset 0 1px 0 rgba(255,255,255,.95),inset 0 0 0 1px rgba(255,255,255,.55),0 1px 1px rgba(8,60,56,.05),0 4px 8px -3px rgba(8,60,56,.07),0 18px 28px -16px rgba(8,60,56,.2)}
+html[data-theme="light"] .guide .gd-keys{padding:8px 18px}
+html[data-theme="light"] .guide .gd-row{position:relative;display:flex;align-items:center;gap:13px;min-height:62px;padding:10px}
+html[data-theme="light"] .guide .gd-row+.gd-row:before{content:"";position:absolute;top:0;left:10px;right:10px;height:1px;background:rgba(15,94,88,.13)}
+html[data-theme="light"] .guide .gd-row b{display:block;font-weight:600}
+html[data-theme="light"] .guide .gd-row small{display:block;font-size:14px;color:#213E3C;margin-top:1px}
+html[data-theme="light"] .guide .gd-n{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font-size:13px;font-weight:700;background:rgba(15,94,88,.11);color:#0B5751;flex:none}
+html[data-theme="light"] .guide .gd-kv{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:9px 0}
+html[data-theme="light"] .guide .gd-kv+.gd-kv{border-top:1px solid rgba(15,94,88,.13)}
+html[data-theme="light"] .guide .gd-kv kbd{font:500 12px/1 var(--body,inherit);border-radius:6px;padding:4px 7px;background:rgba(15,94,88,.075);color:#213E3C}
+/* segmented choices: the picked one is the white raised key with teal text, as in the sample (.seg>[aria-pressed=true]) */
+html[data-theme="light"] :is(.seg,.seg-wide)>button[aria-pressed="true"]{background:linear-gradient(180deg,#FFFFFF,#EDF6F4)!important;color:#0B5751!important;box-shadow:inset 0 1px 0 #fff,0 1px 1px rgba(8,60,56,.1),0 3px 6px -1px rgba(8,60,56,.14),0 12px 18px -12px rgba(8,60,56,.24)!important}
+html[data-theme="light"] :is(.seg,.seg-wide){background:rgba(255,255,255,.4)!important;box-shadow:inset 0 0 0 1px rgba(15,94,88,.08)!important}
+/* the sample's focus ring for keyboard users, everywhere */
+html[data-theme="light"] :focus-visible{outline:2px solid #0B5751;outline-offset:2px}
+html[data-theme="light"] [tabindex="-1"]:focus{outline:none}
+/* phones: text fields at 16px so an iPhone doesn't zoom in when you tap one */
+@media (pointer:coarse){html[data-theme="light"] :is(input:not([type=checkbox]):not([type=radio]):not([type=range]),textarea,select){font-size:max(16px,1em)!important}}
 
 </style>
 </head>
@@ -4577,7 +4606,7 @@ html[data-theme="light"] #add-h:focus{outline:none}
     setTimeout(function () { stuck(false) }, 20000);
   })();
 </script>
-<script type="module" src="assets/app-20261230004545.js"></script>
+<script type="module" src="assets/app-20261230010243.js"></script>
     <svg width="0" height="0" style="position:absolute" aria-hidden="true" id="nc-icons">
       <symbol id="ni-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></symbol>
       <symbol id="ni-edit" viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></symbol>

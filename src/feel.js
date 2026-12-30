@@ -202,7 +202,10 @@ function prFlowBefore(prevHash, nextHash) {
 function prFlowAfter(f) {
   if (!f) return;
   const v = feelView(); if (!v || !v.animate) { if (f.g) f.g.remove(); return }
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
   const ease = "cubic-bezier(.25,1,.35,1)";
+  // a computer, as in the laptop sample: the new page rises 14 px into place and fades in (down the list it comes from below, back up from above)
+  if (matchMedia("(min-width: 1024px)").matches) { v.animate([{ transform: `translateY(${f.dir < 0 ? -14 : 14}px)`, opacity: 0 }, { transform: "none", opacity: 1 }], { duration: 420, easing: "cubic-bezier(.2,.8,.2,1)" }); return }
   if (f.kind === "side") {
     v.animate([{ transform: `translateX(${f.dir * 18}%)`, opacity: 0 }, { transform: "none", opacity: 1 }], { duration: 380, easing: ease });
   } else {
