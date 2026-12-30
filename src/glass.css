@@ -999,3 +999,26 @@ html[data-theme="light"] #add-h:focus{outline:none}
   html[data-theme="light"] :is(#view-project,#view-money) section.mform2 .mform2-h{margin-bottom:12px}
   html[data-theme="light"] :is(#view-project,#view-money) :is(section.mform2 .mclose,.moneyinform>.row:first-child .x){width:42px!important;height:42px!important;border-radius:21px!important;background:rgba(15,94,88,.11)!important;box-shadow:none!important;border:0!important;display:grid;place-items:center;color:#0A4541}
 }
+/* Sales on a computer: tables as in the laptop sample (.tw, th, td), a light Needs you panel */
+@media (min-width:1024px){
+  html[data-theme="light"] #view-partners .ph-tw{background:rgba(255,255,255,.62);border-radius:24px;padding:6px 10px;overflow-x:auto;box-shadow:inset 0 1px 0 rgba(255,255,255,.95),inset 0 0 0 1px rgba(255,255,255,.55),0 1px 1px rgba(8,60,56,.05),0 4px 8px -3px rgba(8,60,56,.07),0 18px 28px -16px rgba(8,60,56,.2);margin-top:2px}
+  html[data-theme="light"] #view-partners .ph-tw table{width:100%;border-collapse:collapse}
+  html[data-theme="light"] #view-partners .ph-tw th{text-align:start;font-weight:600;font-size:13.5px;color:#213E3C;padding:11px 10px;white-space:nowrap}
+  html[data-theme="light"] #view-partners .ph-tw th.r,html[data-theme="light"] #view-partners .ph-tw td.r{text-align:end;font-variant-numeric:tabular-nums}
+  html[data-theme="light"] #view-partners .ph-tw td{padding:11px 10px;border-top:1px solid rgba(15,94,88,.13);vertical-align:middle;font-size:15px;color:#13292A}
+  html[data-theme="light"] #view-partners .ph-tw td.nw{white-space:nowrap}
+  html[data-theme="light"] #view-partners .ph-tw tr.hit{cursor:pointer}
+  html[data-theme="light"] #view-partners .ph-tw tbody tr:hover td{background:rgba(15,94,88,.075)}
+  html[data-theme="light"] #view-partners .ph-tw b{font-weight:600}
+  html[data-theme="light"] #view-partners .ph-tw .link{color:#0B5751;font-weight:600}
+  html[data-theme="light"] #view-partners .ph-tw .chip{display:inline-flex;align-items:center;height:25px;padding:0 10px;border-radius:13px;font-size:13px;font-weight:600;white-space:nowrap}
+  html[data-theme="light"] #view-partners .ph-tw .chip.amber{background:#F6EBD6;color:#734700}
+  html[data-theme="light"] #view-partners .ph-tw .chip.green{background:none;padding:0;color:#1C5A37}
+  html[data-theme="light"] #view-partners .ph-addn{height:42px;border-radius:21px;flex:none}
+  html[data-theme="light"] #view-partners .ph-pfoot{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:12px;padding-inline-start:10px}
+  html[data-theme="light"] #view-partners .ph-pfoot .ph-sub{margin:0;font-size:14px}
+  html[data-theme="light"] #view-partners .ph-attn{background:rgba(15,94,88,.11)!important;color:#13292A!important;box-shadow:none!important;border-radius:18px!important}
+  html[data-theme="light"] #view-partners .ph-attn .t{color:#13292A!important}
+  html[data-theme="light"] #view-partners .ph-attn .ic{background:rgba(255,255,255,.6)!important;color:#0B5751!important}
+  html[data-theme="light"] #view-partners .ph-attn .btn{background:linear-gradient(180deg,#FFFFFF 0%,#F3F9F8 62%,#E9F3F1 100%)!important;color:#13292A!important}
+}

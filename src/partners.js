@@ -546,11 +546,18 @@ function phAv(name, photo, cls = "") { return photo ? el("img", { class: "ph-av 
 
 let phTab = "leads", phView = "board", phGid = "", phSt = "", phQ = "", phDelM = null, phMore = {};
 
+const WIDE = () => matchMedia("(min-width: 1024px)").matches;
+let phViewSet = false;
 function renderPartnersHub(box) {
+  if (!phViewSet && WIDE()) { phView = "list"; phViewSet = true }
   const now = Date.now(), wk = 7 * 864e5;
   box.classList.add("phub");
   box.append(el("div", { class: "ph-head" }, el("h1", { class: "ph-h1" }, "Sales"),
     el("span", { class: "ph-sub" }, "Our partners in Egypt and abroad, the numbers they call, and the clients they bring."), el("span", { class: "spacer" }),
+    // on a computer, as in the laptop sample: the head makes quotations and invoices; numbers and partners are added in their own tabs
+    WIDE() && canMakeDocs() ? el("div", { class: "ph-acts" },
+      el("a", { class: "btn", href: "#company-new-quote" }, nIc("plus"), "New quotation"),
+      el("a", { class: "btn", href: "#company-new-invoice" }, nIc("plus"), "New invoice")) :
     el("div", { class: "ph-acts" },
       el("button", { class: "btn", disabled: !pGroups.length, onclick: () => phSheetNumbers({}) }, nIc("plus"), "Add numbers"),
       isAdmin ? el("button", { class: "btn primary", onclick: () => phSheetPartner({}) }, nIc("plus"), "Add a partner") : null)));
@@ -589,11 +596,32 @@ function renderPartnersHub(box) {
     rows.slice(0, phMore.attn ? 30 : 4).map(([ic, tx, label, go]) => el("div", { class: "row" }, el("span", { class: "ic" }, nIc(ic)), el("span", { class: "tx" }, tx), el("button", { class: "btn small", onclick: go }, label))),
     rows.length > 4 ? el("button", { class: "more", onclick: () => { phMore.attn = !phMore.attn; render() } }, phMore.attn ? "Show less" : `Show ${rows.length - 4} more`) : null));
 
-  box.append(el("div", { class: "ph-tabs", role: "group", "aria-label": "Show" }, [["leads", "Leads", pLeads.length], ["people", "Partners", pMembers.length], ["countries", "Countries", pGroups.length]]
+  box.append(el("div", { class: "ph-tabs", role: "group", "aria-label": "Show" }, [["leads", "Leads", pLeads.length], ["people", "Partners", pMembers.length], ["countries", "Countries", pGroups.length], ...(WIDE() && canMakeDocs() ? [["docs", "Quotations and invoices", coDocList().length]] : [])]
     .map(([k, label, n]) => el("button", { "aria-pressed": String(phTab === k), onclick: () => { phTab = k; render() } }, label, el("span", { class: "n" }, n)))));
   if (phTab === "leads") phLeads(box, leads);
   if (phTab === "people") phPeople(box);
   if (phTab === "countries") phCountries(box);
+  if (phTab === "docs") phDocs(box);
+}
+// the sample's table of quotations and invoices: number, kind, who it's for, the project, status and total
+function phDocs(box) {
+  const l = coDocList();
+  if (!l.length) { box.append(el("div", { class: "ph-card ph-first" }, el("h3", {}, "No quotations yet"), el("p", { class: "ph-sub" }, "Make one in a minute. It's numbered for you and downloads as a branded PDF."), el("div", {}, el("a", { class: "btn primary", href: "#company-new-quote" }, nIc("plus"), "New quotation")))); return }
+  box.append(el("div", { class: "ph-tw" }, el("table", {}, el("thead", {}, el("tr", {}, ["Number", "Kind", "For", "Project", "Status"].map(h => el("th", {}, h)), el("th", { class: "r" }, "Total"))),
+    el("tbody", {}, l.map(d => { const t = coTotals(d), inv = d.type === "invoice", sent = /Sent|Accepted|Paid/.test(d.status || "");
+      return el("tr", { class: "hit", onclick: () => { location.hash = "company-doc-" + d.id } },
+        el("td", {}, el("a", { class: "link", href: "#company-doc-" + d.id, onclick: e => e.stopPropagation() }, d.number || "No number yet")),
+        el("td", {}, inv ? "Invoice" : "Quotation"), el("td", {}, d.client.company || d.client.name || "No client yet"), el("td", {}, d.project || d.title || ""),
+        el("td", {}, el("span", { class: "chip " + (d.status === "Draft" || !d.status ? "amber" : "green") }, coStatusName(d))),
+        el("td", { class: "r nw" }, el("b", {}, coMoney(t.totalOnce || t.totalMonth, d.currency)), !t.totalOnce && t.totalMonth ? " a month" : "")) })))));
+}
+// the sample's leads table: name, business, city, country, number, who has it, status. A row opens the number, where its status is changed with a note.
+function phTable(box, shown) {
+  box.append(el("div", { class: "ph-tw" }, el("table", {}, el("thead", {}, el("tr", {}, ["Name", "Business", "City", "Country", "Number", "With", "Status"].map(h => el("th", {}, h)))),
+    el("tbody", {}, shown.map(l => el("tr", { class: "hit", onclick: () => openLead(l.id) },
+      el("td", {}, el("b", { dir: "auto" }, l.name || "No name")), el("td", { dir: "auto" }, l.biz || ""), el("td", { dir: "auto" }, l.city || ""), el("td", {}, groupName(l.gid)),
+      el("td", { class: "nw" }, el("bdi", {}, l.phone || "")), el("td", {}, fName(leadOwner(l)) || "Nobody yet"),
+      el("td", {}, leadDueOf(l) && leadDueOf(l) < Date.now() ? el("span", { class: "ph-st late" }, "Late") : phTag(l))))))));
 }
 
 function phLeads(box, leads) {
@@ -602,7 +630,7 @@ function phLeads(box, leads) {
   let t = 0; q.addEventListener("input", () => { phQ = q.value; clearTimeout(t); t = setTimeout(render, 120) });
   const lostN = leads.filter(l => stageOf(l) === "lost").length;
   box.append(el("div", { class: "ph-controls" },
-    el("label", { class: "ph-search" }, nIc("search"), q), el("div", { class: "ph-viewseg" }, el("button", { "aria-pressed": String(phView === "board"), onclick: () => { phView = "board"; render() } }, nIc("board"), "Board"),
+    el("label", { class: "ph-search" }, nIc("search"), q), WIDE() && canMakeDocs() ? el("button", { class: "btn ph-addn", disabled: !pGroups.length, onclick: () => phSheetNumbers({}) }, nIc("plus"), "Add numbers") : null, el("div", { class: "ph-viewseg" }, el("button", { "aria-pressed": String(phView === "board"), onclick: () => { phView = "board"; render() } }, nIc("board"), "Board"),
       el("button", { "aria-pressed": String(phView === "list"), onclick: () => { phView = "list"; render() } }, nIc("list"), "List")),
     groups.length > 1 ? el("div", { class: "ph-chips" }, el("button", { class: "ph-chip", "aria-pressed": String(!phGid), onclick: () => { phGid = ""; render() } }, "All countries"),
       groups.map(g => el("button", { class: "ph-chip", "aria-pressed": String(phGid === g.id), onclick: () => { phGid = g.id; render() } }, el("span", { class: "cc" }, ccOf(g.id)), g.name))) : null,
@@ -633,6 +661,7 @@ function phLeads(box, leads) {
     return;
   }
   const cap = phMore.list ? 1000 : 150;
+  if (WIDE() && shown.length) phTable(box, shown.slice(0, cap)); else
   box.append(shown.length ? el("div", { class: "ph-rows" }, shown.slice(0, cap).map(phRow)) : el("div", { class: "empty" }, "Nothing found."),
     shown.length > cap ? el("button", { class: "more", onclick: () => { phMore.list = true; render() } }, `Show ${shown.length - cap} more`) : null);
 }
@@ -676,6 +705,7 @@ function phPeople(box) {
         phDelM === m.id ? [el("button", { class: "btn quiet small", onclick: () => { phDelM = null; render() } }, "Cancel"), el("button", { class: "btn small danger-btn", onclick: () => { phDelM = null; write(() => deleteDoc(doc(db, "pmembers", m.id)), "Removed. They can't open the partner area anymore") } }, "Yes, remove")]
           : el("button", { class: "btn quiet small", onclick: () => { phDelM = m.id; render() } }, "Remove")));
   })));
+  if (WIDE() && isAdmin && canMakeDocs()) box.append(el("div", { class: "ph-pfoot" }, el("p", { class: "ph-sub" }, "Partners bring clients from their own country, and get paid when the client pays."), el("button", { class: "btn", onclick: () => phSheetPartner({}) }, nIc("plus"), "Add a partner")));
 }
 
 function phNewCountry(after) {
