@@ -16,7 +16,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:image" content="https://mohammeddalajmiii-cyber.github.io/pitch-room/og.png?v=4">
 <meta name="apple-mobile-web-app-title" content="Pitch Room">
-<meta name="build" content="20261229213110">
+<meta name="build" content="20261230002225">
 <link rel="manifest" href="manifest.json?v=5">
 <link rel="icon" href="favicon.ico" sizes="48x48">
 <link rel="icon" href="torch-32.png" type="image/png" sizes="32x32">
@@ -51,7 +51,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://firestore.googleapis.com">
-<link rel="modulepreload" href="assets/app-20261229213110.js">
+<link rel="modulepreload" href="assets/app-20261230002225.js">
 <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js">
 <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js">
 <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js">
@@ -3939,6 +3939,106 @@ html[data-theme="light"] :is(#view-settings) .setrow-t span{color:#213E3C;font-s
 html[data-theme="light"] .tread .tr-wait{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:10px}
 html[data-theme="light"] .tread .tr-wl{font-weight:600;font-size:14px;color:#213E3C}
 
+/* ===== Chat on a computer: resting line, Ideas page, Agent row (laptop sample: .rest, ideasPage, Agent chat) ===== */
+@media (min-width:1024px){
+  html[data-theme="light"] #nc .nc-page{display:none}
+  html[data-theme="light"] #nc:is(.nc-resting,.nc-ideaspage) .nc-conv>:is(#chat-head,#nc-find,#nc-pin,#nc-tray,#chatlog,#nc-jump,#nc-compose){display:none!important}
+  html[data-theme="light"] #nc:is(.nc-resting,.nc-ideaspage) #nc-page{display:block;height:100%;overflow-y:auto}
+  html[data-theme="light"] #nc .nc-rest{height:100%;display:grid;place-content:center;justify-items:center;text-align:center;gap:18px;padding:32px}
+  html[data-theme="light"] #nc .nc-rest h2{font:700 24px/1.25 var(--display);letter-spacing:-.02em;max-width:22em;text-wrap:balance;margin:0;color:#13292A}
+  html[data-theme="light"] #nc .nc-rest .btn{height:42px;padding:0 18px;border-radius:21px;gap:7px}
+  html[data-theme="light"] #nc .ip-page{padding:28px 36px 48px;max-width:1180px}
+  html[data-theme="light"] #nc .ip-page .mw-head{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;margin-bottom:22px}
+  html[data-theme="light"] #nc .ip-page .mw-head .btn{height:42px;padding:0 18px;border-radius:21px;gap:7px;flex:none}
+  html[data-theme="light"] #nc .ip-sech{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:28px 0 11px;min-height:26px}
+  html[data-theme="light"] #nc .ip-page .mw-head+.ip-sech{margin-top:0}
+  html[data-theme="light"] #nc .ip-sech h2{font:700 20px/1.2 var(--display);letter-spacing:-.02em;margin:0;color:#13292A}
+  html[data-theme="light"] #nc .ip-sech span{font-size:14px;color:#213E3C}
+  html[data-theme="light"] #nc .ip-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:14px}
+  html[data-theme="light"] #nc .ip-card{display:flex;flex-direction:column;gap:9px;background:rgba(255,255,255,.62);border-radius:24px;padding:18px;color:#13292A;box-shadow:inset 0 1px 0 rgba(255,255,255,.95),inset 0 0 0 1px rgba(255,255,255,.55),0 1px 1px rgba(8,60,56,.05),0 4px 8px -3px rgba(8,60,56,.07),0 18px 28px -16px rgba(8,60,56,.2)}
+  html[data-theme="light"] #nc .ip-top{display:flex;justify-content:space-between;align-items:center;gap:10px}
+  html[data-theme="light"] #nc .ip-who{display:inline-flex;align-items:center;gap:9px;line-height:1.3}
+  html[data-theme="light"] #nc .ip-who b{display:block;font-weight:600}
+  html[data-theme="light"] #nc .ip-who small{display:block;font-size:14px;color:#213E3C}
+  html[data-theme="light"] #nc .ip-who .nc-av{width:32px;height:32px;font-size:13px}
+  html[data-theme="light"] #nc .ip-card .chip{display:inline-flex;align-items:center;height:25px;padding:0 10px;border-radius:13px;font-size:13px;font-weight:600;white-space:nowrap;background:rgba(15,94,88,.075);color:#13292A;flex:none}
+  html[data-theme="light"] #nc .ip-card h3{font:700 20px/1.2 var(--display);letter-spacing:-.02em;margin:0}
+  html[data-theme="light"] #nc .ip-text,html[data-theme="light"] #nc .ip-client{margin:0;font-size:15px;line-height:1.45}
+  html[data-theme="light"] #nc .ip-client{color:#213E3C;font-size:14px}
+  html[data-theme="light"] #nc .ip-vs{margin:0;font-size:14px;color:#213E3C}
+  html[data-theme="light"] #nc .ip-votes{display:flex;gap:8px;margin-top:auto;padding-top:6px}
+  html[data-theme="light"] #nc .ip-votes .btn{flex:1;height:44px;border-radius:22px;font-weight:600;background:rgba(15,94,88,.11)!important;color:#0A4541!important;box-shadow:none!important;border:0!important}
+  html[data-theme="light"] #nc .ip-votes .btn[aria-pressed=true]{background:linear-gradient(180deg,#1D7D73 0%,#0F6A62 48%,#0D5C55 100%)!important;color:#fff!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.38),0 1px 1px rgba(8,60,56,.28),0 4px 7px -2px rgba(8,60,56,.24),0 12px 18px -9px rgba(8,60,56,.42)!important}
+  html[data-theme="light"] #nc :is(.ip-page .mw-head,.nc-rest) .btn{gap:7px!important}
+  html[data-theme="light"] #nc :is(.ip-page .mw-head,.nc-rest) .btn .nic{width:18px;height:18px}
+  html[data-theme="light"] #nc .ip-rm{align-self:flex-start}
+  html[data-theme="light"] #nc .ip-empty{background:rgba(15,94,88,.075);border-radius:16px;padding:22px;text-align:center;color:#213E3C}
+  html[data-theme="light"] #nc .ip-empty b{display:block;color:#13292A}
+  html[data-theme="light"] #nc .ip-list{background:rgba(255,255,255,.62);border-radius:24px;padding:4px 10px;box-shadow:inset 0 1px 0 rgba(255,255,255,.95),inset 0 0 0 1px rgba(255,255,255,.55),0 1px 1px rgba(8,60,56,.05),0 4px 8px -3px rgba(8,60,56,.07),0 18px 28px -16px rgba(8,60,56,.2)}
+  html[data-theme="light"] #nc .ip-wrow{position:relative;display:flex;align-items:center;gap:13px;width:100%;min-height:62px;padding:10px;border-radius:14px;color:#13292A;text-align:start;background:none;border:0;font:inherit}
+  html[data-theme="light"] #nc .ip-wrow+.ip-wrow:before{content:"";position:absolute;top:0;left:10px;right:10px;height:1px;background:rgba(15,94,88,.13)}
+  html[data-theme="light"] #nc button.ip-wrow{cursor:pointer}
+  html[data-theme="light"] #nc button.ip-wrow:hover{background:rgba(15,94,88,.075)}
+  html[data-theme="light"] #nc .ip-wm{flex:1;display:block;min-width:0}
+  html[data-theme="light"] #nc .ip-wm b{display:block;font-weight:600;letter-spacing:-.012em}
+  html[data-theme="light"] #nc .ip-wm small{display:block;font-size:14px;color:#213E3C;margin-top:1px}
+  html[data-theme="light"] #nc .ip-wrow .chip{display:inline-flex;align-items:center;height:25px;font-size:13px;font-weight:600;color:#1C5A37}
+  html[data-theme="light"] #nc .ip-wrow>.nic{color:#5F958E;width:18px;height:18px}
+  html[data-theme="light"] #nc .ip-back{display:inline-flex;align-items:center;gap:4px;font-weight:600;color:#0B5751;height:32px;margin-inline-end:8px;background:none;border:0;cursor:pointer;font-size:15px}
+  html[data-theme="light"] #nc .nc-av.agent{background:none!important;box-shadow:none!important;border:0!important;display:grid;place-items:center}
+  html[data-theme="light"] #nc .nc-agent .nc-cprev{display:block;font-size:14px;color:#213E3C;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+}
+html[data-theme="light"] #view-agent .ag-foot{letter-spacing:-.006em!important;text-transform:none!important;font:400 13.5px/1.45 var(--body,inherit)!important;color:#213E3C!important;max-width:80ch;margin:10px 4px 0!important}
+
+/* the New window on a computer: four choices, two by two, as in the laptop sample (.newg) */
+@media (min-width:1024px){
+  html[data-theme="light"] #add-sheet .add-panel[data-kind=menu] .add-body{display:none}
+  html[data-theme="light"] #add-sheet .add-newg{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  html[data-theme="light"] #add-sheet .add-ng{background:rgba(15,94,88,.075);border:0;border-radius:24px;padding:16px;display:grid;gap:10px;text-align:start;color:#13292A;cursor:pointer;font:inherit;transition:background-color .2s}
+  html[data-theme="light"] #add-sheet .add-ng:hover{background:rgba(15,94,88,.11)}
+  html[data-theme="light"] #add-sheet .add-ng .i3w{width:30px;height:30px;display:grid;place-items:center;margin:-2px}
+  html[data-theme="light"] #add-sheet .add-ng b{display:block;font-weight:600;font-size:15px}
+  html[data-theme="light"] #add-sheet .add-ng small{display:block;color:#213E3C;font-size:14px;margin-top:1px}
+  html[data-theme="light"] #add-sheet .add-panel:not([data-kind=menu]) .add-tiles:empty{display:none}
+}
+/* Pitch an idea: a window in the middle of the screen, as the sample's dialogs (.dlg) */
+.pt-lab{display:none}
+@media (min-width:1024px){
+  html[data-theme="light"] #nc-scrim:not([hidden]){position:fixed!important;inset:0!important;z-index:80!important;background:rgba(20,26,28,.42)!important;backdrop-filter:none!important}
+  html[data-theme="light"] #nc-pitch:not([hidden]){position:fixed!important;z-index:81!important;inset:0!important;margin:auto!important;width:min(520px,calc(100vw - 32px))!important;height:fit-content!important;max-height:min(760px,calc(100vh - 40px))!important;overflow:auto!important;background:#F7FCFB!important;border:0!important;border-radius:28px!important;box-shadow:0 1px 2px rgba(8,60,56,.08),0 12px 24px -8px rgba(8,60,56,.2),0 40px 70px -24px rgba(8,60,56,.42)!important;padding:22px 24px 24px!important;animation:ptpop .3s cubic-bezier(.2,.8,.2,1)!important;transform:none!important;left:0!important;right:0!important;top:0!important;bottom:0!important}
+  @keyframes ptpop{from{opacity:0;transform:translateY(14px) scale(.985)}}
+  html[data-theme="light"] #nc-pitch .compose{display:grid!important;gap:6px!important;padding:0!important;background:none!important;box-shadow:none!important;border:0!important;margin:0!important}
+  html[data-theme="light"] #nc-pitch .nc-pitchh{display:flex!important;align-items:center;justify-content:space-between;gap:12px;margin:0 0 10px!important;padding:0!important}
+  html[data-theme="light"] #nc-pitch .nc-pitchh h3{font:700 23px/1.2 var(--display)!important;letter-spacing:-.02em;color:#13292A;margin:0}
+  html[data-theme="light"] #nc-pitch .nc-pitchh h3:before{display:none!important}
+  html[data-theme="light"] #nc-pitch #nc-pitch-x{width:42px!important;height:42px!important;border-radius:21px!important;background:rgba(15,94,88,.11)!important;box-shadow:none!important;border:0!important;color:#0A4541}
+  html[data-theme="light"] #nc-pitch .pt-lab{display:block;font-weight:600;font-size:14px;color:#13292A;margin-top:9px}
+  html[data-theme="light"] #nc-pitch :is(input,select,textarea){display:block;width:100%!important;min-height:44px!important;padding:10px 14px!important;border-radius:16px!important;border:0!important;outline-offset:-1px;background-color:rgba(232,244,242,.9)!important;box-shadow:inset 0 1px 3px rgba(8,60,56,.2)!important;font:15px/1.45 var(--body,inherit)!important;color:#13292A!important}
+  html[data-theme="light"] #nc-pitch :is(input,select,textarea):focus{outline:2px solid #0B5751!important}
+  html[data-theme="light"] #nc-pitch textarea{min-height:88px!important;resize:vertical}
+  html[data-theme="light"] #nc-pitch .row{display:flex!important;gap:8px!important;margin-top:16px!important;align-items:center}
+  html[data-theme="light"] #nc-pitch .row .spacer{display:none}
+  html[data-theme="light"] #nc-pitch #f-help{height:42px;padding:0 18px;border-radius:21px;background:rgba(15,94,88,.11)!important;box-shadow:none!important;color:#0A4541!important;border:0!important;font-weight:600}
+  html[data-theme="light"] #nc-pitch #f-submit{flex:1;height:42px;border-radius:21px;font-weight:600}
+}
+/* the sample's windows (dialog, .dlg) */
+html[data-theme="light"] dialog.sdlg{border:0;padding:0;color:#13292A;background:#F7FCFB;box-shadow:0 1px 2px rgba(8,60,56,.08),0 12px 24px -8px rgba(8,60,56,.2),0 40px 70px -24px rgba(8,60,56,.42);border-radius:28px;width:min(520px,calc(100vw - 32px));max-height:min(760px,calc(100vh - 40px));overflow:auto}
+html[data-theme="light"] dialog.sdlg::backdrop{background:rgba(20,26,28,.42)}
+html[data-theme="light"] dialog.sdlg[open]{animation:ptpop .3s cubic-bezier(.2,.8,.2,1)}
+html[data-theme="light"] .sdlg-in{padding:22px 24px 24px}
+html[data-theme="light"] .sdlg-h{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:16px}
+html[data-theme="light"] .sdlg-h h2{font:700 23px/1.2 var(--display);letter-spacing:-.02em;margin:0;outline:none}
+html[data-theme="light"] .sdlg-x{width:42px;height:42px;border-radius:21px;display:grid;place-items:center;background:rgba(15,94,88,.11);color:#0A4541;border:0;cursor:pointer;flex:none}
+html[data-theme="light"] .sdlg-form{display:grid;gap:6px}
+html[data-theme="light"] .sdlg-form label{font-weight:600;font-size:14px;margin-top:9px}
+html[data-theme="light"] .sdlg-form label:first-child{margin-top:0}
+html[data-theme="light"] .sdlg-form :is(input,select,textarea){display:block;width:100%;box-sizing:border-box;min-height:44px;padding:10px 14px;border-radius:16px;border:0;background-color:rgba(232,244,242,.9);box-shadow:inset 0 1px 3px rgba(8,60,56,.2);font:15px/1.45 var(--body,inherit);color:#13292A}
+html[data-theme="light"] .sdlg-form select{appearance:none;padding-inline-end:36px;background:rgba(232,244,242,.9) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%237F8A94' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 6l4 4 4-4'/%3E%3C/svg%3E") no-repeat right 13px center}
+html[data-theme="light"] .sdlg-form textarea{min-height:88px;resize:vertical}
+html[data-theme="light"] .sdlg-form :is(input,select,textarea):focus{outline:2px solid #0B5751;outline-offset:-1px}
+html[data-theme="light"] .sdlg-go{margin-top:16px;width:100%;height:42px;border-radius:21px;font-weight:600}
+html[data-theme="light"] #add-h:focus{outline:none}
+
 </style>
 </head>
 <body>
@@ -4279,11 +4379,11 @@ html[data-theme="light"] .tread .tr-wl{font-weight:600;font-size:14px;color:#213
         <div class="nc-pitch" id="nc-pitch" role="dialog" aria-label="Pitch an idea" hidden>
     <form class="compose" id="compose">
       <div class="nc-pitchh"><h3>Pitch an idea</h3><span class="spacer"></span><button type="button" class="nc-ib sm" id="nc-pitch-x" aria-label="Close"><span class="nic"><svg aria-hidden="true"><use href="#ni-x"/></svg></span></button></div>
-      <input id="f-title" maxlength="80" placeholder="Name it — e.g. Shared expense tracker for trips" required>
-      <select id="f-cat" class="mini" style="padding:9px 10px;font-size:14px" aria-label="Category" required><option value="">Pick a category…</option></select>
+      <label class="pt-lab" for="f-title">The idea, in a few words</label><input id="f-title" maxlength="80" placeholder="Name it — e.g. Shared expense tracker for trips" required>
+      <label class="pt-lab" for="f-cat">Kind</label><select id="f-cat" class="mini" style="padding:9px 10px;font-size:14px" aria-label="Category" required><option value="">Pick a category…</option></select>
       <input id="f-newcat" maxlength="30" placeholder="Type the new category name" hidden>
-      <input id="f-client" maxlength="80" placeholder="Client, brand or company (optional)" autocomplete="off">
-      <textarea id="f-pitch" maxlength="600" placeholder="What is it, who's it for, why would it be fun to build?"></textarea>
+      <label class="pt-lab" for="f-client">Client, if there is one</label><input id="f-client" maxlength="80" placeholder="Client, brand or company (optional)" autocomplete="off">
+      <label class="pt-lab" for="f-pitch">Who is it for, and why now?</label><textarea id="f-pitch" maxlength="600" placeholder="What is it, who's it for, why would it be fun to build?"></textarea>
       <div class="row"><button type="button" class="btn quiet" id="f-help">✦ Help me think</button><span class="spacer"></span><button class="btn primary" id="f-submit">Post to the vote</button></div>
     </form>
         </div>
@@ -4440,7 +4540,7 @@ html[data-theme="light"] .tread .tr-wl{font-weight:600;font-size:14px;color:#213
     setTimeout(function () { stuck(false) }, 20000);
   })();
 </script>
-<script type="module" src="assets/app-20261229213110.js"></script>
+<script type="module" src="assets/app-20261230002225.js"></script>
     <svg width="0" height="0" style="position:absolute" aria-hidden="true" id="nc-icons">
       <symbol id="ni-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></symbol>
       <symbol id="ni-edit" viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></symbol>

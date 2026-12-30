@@ -3133,11 +3133,11 @@ body.sheet-open{overflow:hidden}
         <div class="nc-pitch" id="nc-pitch" role="dialog" aria-label="Pitch an idea" hidden>
     <form class="compose" id="compose">
       <div class="nc-pitchh"><h3>Pitch an idea</h3><span class="spacer"></span><button type="button" class="nc-ib sm" id="nc-pitch-x" aria-label="Close"><span class="nic"><svg aria-hidden="true"><use href="#ni-x"/></svg></span></button></div>
-      <input id="f-title" maxlength="80" placeholder="Name it — e.g. Shared expense tracker for trips" required>
-      <select id="f-cat" class="mini" style="padding:9px 10px;font-size:14px" aria-label="Category" required><option value="">Pick a category…</option></select>
+      <label class="pt-lab" for="f-title">The idea, in a few words</label><input id="f-title" maxlength="80" placeholder="Name it — e.g. Shared expense tracker for trips" required>
+      <label class="pt-lab" for="f-cat">Kind</label><select id="f-cat" class="mini" style="padding:9px 10px;font-size:14px" aria-label="Category" required><option value="">Pick a category…</option></select>
       <input id="f-newcat" maxlength="30" placeholder="Type the new category name" hidden>
-      <input id="f-client" maxlength="80" placeholder="Client, brand or company (optional)" autocomplete="off">
-      <textarea id="f-pitch" maxlength="600" placeholder="What is it, who's it for, why would it be fun to build?"></textarea>
+      <label class="pt-lab" for="f-client">Client, if there is one</label><input id="f-client" maxlength="80" placeholder="Client, brand or company (optional)" autocomplete="off">
+      <label class="pt-lab" for="f-pitch">Who is it for, and why now?</label><textarea id="f-pitch" maxlength="600" placeholder="What is it, who's it for, why would it be fun to build?"></textarea>
       <div class="row"><button type="button" class="btn quiet" id="f-help">✦ Help me think</button><span class="spacer"></span><button class="btn primary" id="f-submit">Post to the vote</button></div>
     </form>
         </div>

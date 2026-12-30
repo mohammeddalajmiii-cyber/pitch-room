@@ -3249,7 +3249,7 @@ const dmId = u => [me, u].sort().join("_");
 const otherOf = t => (t.members || []).find(x => x !== me) || me;
 const dmUnread = t => t.lastBy && t.lastBy !== me && (t.lastAt || 0) > ((t.seen || {})[me] || 0);
 const wideChat = () => matchMedia("(min-width: 900px)").matches;
-const chatKey = () => { const r = route(); return r.view !== "chat" ? null : r.ch || (wideChat() ? "team" : null) };
+const chatKey = () => { const r = route(); return r.view !== "chat" ? null : r.ch || (wideChat() && !matchMedia("(min-width: 1024px)").matches ? "team" : null) };
 const chatWith = () => { const k = chatKey(); return k && k.startsWith("dm:") ? k.slice(3) : null };
 const projOfKey = k => k && k.startsWith("p:") ? ideas.find(i => i.id === k.slice(2)) || null : null;
 const chatHash = k => k === "team" ? "chat-team" : k === "ideas" ? "chat-ideas" : k.startsWith("dm:") ? "dm-" + k.slice(3) : "pc-" + k.slice(2);
@@ -3859,7 +3859,9 @@ function renderChatList(cur, rows) {
     const ppl = list.filter(r => !needs.includes(r) && r.kind === "dm" && !r.partner).sort(byNew);
     const prj = list.filter(r => !needs.includes(r) && r.kind === "project").sort(byNew);
     const oth = list.filter(r => !needs.includes(r) && !ppl.includes(r) && !prj.includes(r)).sort(byNew);
-    if (needs.length) out.push(grp("Needs you"), group(needs.sort((a, b) => (a.kind === "ideas" ? -1 : b.kind === "ideas" ? 1 : 0) || (a.kind === "team" ? -1 : b.kind === "team" ? 1 : 0) || byNew(a, b))));
+    const agentRow = el("button", { type: "button", class: "nc-row nc-agent", onclick: () => { location.hash = "agent" } }, el("span", { class: "nc-av agent" }, i3("spark", 28)),
+      el("span", { class: "nc-rmain" }, el("span", { class: "nc-cname" }, el("span", { class: "t" }, "Agent")), el("span", { class: "nc-cprev" }, "Ask about tasks, projects or money")));
+    out.push(grp("Needs you"), el("div", { class: "nc-group" }, needs.sort((a, b) => (a.kind === "ideas" ? -1 : b.kind === "ideas" ? 1 : 0) || (a.kind === "team" ? -1 : b.kind === "team" ? 1 : 0) || byNew(a, b)).map(row), agentRow));
     if (ppl.length) out.push(grp("People"), group(ppl));
     if (prj.length) out.push(grp("Projects"), group(prj));
     if (oth.length) out.push(grp("Partners"), group(oth));
@@ -4274,9 +4276,48 @@ function latestChatKey() {
   for (const p of ideas) if (p.status === "approved" && pchat(p).last && (isAdmin || projTeam(p).includes(me))) see("p:" + p.id, pchat(p).last.at);
   return best;
 }
+let ideasTalk = false;
+function chatRest(rows) {
+  const unread = rows.filter(r => r.unread && !r.muted).reduce((n, r) => n + r.unread, 0), votes = ideas.filter(needsMyVote).length;
+  const say = [unread ? `${unread} unread ${unread === 1 ? "message" : "messages"}` : "", votes ? `${votes} ${votes === 1 ? "idea" : "ideas"} waiting for your vote` : ""].filter(Boolean).join(" and ");
+  return el("div", { class: "nc-rest" }, el("h2", {}, say ? say + "." : "You're up to date."),
+    votes ? el("button", { type: "button", class: "btn primary", onclick: () => { location.hash = "chat-ideas" } }, "Vote")
+      : el("button", { type: "button", class: "btn primary", onclick: () => $("#nc-new").click() }, nIc("edit"), "New chat"));
+}
+function ideasPageEl() {
+  const team = Math.max(1, teamIds().length), need = ideaNeed();
+  const all = ideas.filter(i => i.status === "voting" && i.createdAt);
+  const won = all.filter(i => ideaState(i).won), open = all.filter(i => !ideaState(i).won).sort((a, b) => ideaState(b).k - ideaState(a).k || b.createdAt - a.createdAt);
+  const v = all.filter(needsMyVote).length, talkN = ideaTalk().length;
+  const day = t => dtf({ weekday: "short", month: "short", day: "numeric" }).format(new Date(t));
+  const card = i => { const s = ideaState(i), mine = (i.votes || {})[me], left = Math.max(0, need - s.cast);
+    const vb = (kind, label, n) => el("button", { type: "button", class: "btn ip-vb", "aria-pressed": String(mine === kind), onclick: () => ideaVote(i, kind) }, `${label} ${n}`);
+    return el("article", { class: "ip-card" },
+      el("div", { class: "ip-top" }, el("span", { class: "ip-who" }, ncAv(i.author, "", false), el("span", {}, el("b", {}, i.author === me ? "You" : firstOf(i.author)), el("small", {}, day(i.createdAt)))),
+        catsOf(i)[0] ? el("span", { class: "chip" }, catsOf(i)[0]) : null),
+      el("h3", { dir: "auto" }, i.title),
+      clientOf(i) ? el("p", { class: "ip-client" }, "For ", el("b", {}, clientOf(i))) : null,
+      i.pitch ? el("p", { class: "ip-text", dir: "auto" }, i.pitch) : null,
+      el("p", { class: "ip-vs" }, s.lost ? "Drop won the vote." : `${s.cast} of ${team} voted. ${left ? `${left} more ${left === 1 ? "vote decides" : "votes decide"} it` : "Tied, one more vote decides it"}`),
+      el("div", { class: "ip-votes" }, vb("keep", "Keep", s.k), vb("drop", "Drop", s.d)),
+      s.lost ? el("button", { type: "button", class: "btn small ip-rm", onclick: () => removeIdea(i) }, "Remove it") : null) };
+  const wonRow = i => el("div", { class: "ip-wrow" }, i3("bulb", 30),
+    el("span", { class: "ip-wm" }, el("b", { dir: "auto" }, i.title), el("small", {}, i.author === me ? "Your idea. Only you can confirm it into Projects" : `${firstOf(i.author)}'s idea. Waiting for ${firstOf(i.author)} to confirm it`)),
+    i.author === me ? el("button", { type: "button", class: "btn small primary", onclick: () => confirmIdea(i) }, "Confirm to Projects") : el("span", { class: "chip" }, "Keep won"));
+  return el("div", { class: "ip-page" },
+    el("header", { class: "mw-head" }, el("div", {}, el("h1", { tabindex: "-1" }, "Ideas"),
+      el("p", { class: "mw-lede" }, `${v ? `${v} ${v === 1 ? "idea needs" : "ideas need"} your vote.` : "You voted on all of them."} ${need === 2 ? "Two votes decide an idea, and only the person who pitched it confirms it into Projects." : "One vote decides an idea."}`)),
+      el("button", { type: "button", class: "btn primary", onclick: () => openPitch(true) }, nIc("plus"), "Pitch an idea")),
+    el("div", { class: "ip-sech" }, el("h2", {}, "Open ideas"), el("span", {}, String(open.length))),
+    open.length ? el("div", { class: "ip-grid" }, open.map(card)) : el("div", { class: "ip-empty" }, el("b", {}, "No open ideas"), "Pitch the next one."),
+    won.length ? [el("div", { class: "ip-sech" }, el("h2", {}, "Won, waiting for a confirm"), el("span", {}, String(won.length))), el("div", { class: "ip-list" }, won.map(wonRow))] : null,
+    el("div", { class: "ip-sech" }, el("h2", {}, "Talk about the ideas")),
+    el("div", { class: "ip-list" }, el("button", { type: "button", class: "ip-wrow ip-talk", onclick: () => { ideasTalk = true; render() } }, keyAv("ideas"),
+      el("span", { class: "ip-wm" }, el("b", {}, "The Ideas chat"), el("small", {}, talkN ? `${talkN} ${talkN === 1 ? "message" : "messages"}, and every idea with what happened to it` : "Every idea with what happened to it. Nobody has written yet")), nIc("chev"))));
+}
 function renderChat() {
   heartbeat();
-  if (route().view === "chat" && !route().ch && wideChat() && live) history.replaceState(null, "", "#" + chatHash(latestChatKey()));
+  if (route().view === "chat" && !route().ch && wideChat() && live && !matchMedia("(min-width: 1024px)").matches) history.replaceState(null, "", "#" + chatHash(latestChatKey()));
   const k = chatKey(), onChat = route().view === "chat", rows = chatRows();
   const unread = rows.reduce((s, r) => s + (r.muted ? 0 : r.unread || 0), 0);
   const badge = $("#c-chat"); badge.hidden = !unread; badge.textContent = unread;
@@ -4308,10 +4349,23 @@ function renderChat() {
   nc.classList.toggle("info-open", !!(k && ncInfo));
   nc.classList.toggle("has-chat", !!k);
   renderChatList(k, rows);
+  // on a computer, as in the laptop sample: a resting line when no chat is open, and Ideas as a page of cards
+  if (k !== "ideas") ideasTalk = false;
+  const big = matchMedia("(min-width: 1024px)").matches, conv = $("#nc .nc-conv");
+  const restOn = big && !k, pageOn = big && k === "ideas" && !ideasTalk;
+  nc.classList.toggle("nc-resting", restOn); nc.classList.toggle("nc-ideaspage", pageOn);
+  if (restOn) { nc.classList.add("has-chat"); nc.dataset.screen = "conv" }
+  if (restOn || pageOn) {
+    let box = $("#nc-page"); if (!box) { box = el("div", { id: "nc-page", class: "nc-page" }); conv.append(box) }
+    box.replaceChildren(restOn ? chatRest(rows) : ideasPageEl());
+    if (pageOn && people[me]) markRead("ideas");
+    $("#chat-head").replaceChildren(); $("#chatlog").replaceChildren(); renderInfo(null); return;
+  }
   if (!k) { $("#chat-head").replaceChildren(); $("#chatlog").replaceChildren(); renderInfo(null); return }
   if (!ncDividerSet && people[me]) { ncDivider = seenOf(k); ncDividerSet = true; fresh = true }
   if (!fresh && ncDividerSet) markRead(k);
   renderHead(k); renderPin(k);
+  if (k === "ideas" && ideasTalk && matchMedia("(min-width: 1024px)").matches) $("#chat-head").append(el("button", { type: "button", class: "ip-back", onclick: () => { ideasTalk = false; render() } }, nIc("back"), "Ideas"));
   if (fresh || ncDirty || !$("#chatlog").firstChild) renderLog(k, fresh);
   ncDirty = false;
   renderComposer(k); renderSheet(k); renderInfo(k);
@@ -4379,7 +4433,31 @@ $("#nc-bulb").onclick = () => openPitch(true);
 $("#nc-pitch-x").onclick = () => openPitch(false);
 $("#compose").addEventListener("submit", () => setTimeout(() => { if (!$("#f-title").value) { openPitch(false); ncToBottom = true; render() } }, 0));
 $("#f-help").addEventListener("click", () => openPitch(false));
-$("#nc-new").onclick = () => { ncFilter = "dm"; $("#nc-q").value = ""; render(); toast("Pick someone to message") };
+$("#nc-new").onclick = () => { if (matchMedia("(min-width: 1024px)").matches) return newMsgWin(); ncFilter = "dm"; $("#nc-q").value = ""; render(); toast("Pick someone to message") };
+// a window in the laptop sample's style: a title, stacked fields with labels, one wide button
+function sampleWin(title, body, onClose) {
+  const d = el("dialog", { class: "sdlg", "aria-labelledby": "sdlg-h" });
+  const close = () => { d.close() };
+  d.append(el("div", { class: "sdlg-in" }, el("div", { class: "sdlg-h" }, el("h2", { id: "sdlg-h", tabindex: "-1" }, title), el("button", { type: "button", class: "sdlg-x", "aria-label": "Close", onclick: close }, nIc("x"))), body));
+  d.addEventListener("close", () => { d.remove(); if (onClose) onClose() });
+  d.addEventListener("click", e => { if (e.target === d) close() });
+  document.body.append(d); d.showModal();
+  const f = d.querySelector("input,textarea,select"); (f || d.querySelector("#sdlg-h")).focus();
+  return d;
+}
+function newMsgWin() {
+  const rows = chatRows().filter(r => r.kind === "team" || (r.kind === "dm" && !r.partner && r.u !== me) || r.kind === "project");
+  const grp = (t, l) => l.length ? el("optgroup", { label: t }, l.map(r => el("option", { value: r.k }, r.title))) : null;
+  const to = el("select", { id: "nm-to" }, grp("Team", rows.filter(r => r.kind === "team")), grp("People", rows.filter(r => r.kind === "dm")), grp("Projects", rows.filter(r => r.kind === "project")));
+  const tx = el("textarea", { id: "nm-t", rows: "4", dir: "auto", maxlength: "4000" });
+  let d;
+  const go = e => { e.preventDefault(); const k = to.value, t = tx.value.trim(); if (!t) { tx.focus(); toast("Write something first"); return }
+    d.close(); const send = () => { if (chatKey() !== k) return; const inp = $("#chat-input"); inp.value = t; ncSend() };
+    const h = "#" + chatHash(k); if (location.hash === h) send(); else { addEventListener("hashchange", () => setTimeout(send, 60), { once: true }); location.hash = h } };
+  d = sampleWin("New message", el("form", { class: "sdlg-form", onsubmit: go },
+    el("label", { for: "nm-to" }, "To"), to, el("label", { for: "nm-t" }, "Message"), tx,
+    el("button", { class: "btn primary sdlg-go" }, "Send")));
+}
 $("#nc-fq").addEventListener("input", e => { ncFind = e.target.value; ncFindJump = true; render() });
 $("#nc-fq").addEventListener("keydown", e => { if (e.key === "Escape") toggleFind(false) });
 $("#nc-fx").onclick = () => toggleFind(false);
@@ -6128,6 +6206,9 @@ function ico3d(n, s = 26) {
     chart3: ["teal,dark,mint", '<path d="M3.6 20h5.4v8.2H3.6z" fill="url(#i3t)"/><path d="M11.6 15h5.4v13.2h-5.4z" fill="url(#i3t)"/><path d="M19.6 9.4H25v18.8h-5.4z" fill="url(#i3t)"/><path d="M9 20l2.2-1.8v8.2L9 28.2zM17 15l2.2-1.8v13.2L17 28.2zM25 9.4l2.2-1.8v18.8L25 28.2z" fill="url(#i3d)"/><path d="M4 13.2l7.2-5.6 4.4 3.1 8.6-7.2" fill="none" stroke="#0D5E63" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>'],
     receipt3: ["mint,teal", '<path d="M7 3h18v26l-3-2.2-3 2.2-3-2.2-3 2.2-3-2.2L7 29z" fill="url(#i3m)" stroke="#8CCBC3" stroke-width=".9"/><path d="M11 9.5h10M11 14h10M11 18.5h6" stroke="#2A9F94" stroke-width="2.2" stroke-linecap="round"/><circle cx="21" cy="22" r="3.4" fill="url(#i3t)"/>'],
     target3: ["teal,mint,dark", '<circle cx="16" cy="16" r="12.5" fill="url(#i3t)"/><circle cx="16" cy="16" r="8.4" fill="url(#i3m)"/><circle cx="16" cy="16" r="4.4" fill="url(#i3t)"/><path d="M16 16l9-9" stroke="#0A4F52" stroke-width="2.4" stroke-linecap="round"/><path d="M23 5.5l3.5 3.5-3 .5z" fill="url(#i3d)"/>'],
+    check3: ["mint,teal", '<rect x="4" y="6.5" width="24" height="22.5" rx="6" fill="url(#i3m)" stroke="#8CCBC3" stroke-width=".9"/><path d="M4 12.5a6 6 0 0 1 6-6h12a6 6 0 0 1 6 6V14H4z" fill="url(#i3t)"/><rect x="9.2" y="3.4" width="3.2" height="6.4" rx="1.6" fill="#0B5A5E"/><rect x="19.6" y="3.4" width="3.2" height="6.4" rx="1.6" fill="#0B5A5E"/><path d="M10.6 21.2l3.7 3.6 7.4-7.6" fill="none" stroke="#0D5E63" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/>'],
+    chat3: ["teal,dark,mint", '<path d="M6 3.5h13a4.5 4.5 0 0 1 4.5 4.5v6.5a4.5 4.5 0 0 1-4.5 4.5h-8l-4.6 3.6c-.5.4-1.3 0-1.3-.6v-3A4.5 4.5 0 0 1 1.5 14.5V8A4.5 4.5 0 0 1 6 3.5z" fill="url(#i3t)"/><path d="M14.5 11h12a4.5 4.5 0 0 1 4.5 4.5v6a4.5 4.5 0 0 1-4.5 4.5h-.5v3.3c0 .6-.7.9-1.2.5l-4.2-3.8h-6.1a4.5 4.5 0 0 1-4.5-4.5v-6a4.5 4.5 0 0 1 4.5-4.5z" fill="url(#i3m)" stroke="#8CCBC3" stroke-width=".9"/><circle cx="16" cy="18.5" r="1.8" fill="#0D5E63"/><circle cx="20.75" cy="18.5" r="1.8" fill="#0D5E63"/><circle cx="25.5" cy="18.5" r="1.8" fill="#0D5E63"/>'],
+    coin3: ["gold,ink", '<path d="M5 22.4v3.4c0 2.1 4.9 3.8 11 3.8s11-1.7 11-3.8V22.4z" fill="#B87710"/><ellipse cx="16" cy="22.4" rx="11" ry="3.8" fill="url(#i3g)"/><path d="M5 16.6v3.4c0 2.1 4.9 3.8 11 3.8s11-1.7 11-3.8V16.6z" fill="#B87710"/><ellipse cx="16" cy="16.6" rx="11" ry="3.8" fill="url(#i3g)"/><path d="M5 10.8v3.4c0 2.1 4.9 3.8 11 3.8s11-1.7 11-3.8V10.8z" fill="#B87710"/><ellipse cx="16" cy="10.8" rx="11" ry="3.8" fill="url(#i3g)"/><ellipse cx="16" cy="10.8" rx="6.6" ry="2.1" fill="none" stroke="#B87710" stroke-width="1.2"/>' + shine("M8.6 9.5c2.4-1.3 9.6-1.7 14.4-.4")],
     brief: ["teal,dark", '<rect x="11" y="4.5" width="10" height="5" rx="2" fill="none" stroke="#0A4F52" stroke-width="2.2"/><rect x="3.5" y="8.5" width="25" height="19" rx="3.4" fill="url(#i3t)"/><path d="M3.5 15.5h25" stroke="#0F6E69" stroke-width="1.6"/><rect x="14" y="13.6" width="4" height="4" rx="1" fill="#F2FFFC"/>']
   };
   const p = P[n]; if (!p) return "";
@@ -9032,7 +9113,9 @@ function openAdd(opts) {
   addOpen = true; addLastFocus = document.activeElement;
   alertsOpen = false; asstOpen = false; moreOpen = false; if (searchOpen) closeSearch(); else render();
   const r = route(), projs = addProjects(), cur = r.view === "project" ? projs.find(p => p.id === r.id) : null;
-  const st = { kind: "task", pid: cur ? cur.id : "__me", when: "today", size: "" };
+  // on a computer, as in the laptop sample: N or New opens a choice of four, and each one opens its own window
+  const st = { kind: addWide() && !opts.pid && !opts.phase && !opts.kind ? "menu" : opts.kind || "task", pid: cur ? cur.id : "__me", when: "today", size: "" };
+  const addH = el("h2", { id: "add-h" }, addWide() ? "Add something new" : "Add");
   // the stage a new task goes in: the one you're looking at, else the stage the project is on now
   const phaseFor = p => (opts.phase && p.id === (cur && cur.id) && getPhases(p).find(x => x.id === opts.phase)) || (stageMap(p).cur && stageMap(p).cur.ph) || getPhases(p)[0] || null;
   const leave = fn => { sheetHist = null; closeAdd(true); fn() };   // going somewhere: keep the history step (back returns here)
@@ -9099,7 +9182,24 @@ function openAdd(opts) {
 
   const body = el("div", { class: "add-body" });
   const tiles = el("div", { class: "add-tiles", role: "group", "aria-label": "What to add" });
+  const goIdea = () => leave(() => { if (location.hash === "#chat-ideas") openPitch(true); else { addEventListener("hashchange", () => setTimeout(() => openPitch(true), 120), { once: true }); location.hash = "chat-ideas" } });
   const drawBody = () => {
+    if (addWide()) {
+      const panel = tiles.closest(".add-panel"); if (panel) panel.dataset.kind = st.kind;
+      if (st.kind === "menu") {
+        addH.textContent = "Add something new";
+        const t = (ic, label, sub, fn) => el("button", { type: "button", class: "add-ng", onclick: fn }, i3(ic, 34), el("span", {}, el("b", {}, label), el("small", {}, sub)));
+        tiles.className = "add-newg";
+        tiles.replaceChildren(t("check3", "Task", "Something to do", () => { st.kind = "task"; drawBody(); setTimeout(() => text.focus(), 30) }),
+          t("bulb", "Idea", "The team votes on it", goIdea),
+          t("chat3", "Message", "To someone or a project", () => leave(() => { location.hash = "chat"; setTimeout(() => { const b = $("#nc-new"); if (b) b.click() }, 120) })),
+          t("coin3", "Money in", "A client paid", () => { st.kind = "money"; drawBody() }));
+        body.replaceChildren(); return;
+      }
+      tiles.className = "add-tiles"; tiles.replaceChildren();
+      addH.textContent = st.kind === "money" ? "Money in" : "New task";
+      body.replaceChildren(st.kind === "money" ? moneyForm2() : taskForm); return;
+    }
     tiles.replaceChildren(
       el("button", { type: "button", class: "add-tile", "aria-pressed": String(st.kind === "task"), onclick: () => { st.kind = "task"; drawBody(); text.focus() } }, nIc("check"), "Task"),
       el("button", { type: "button", class: "add-tile", onclick: () => leave(() => { if (location.hash === "#chat-ideas") openPitch(true); else { addEventListener("hashchange", () => setTimeout(() => openPitch(true), 120), { once: true }); location.hash = "chat-ideas" } }) }, nIc("bulb"), "Idea"),
@@ -9112,13 +9212,14 @@ function openAdd(opts) {
     el("button", { type: "button", class: "add-scrim", "aria-label": "Close", tabindex: "-1", onclick: () => closeAdd() }),
     el("div", { class: "add-panel", role: "dialog", "aria-modal": "true", "aria-labelledby": "add-h" },
       el("span", { class: "add-grab", "aria-hidden": "true" }),
-      el("div", { class: "add-head" }, el("h2", { id: "add-h" }, addWide() ? "Add something new" : "Add"), el("button", { type: "button", class: "add-x", "aria-label": "Close", onclick: () => closeAdd() }, addWide() ? nIc("x") : "Close")),
+      el("div", { class: "add-head" }, addH, el("button", { type: "button", class: "add-x", "aria-label": "Close", onclick: () => closeAdd() }, addWide() ? nIc("x") : "Close")),
       tiles, body));
   document.body.append(sheet);
+  sheet.querySelector(".add-panel").dataset.kind = st.kind;
   document.documentElement.classList.add("add-lock");
   sheetPush(() => closeAdd(true));
   // computers: start typing straight away (phones wait for a tap, so the keyboard doesn't cover the sheet)
-  if (addWide()) setTimeout(() => { if (addOpen) text.focus() }, 60);
+  if (addWide()) setTimeout(() => { if (!addOpen) return; if (st.kind === "menu") { addH.tabIndex = -1; addH.focus({ preventScroll: true }) } else text.focus() }, 60);
   else setTimeout(() => { const t = sheet.querySelector(".add-tile"); if (t && addOpen) t.focus({ preventScroll: true }) }, 60);
 }
 // going to another page closes the sheet; its history step is simply left behind (taking it back would undo the move)
