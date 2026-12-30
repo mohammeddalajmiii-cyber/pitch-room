@@ -74,13 +74,17 @@ let lensSel = null;
 function lensSync() {
   const n = feelNav(); if (!n) return;
   const sel = n.querySelector('.tab[aria-selected="true"]');
-  if (sel !== lensSel) {
+  const changed = sel !== lensSel;
+  if (changed) {
     // restart the bounce without asking the browser to lay the page out first (that forced layout cost 20 to 100 ms per switch)
     if (lensSel && sel && lens.placed) { const ic = sel.querySelector(".ico"); if (ic) { ic.classList.remove("bump"); requestAnimationFrame(() => ic.classList.add("bump")) } }
     lensSel = sel;
   }
   lens.tc = null;
-  if (!lens.raf) lens.until = Math.max(lens.until, performance.now() + 700), lens.raf = requestAnimationFrame(lensFrame); else lens.until = Math.max(lens.until, performance.now() + 700);
+  // follow the widening tab for a moment only when the place changed on a phone; any other redraw checks the spot once and stops
+  // (every redraw used to keep the lens drawing for 0.7 s, so the page never sat still)
+  if (changed && feelPhone()) lens.until = Math.max(lens.until, performance.now() + 700);
+  if (!lens.raf) lens.raf = requestAnimationFrame(lensFrame);
 }
 
 /* ---- dragging along the bar, rings where you tap, the mouse hovering ---- */

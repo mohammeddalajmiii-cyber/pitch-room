@@ -494,7 +494,7 @@ function sideMine() {
   box.replaceChildren(...(mine.length ? [el("h2", {}, "Your projects"), ...mine.map(p => {
     const ts = tasksOf(p), dn = ts.filter(t => t.done).length, pct = ts.length ? Math.round(dn / ts.length * 100) : 0, st = stageMap(p), n = st.list.length;
     const at = !n ? 0 : st.cur ? st.cur.i + .5 : n;
-    return el("a", { href: "#project-" + p.id }, el("b", {}, p.title), el("span", { class: "rail", style: n > 1 ? `--n:${n}` : "", "aria-hidden": "true" }, el("i", { style: `width:${n ? Math.min(100, at / n * 100) : pct}%` })),
+    return el("a", { href: "#project-" + p.id }, el("b", {}, p.title), el("span", { class: "rail", style: n > 1 ? `--n:${n}` : "", "aria-hidden": "true" }, el("i", { style: `width:${n ? Math.min(100, at / n * 100) : pct}%` }, el("b"))),
       el("small", {}, !n ? "No plan yet" : st.cur ? `Stage ${st.cur.i + 1} of ${n}, ${st.cur.ph.name}` : "All stages done"));
   })] : []));
 }
@@ -1290,7 +1290,7 @@ function spHead(p, onAdd) {
     addWide() ? el("p", {}, (() => { const lst = a => a.length < 2 ? a.join("") : a.slice(0, -1).join(", ") + " and " + a[a.length - 1];
       const pl = planners.map(who), tm = others.map(u => cap(who(u)));
       return [pl.length ? `${cap(lst(pl))} ${pl.length === 1 && pl[0] === "you" ? "plan" : pl.length === 1 ? "plans" : "plan"} it.` : "", tm.length ? `Team: ${lst(tm)}.` : "", client && !String(p.title || "").toLowerCase().includes(client.toLowerCase()) ? `Client: ${client}.` : ""].filter(Boolean).join(" ") })()) : el("p", {}, [planners.length ? "Planner: " + planners.map(who).join(", ") : "", others.length ? "Team: " + others.map(u => cap(who(u))).join(", ") : "", client && !String(p.title || "").toLowerCase().includes(client.toLowerCase()) ? "Client: " + client : ""].filter(Boolean).join(" · ")),
-    n ? el("span", { class: "rail lg sh-bar", style: n > 1 ? `--n:${n}` : "", "aria-hidden": "true" }, el("i", { style: `width:${Math.min(100, (st.cur ? st.cur.i + .5 : n) / n * 100)}%` })) : null,
+    n ? el("span", { class: "rail lg sh-bar", style: n > 1 ? `--n:${n}` : "", "aria-hidden": "true" }, el("i", { style: `width:${Math.min(100, (st.cur ? st.cur.i + .5 : n) / n * 100)}%` }, el("b"))) : null,
     el("p", { class: "sh-where" }, el("span", {}, where), el("span", { class: "pt-h " + h.id }, h.label)));
 }
 function projTabsBar(p, cur) {
@@ -1931,7 +1931,7 @@ function projCard2(p) {
   const rr = route(), cur = rr.view === "project" && rr.id === p.id;
   return el("button", { class: "mx-card pj-card" + (why ? " bad" : ""), "aria-current": cur ? "true" : null, onclick: () => { location.hash = "project-" + p.id } },
     el("span", { class: "pj-top" }, el("b", {}, p.title), el("span", { class: "pt-h " + h.id }, h.label)),
-    n || isPaused(p) ? el("span", { class: "rail lg", style: n > 1 ? `--n:${n}` : "", "aria-hidden": "true" }, el("i", { style: `width:${n ? Math.min(100, (st.cur ? st.cur.i + .5 : n) / n * 100) : pct}%` })) : null,
+    n || isPaused(p) ? el("span", { class: "rail lg", style: n > 1 ? `--n:${n}` : "", "aria-hidden": "true" }, el("i", { style: `width:${n ? Math.min(100, (st.cur ? st.cur.i + .5 : n) / n * 100) : pct}%` }, el("b"))) : null,
     el("span", { class: "pj-sub" }, [where, mine ? `${mine} ${mine === 1 ? "task needs" : "tasks need"} you` : ""].filter(Boolean).join(" · ")),
     why ? el("span", { class: "pj-why" }, why) : null);
 }
@@ -5577,7 +5577,7 @@ function renderMe() {
       const ts = tasksOf(p), dn = ts.filter(t => t.done).length, pct = ts.length ? Math.round(dn / ts.length * 100) : 0, st = stageMap(p), n = st.list.length;
       return el("button", { class: "mx-card mx-proj", onclick: () => { location.hash = "project-" + p.id } },
         el("span", { class: "td-ptop" }, el("b", {}, p.title), meIc(ME_IC.chev)),
-        el("span", { class: "rail lg", style: n > 1 ? `--n:${n}` : "", "aria-hidden": "true" }, el("i", { style: `width:${n ? Math.min(100, (st.cur ? st.cur.i + .5 : n) / n * 100) : pct}%` })),
+        el("span", { class: "rail lg", style: n > 1 ? `--n:${n}` : "", "aria-hidden": "true" }, el("i", { style: `width:${n ? Math.min(100, (st.cur ? st.cur.i + .5 : n) / n * 100) : pct}%` }, el("b"))),
         el("span", { class: "mx-pl" }, !n ? "No plan yet" : st.cur ? `Stage ${st.cur.i + 1} of ${n}, ${st.cur.ph.name}` : "All stages done"));
     })));
     if (held.length) colB.append(el("details", { class: "mx-card td-fold" }, el("summary", {}, el("span", {}, `On hold (${held.length})`), meIc(ME_IC.down)),
@@ -8363,7 +8363,7 @@ function moneyWide(box, all, F, agreed) {
     el("span", { class: "mw-sub" }, F.perMonth > 0 ? `Covers ${months} ${months === 1 ? "month" : "months"} of subscriptions.` : "40% of what's left after costs and finder's fees."),
     el("a", { class: "mw-link", href: "#money-fund" }, "Team fund and goals"));
   const deals = all.projects.slice().sort((a, b) => (b.r.late.length - a.r.late.length) || (a.r.proposal - b.r.proposal));
-  const dealCard = el("section", { class: "mx-card mw-card mw-deals" }, el("div", { class: "mw-dh" }, el("h2", {}, "Deals"), el("button", { class: "btn small", onclick: () => openAdd() }, nIc("plus"), "Money in")),
+  const dealCard = el("section", { class: "mx-card mw-card mw-deals" }, el("div", { class: "mw-dh" }, el("h2", {}, "Deals"), el("button", { class: "btn small", onclick: () => openAdd({ kind: "money" }) }, nIc("plus"), "Money in")),
     deals.length ? deals.slice(0, 5).map(({ p, r }) => { const [stx] = moneyStatus(p, r);
       return el("a", { class: "mw-kv", href: "#part-money-" + p.id }, el("span", {}, el("b", {}, p.title), el("small", {}, stx)), r.late.length ? el("span", { class: "mw-chip late" }, "Late") : null) })
       : el("p", { class: "mw-sub" }, "No deals yet. Open a project, then Money, to set one up."));
