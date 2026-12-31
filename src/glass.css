@@ -1376,3 +1376,11 @@ html[data-theme="light"] body::after{content:"";position:fixed;inset:0;z-index:-
 @media (prefers-reduced-motion:reduce){.rail>i>b:after{animation:none!important}}
 /* the tab bar's widening tab and its lens only lay out the tab bar, never the page under it (CSS containment) */
 @media (max-width:1023px){html[data-theme="light"] #app>.nav{contain:layout style}}
+/* Computer: the top bar has no height here and the name and torch sit fixed at the top left. A blur
+   on the bar once the page scrolls made the bar their frame, so they jumped right, behind the page.
+   The bar keeps no background or blur on a computer, so they stay put like on the live site. */
+@media (min-width:1024px){html[data-theme="light"].scrolled #app>.topbar,html[data-theme="light"] body.scrolled #app>.topbar{background:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}}
+/* Opening intro: the light that grows out of the torch is the page colour, and the new look keeps
+   its page colour on a layer behind everything, so the light came out see-through and the torch
+   lit nothing. It now grows in the new look's own pale mint and hands over to the room behind it. */
+html[data-theme="light"] .tb-disc{background:radial-gradient(circle closest-side,#F2FAF8 0%,#E4F4F0 46%,#D6EEE9 62%,rgba(214,238,233,0) 78%)}

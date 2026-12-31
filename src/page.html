@@ -2955,6 +2955,7 @@ body.sheet-open{overflow:hidden}
 /* The opening torch. Every moving part here is transform or opacity only, so it runs on the GPU
    and keeps its timing even when the main thread is busy loading the board. Nothing animates a
    colour, a filter, a clip-path or a mask: those are main-thread work and get skipped on a phone. */
+html.tb-up #app{visibility:hidden}
 .tb{position:fixed;inset:0;z-index:30;max-width:none;margin:0;padding:0;display:block;
   opacity:1;transition:opacity 420ms cubic-bezier(.2,.7,.2,1);will-change:opacity}
 .tb.tb-gone{opacity:0}
@@ -3197,6 +3198,11 @@ body.sheet-open{overflow:hidden}
         '<p class="tb-name on">Pitch <i>Room</i></p>' +
       '</div></div>';
     document.body.appendChild(o);
+    // While the night covers the screen, the room behind it is not drawn at all. Its glass cards are
+    // heavy to paint, and painting them under the torch is what stalled the lighting on the new look.
+    var R = document.documentElement; R.classList.add("tb-up");
+    function showRoom() { R.classList.remove("tb-up") }
+    setTimeout(showRoom, 1900);
 
     var mk = o.querySelector(".tb-mark.off");
     function aim() { try { var r = mk.getBoundingClientRect(); o.style.setProperty("--tb-y", ((r.top + r.height * 0.26) / innerHeight * 100) + "%") } catch (e) {} }
@@ -3211,6 +3217,7 @@ body.sheet-open{overflow:hidden}
     function leave() {
       if (left || !lightDone || !ready) return;
       left = true;
+      showRoom();
       if (flyHome()) return;
       o.classList.add("tb-gone");
       setTimeout(function () {

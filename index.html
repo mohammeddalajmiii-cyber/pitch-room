@@ -16,7 +16,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:image" content="https://mohammeddalajmiii-cyber.github.io/pitch-room/og.png?v=4">
 <meta name="apple-mobile-web-app-title" content="Pitch Room">
-<meta name="build" content="20261231101543">
+<meta name="build" content="20261231105241">
 <link rel="manifest" href="manifest.json?v=5">
 <link rel="icon" href="favicon.ico" sizes="48x48">
 <link rel="icon" href="torch-32.png" type="image/png" sizes="32x32">
@@ -51,7 +51,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://firestore.googleapis.com">
-<link rel="modulepreload" href="assets/app-20261231101543.js">
+<link rel="modulepreload" href="assets/app-20261231105241.js">
 <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js">
 <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js">
 <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js">
@@ -4429,6 +4429,14 @@ html[data-theme="light"] body::after{content:"";position:fixed;inset:0;z-index:-
 @media (prefers-reduced-motion:reduce){.rail>i>b:after{animation:none!important}}
 /* the tab bar's widening tab and its lens only lay out the tab bar, never the page under it (CSS containment) */
 @media (max-width:1023px){html[data-theme="light"] #app>.nav{contain:layout style}}
+/* Computer: the top bar has no height here and the name and torch sit fixed at the top left. A blur
+   on the bar once the page scrolls made the bar their frame, so they jumped right, behind the page.
+   The bar keeps no background or blur on a computer, so they stay put like on the live site. */
+@media (min-width:1024px){html[data-theme="light"].scrolled #app>.topbar,html[data-theme="light"] body.scrolled #app>.topbar{background:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}}
+/* Opening intro: the light that grows out of the torch is the page colour, and the new look keeps
+   its page colour on a layer behind everything, so the light came out see-through and the torch
+   lit nothing. It now grows in the new look's own pale mint and hands over to the room behind it. */
+html[data-theme="light"] .tb-disc{background:radial-gradient(circle closest-side,#F2FAF8 0%,#E4F4F0 46%,#D6EEE9 62%,rgba(214,238,233,0) 78%)}
 
 </style>
 </head>
@@ -4592,6 +4600,7 @@ html[data-theme="light"] body::after{content:"";position:fixed;inset:0;z-index:-
 /* The opening torch. Every moving part here is transform or opacity only, so it runs on the GPU
    and keeps its timing even when the main thread is busy loading the board. Nothing animates a
    colour, a filter, a clip-path or a mask: those are main-thread work and get skipped on a phone. */
+html.tb-up #app{visibility:hidden}
 .tb{position:fixed;inset:0;z-index:30;max-width:none;margin:0;padding:0;display:block;
   opacity:1;transition:opacity 420ms cubic-bezier(.2,.7,.2,1);will-change:opacity}
 .tb.tb-gone{opacity:0}
@@ -4834,6 +4843,11 @@ html[data-theme="light"] body::after{content:"";position:fixed;inset:0;z-index:-
         '<p class="tb-name on">Pitch <i>Room</i></p>' +
       '</div></div>';
     document.body.appendChild(o);
+    // While the night covers the screen, the room behind it is not drawn at all. Its glass cards are
+    // heavy to paint, and painting them under the torch is what stalled the lighting on the new look.
+    var R = document.documentElement; R.classList.add("tb-up");
+    function showRoom() { R.classList.remove("tb-up") }
+    setTimeout(showRoom, 1900);
 
     var mk = o.querySelector(".tb-mark.off");
     function aim() { try { var r = mk.getBoundingClientRect(); o.style.setProperty("--tb-y", ((r.top + r.height * 0.26) / innerHeight * 100) + "%") } catch (e) {} }
@@ -4848,6 +4862,7 @@ html[data-theme="light"] body::after{content:"";position:fixed;inset:0;z-index:-
     function leave() {
       if (left || !lightDone || !ready) return;
       left = true;
+      showRoom();
       if (flyHome()) return;
       o.classList.add("tb-gone");
       setTimeout(function () {
@@ -4931,7 +4946,7 @@ html[data-theme="light"] body::after{content:"";position:fixed;inset:0;z-index:-
     setTimeout(function () { stuck(false) }, 20000);
   })();
 </script>
-<script type="module" src="assets/app-20261231101543.js"></script>
+<script type="module" src="assets/app-20261231105241.js"></script>
     <svg width="0" height="0" style="position:absolute" aria-hidden="true" id="nc-icons">
       <symbol id="ni-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></symbol>
       <symbol id="ni-edit" viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></symbol>
