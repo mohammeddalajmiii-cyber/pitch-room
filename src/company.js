@@ -185,13 +185,9 @@ function renderCompany() {
   const sym = n => typeof i3 === "function" ? i3(n, 28) : el("span", { class: "seticon2" }, nIc("file"));
   const head = (t, right) => el("div", { class: "cg-h" }, el("h2", {}, t), right || null);
   const link = (ic, t, sub, href, attn) => el("a", { class: "cg-row", href }, sym(ic), el("span", { class: "cg-t" }, el("b", {}, t), sub ? el("small", { class: attn ? "attn" : "" }, sub) : null), el("span", { class: "chev2", "aria-hidden": "true" }, "›"));
-  const fileRow = f => { const url = coFileUrl(f.key); return el("div", { class: "cg-row" }, el("a", { class: "cg-main", href: url, target: "_blank", rel: "noopener" }, sym("doc"), el("span", { class: "cg-t" }, el("b", {}, f.name), el("small", {}, "PDF · " + f.size))),
+  const fileRow = f => { const url = coFileUrl(f.key); return el("div", { class: "cg-row" }, el("a", { class: "cg-main", href: url, target: "_blank", rel: "noopener" }, sym("doc"), el("span", { class: "cg-t" }, el("b", {}, f.name), el("small", {}, "PDF · " + f.size + (f.note ? " · " + f.note : "")))),
     el("a", { class: "cg-dl", href: url, download: f.file, "aria-label": "Save " + f.name, title: "Save" }, nIc("down"))) };
   const hasDetails = coDetails.whatsapp || coDetails.email;
-  const colDocs = el("section", { class: "cg-col" }, head("Quotations and invoices", docs.length > 3 ? el("a", { class: "cg-all", href: "#company-docs" }, `All ${docs.length}`) : null),
-    docs.length ? el("div", { class: "cg-list" }, docs.slice(0, 3).map(d => link("doc", d.client.company || d.client.name || "No client yet", `${d.type === "invoice" ? "Invoice" : "Quotation"} ${d.number || ""}, ${coStatusName(d).toLowerCase()}`, "#company-doc-" + d.id)))
-      : el("div", { class: "cg-list cg-empty" }, el("b", {}, coLoaded ? "Nothing yet" : "Loading…"), el("small", {}, make ? "Make a quotation in a minute. It's numbered for you and downloads as a branded PDF." : "Quotations and invoices the planners make show up here.")),
-    make ? el("div", { class: "cg-acts" }, el("a", { class: "btn small primary", href: "#company-new-quote" }, nIc("plus"), "New quotation"), el("a", { class: "btn small", href: "#company-new-invoice" }, nIc("plus"), "New invoice")) : null);
   const colAbout = el("section", { class: "cg-col" }, head("About the company"), el("div", { class: "cg-list" },
     link("pencil", "Our details", hasDetails ? "Phone, email, address" : "Still empty", "#company-details", !hasDetails && make),
     link("building", "Company profile", "Who we are and our work", "#company-profile"),
@@ -201,10 +197,14 @@ function renderCompany() {
   const colFiles = el("section", { class: "cg-col" }, head("Files", el("span", { class: "cg-n" }, String(CO_FILES.length))),
     el("p", { class: "cg-sub" }, "For clients"), el("div", { class: "cg-list" }, forC.map(fileRow)),
     el("p", { class: "cg-sub" }, "For the team"), el("div", { class: "cg-list" }, forT.map(fileRow)));
-  box.append(el("header", { class: "cg-head" }, el("h1", {}, "Company"), el("p", {}, "Everything a client might ask for.")),
-    el("section", { class: "cg-hero" }, coMarkOnly(), el("div", {}, el("h2", {}, "We make businesses easy to find and easy to choose."),
-      el("p", {}, "Websites, web apps, Google Ads, brand identity and social media. Egypt, Europe and the Gulf, in English and Arabic."))),
-    el("div", { class: "cg-cols" }, colDocs, colAbout, colFiles));
+  // as in the laptop sample: the company card, then About the company (quotations now live in Sales) and Files
+  const salesRow = make && typeof phTab !== "undefined" ? el("div", { class: "cg-list cg-sales" }, el("a", { class: "cg-row", href: "#partners", onclick: () => { phTab = "docs" } }, sym("doc"), el("span", { class: "cg-t" }, el("b", {}, "Quotations and invoices are in Sales now")), el("span", { class: "chev2", "aria-hidden": "true" }, "›"))) : null;
+  colAbout.append(salesRow || "");
+  colFiles.append(el("p", { class: "cg-note" }, "The official PDFs. Click one to open it, or the arrow to save it and send it on WhatsApp or email."));
+  box.append(el("header", { class: "cg-head" }, el("h1", {}, "Company"), el("p", {}, hasDetails ? "Everything a client might ask for." : make ? "Our details are still empty. Add them so every quotation carries them." : "Our details are still empty. Only an admin can add them.")),
+    el("section", { class: "cg-hero" }, coMarkOnly(), el("div", {}, el("h2", {}, "Ardent Creative Studios"), el("p", { class: "cg-tag" }, "We make businesses easy to find and easy to choose."),
+      el("p", {}, "Websites · Web apps · Google Ads · Brand identity · Social media"), el("p", {}, "Egypt · Europe · Gulf · English and Arabic"))),
+    el("div", { class: "cg-cols cg-two" }, colAbout, colFiles));
 }
 // the torch on its own, for the Company hero
 function coMarkOnly() {

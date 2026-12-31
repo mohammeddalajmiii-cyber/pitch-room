@@ -105,7 +105,8 @@ html[data-theme="light"] .morebox .moretile{background:rgba(255,255,255,.62)!imp
 html[data-theme="light"] #app>.nav{grid-auto-columns:minmax(0,1fr)}
 /* on a computer the tab list is a tall glass pane on the left */
 @media (min-width:1024px){
-  html[data-theme="light"] #app>.nav{background:linear-gradient(180deg,rgba(255,255,255,.62),rgba(232,246,243,.42))!important;border-right:0!important;-webkit-backdrop-filter:blur(12px) saturate(1.4);backdrop-filter:blur(12px) saturate(1.4);box-shadow:inset -1px 0 0 rgba(255,255,255,.8),12px 0 30px -24px rgba(8,60,56,.35)!important}
+  /* the sample's rail: a thin veil of white over the page's own teal light, with a hairline on the right, and no blur */
+  html[data-theme="light"] #app>.nav{background:rgba(255,255,255,.34)!important;border-right:0!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;box-shadow:inset -1px 0 0 rgba(255,255,255,.5)!important}
   html[data-theme="light"] #app>.nav .tab{border-radius:18px}
   html[data-theme="light"] #app>.nav .tab[aria-selected="true"]{background:none!important;box-shadow:none!important;color:var(--accent);font-weight:700}
   html[data-theme="light"] #app>.nav .tab{border-radius:22px!important}
@@ -1051,3 +1052,267 @@ html[data-theme="light"] :focus-visible{outline:2px solid #0B5751;outline-offset
 html[data-theme="light"] [tabindex="-1"]:focus{outline:none}
 /* phones: text fields at 16px so an iPhone doesn't zoom in when you tap one */
 @media (pointer:coarse){html[data-theme="light"] :is(input:not([type=checkbox]):not([type=radio]):not([type=range]),textarea,select){font-size:max(16px,1em)!important}}
+/* Today on a computer, as in the laptop sample: the head runs across, section titles are 20 px headings, tiles carry a 3D symbol and a quiet full-width key */
+@media (min-width:1024px){
+  html[data-theme="light"] #me .mx-head{margin:0 0 22px}
+  html[data-theme="light"] #me .mx-head .td-lede{margin:7px 0 0!important}
+  html[data-theme="light"] #me .mx{align-items:start}
+  html[data-theme="light"] #me .mx-k{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 11px!important;min-height:26px}
+  html[data-theme="light"] #me .mx-k>span:first-child{font:700 20px/1.2 var(--display)!important;letter-spacing:-.02em!important;color:#13292A!important;text-transform:none!important}
+  html[data-theme="light"] #me .mx-k .tl-n{font:400 14px/1 var(--body,inherit)!important;color:#213E3C!important;background:none!important;padding:0!important}
+  html[data-theme="light"] #me .mx-col>.mx-k:not(:first-child){margin-top:28px!important}
+  html[data-theme="light"] #me .mx-k .linkbtn{font-weight:600;font-size:14px;color:#0B5751}
+  html[data-theme="light"] .tl-list.td-min>.mx-card .mx-sym{display:block;width:36px;height:36px;margin-left:-2px}
+  html[data-theme="light"] .tl-list.td-min>.mx-card .mx-sym .i3w,html[data-theme="light"] .tl-list.td-min>.mx-card .mx-sym svg{width:42px!important;height:42px!important;margin:-3px}
+  html[data-theme="light"] .tl-list.td-min>.mx-card .btn{background:rgba(15,94,88,.11)!important;color:#0A4541!important;box-shadow:none!important;height:36px;border-radius:18px;font-size:14px}
+}
+
+@media (min-width:1024px){
+  html[data-theme="light"] #me .me2-pad,html[data-theme="light"] #me textarea.pnote{display:block;width:100%;box-sizing:border-box;min-height:88px;padding:10px 14px!important;border-radius:16px!important;border:0!important;background:rgba(232,244,242,.9)!important;box-shadow:inset 0 1px 3px rgba(8,60,56,.2)!important;font:15px/1.45 var(--body,inherit)!important;color:#13292A}
+  html[data-theme="light"] .tl-list.td-min>.mx-card .mx-sym{width:42px;height:42px;margin:-3px 0 0 -4px;flex:none}
+  html[data-theme="light"] .tl-list.td-min>.mx-card .mx-sym .i3w,html[data-theme="light"] .tl-list.td-min>.mx-card .mx-sym svg{width:42px!important;height:42px!important;margin:0!important;display:block}
+}
+/* the sample's frame on a computer: a 236 px side bar, pages 36 px in from it (26 px on a narrower laptop), up to 1180 px wide */
+@media (min-width:1024px){html[data-theme="light"]{--side:236px;--gut:36px}html[data-theme="light"] #app>section{max-width:1180px}}
+@media (min-width:1024px) and (max-width:1240px){html[data-theme="light"]{--gut:26px}}
+/* the laptop sample's own background (the phone keeps the phone sample's) */
+@media (min-width:1024px){html[data-theme="light"] body{background:radial-gradient(70% 60% at 14% 0,#FFFFFF 0,rgba(246,253,251,.72) 42%,rgba(214,240,235,0) 100%),radial-gradient(55% 45% at 102% 58%,rgba(255,255,255,.5) 0,rgba(255,255,255,0) 100%),radial-gradient(50% 50% at 0 100%,rgba(20,110,102,.14) 0,rgba(20,110,102,0) 100%),linear-gradient(168deg,#E1F4F0 0%,#C2E5DE 50%,#A2D5CB 100%) fixed!important}}
+/* Projects column on a computer, as in the laptop sample (.col .t2 17px, .row with symbol and count) */
+@media (min-width:1024px){
+  html[data-theme="light"] #view-projects .mx-k{display:flex;align-items:center;justify-content:space-between;margin:20px 0 11px!important;min-height:26px}
+  html[data-theme="light"] #view-projects .mx-k>span:first-child{font:700 17px/1.2 var(--display)!important;letter-spacing:-.02em!important;color:#13292A!important;text-transform:none!important}
+  html[data-theme="light"] #view-projects .mx-k .tl-n{font:400 14px/1 var(--body,inherit)!important;color:#213E3C!important;background:none!important;padding:0!important}
+  html[data-theme="light"] #view-projects .pj-rows{margin-top:12px!important}
+  html[data-theme="light"] #view-projects .pj-row{min-height:62px}
+  html[data-theme="light"] #view-projects .pj-s3{background:none!important;width:30px!important;height:30px!important;display:grid;place-items:center;box-shadow:none!important}
+  html[data-theme="light"] #view-projects .pj-n{font-size:14px;color:#213E3C;margin-inline-start:auto;padding-inline:6px}
+}
+@media (min-width:1024px){html[data-theme="light"] #view-projects>#projects{margin-top:0!important}html[data-theme="light"] #view-projects .pg-head{margin-top:0!important;margin-bottom:18px!important}html[data-theme="light"] #view-projects .mx-k:first-of-type{margin-top:0!important}}
+/* project page on a computer: the sample's short stage bar (.pline max 460px) and its task rows (name and who on the left, chips on the right) */
+@media (min-width:1024px){
+  html[data-theme="light"] .sp-hero .sh-bar{max-width:316px!important}
+  html[data-theme="light"] .sp-hero .sh-top{margin-bottom:6px}
+  html[data-theme="light"] .sp-list2 .sp-main{display:grid!important;grid-template-columns:minmax(0,1fr) auto;column-gap:12px;row-gap:2px;align-items:center}
+  html[data-theme="light"] .sp-list2 .sp-main>.sp-text{grid-column:1;grid-row:1;font-size:15px;font-weight:600;line-height:1.3}
+  html[data-theme="light"] .sp-list2 .sp-main>.sp-sub{grid-column:2;grid-row:1/span 2;justify-self:end;margin:0!important;flex-wrap:nowrap;gap:8px}
+  html[data-theme="light"] .sp-list2 .sp-main>.sp-mob{grid-column:1;grid-row:2;display:block!important;font-size:13px;color:var(--muted)}
+  html[data-theme="light"] .sp-list2 .sp-main>.sp-mob .sp-av{display:none}
+  html[data-theme="light"] .sp-list2 .sp-chip.hi{background:none!important;color:#0B5751!important;font-weight:600;padding:0!important}
+  html[data-theme="light"] .sp-list2 .sp-row>.sp-who,html[data-theme="light"] .sp-list2 .sp-row>.sp-size:not(.set){display:none}
+}
+@media (min-width:1024px){html[data-theme="light"] .sp-list2 .sp-main>.sp-sub{flex-direction:column;align-items:flex-end;gap:3px;font-size:12.5px}}
+/* Plan on a computer, as in the laptop sample */
+@media (min-width:1024px){
+  html[data-theme="light"] .pl-intro{display:flex;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;gap:8px 16px;margin:0 0 14px}
+  html[data-theme="light"] .pl-intro p{max-width:60ch;font-size:13.5px;color:#213E3C;margin:0}
+  html[data-theme="light"] .pl-sub{font-size:13.5px;color:#213E3C;margin:-6px 0 4px!important}
+  html[data-theme="light"] .pl-main .phase-h>.label,html[data-theme="light"] .pl-main .phase>.ph-bar{display:none!important}
+  html[data-theme="light"] .pl-main .phase-h{align-items:center}
+  html[data-theme="light"] .pl-main .phase-h .nowtag{order:5}
+  html[data-theme="light"] .pl-opts{margin-top:12px;border-top:1px solid rgba(15,94,88,.12);padding-top:6px}
+  html[data-theme="light"] .pl-opts>summary{list-style:none;display:flex;align-items:center;justify-content:space-between;cursor:pointer;font-weight:600;font-size:14.5px;padding:8px 2px;color:#13292A}
+  html[data-theme="light"] .pl-opts>summary::-webkit-details-marker{display:none}
+  html[data-theme="light"] .pl-opts[open]>summary svg{transform:rotate(180deg)}
+  html[data-theme="light"] .pl-opts .phase-tools{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:4px 0 2px}
+  html[data-theme="light"] .pl-opts .linkbtn{border-radius:999px;padding:6px 12px;background:rgba(255,255,255,.7);box-shadow:inset 0 0 0 1px rgba(15,94,88,.14);font-size:13px;font-weight:600;color:#0B5751;text-decoration:none}
+  html[data-theme="light"] .pl-opts .linkbtn.danger{color:#A3352B}
+  html[data-theme="light"] .pl-note{font-size:12.5px;color:#4E6463;margin:6px 0 0}
+  /* the stage's tasks: a round tick, the name, who under it, the chips on the right */
+  html[data-theme="light"] .pl-main .phase .task{display:grid!important;grid-template-columns:26px minmax(0,1fr) auto;column-gap:12px;align-items:center;padding:11px 4px!important;border-top:1px solid rgba(15,94,88,.1);background:none!important;box-shadow:none!important;border-radius:0!important}
+  html[data-theme="light"] .pl-main .phase .task>input[type=checkbox]{grid-row:1/span 2;width:24px;height:24px;border-radius:50%!important;margin:0}
+  html[data-theme="light"] .pl-main .phase .task>.ttext{grid-column:2;font-weight:600;font-size:14.5px;text-align:left}
+  html[data-theme="light"] .pl-main .phase .task>.chev{display:none}
+  html[data-theme="light"] .pl-main .phase .task>.meta{grid-column:2/span 2;display:flex;gap:10px;font-size:13px;margin:2px 0 0!important}
+  html[data-theme="light"] .pl-main .phase .task>.meta .av{display:none}
+  html[data-theme="light"] .pl-main .phase .task>.meta .tbit.strong{color:#0B5751;font-weight:600}
+  /* Add a stage: one row, as in the sample */
+  html[data-theme="light"] .pl-side .addphase>h3{display:none}
+  html[data-theme="light"] .pl-side .addphase{padding:8px!important}
+  html[data-theme="light"] .pl-side .addphase .addtask{flex-wrap:nowrap!important;gap:8px;align-items:center}
+  html[data-theme="light"] .pl-side .addphase .addtask .btn{min-height:34px!important;padding:6px 14px!important;font-size:13px!important}
+}
+@media (min-width:1024px){
+  html[data-theme="light"] .pl-intro{flex-direction:column;align-items:flex-start}
+  html[data-theme="light"] .pl-intro .btn{display:inline-flex;align-items:center;gap:6px}
+  html[data-theme="light"] .pl-intro .btn .nic{width:15px;height:15px}
+  html[data-theme="light"] .pl-main .phase-h .nowtag{text-transform:none!important;letter-spacing:0!important;font-size:13px!important}
+  html[data-theme="light"] .pl-main .phase .task>input[type=checkbox]{-webkit-appearance:none;appearance:none;border:1.8px solid rgba(19,41,42,.45)!important;background:rgba(255,255,255,.75)!important;border-radius:50%!important;box-shadow:none!important;cursor:pointer}
+  html[data-theme="light"] .pl-main .phase .task>input[type=checkbox]:checked{background:linear-gradient(180deg,#239083,#0B5751)!important;border-color:transparent!important}
+  html[data-theme="light"] .pl-side .addphase .addtask input{min-width:0;flex:1 1 auto}
+  html[data-theme="light"] .pl-side .addphase .addtask .btn{flex:none}
+}
+/* Sales on a computer, as in the laptop sample */
+@media (min-width:1024px){
+  html[data-theme="light"] .ph-head .ph-art{display:grid;place-items:center;margin:-14px 8px -10px 0}
+  html[data-theme="light"] .ph-docline{font-size:13.5px;color:#213E3C;margin:0 0 16px}
+  html[data-theme="light"] .ph-dsec{display:flex;align-items:baseline;justify-content:space-between;margin:22px 0 12px}
+  html[data-theme="light"] .ph-dsec h2{font:700 21px/1.2 var(--display);letter-spacing:-.02em;color:#13292A;margin:0}
+  html[data-theme="light"] .ph-dsec .n{font-size:14px;color:#213E3C}
+  html[data-theme="light"] .ph-dempty{border-radius:18px;background:rgba(15,94,88,.08);padding:22px;text-align:center;font-size:14.5px;color:#213E3C}
+}
+@media (min-width:1024px){
+  html[data-theme="light"] .phub>.ph-head{display:grid!important;grid-template-columns:minmax(0,1fr) auto auto;column-gap:14px;align-items:start}
+  html[data-theme="light"] .phub>.ph-head>.ph-h1{grid-column:1;grid-row:1}
+  html[data-theme="light"] .phub>.ph-head>.ph-sub{grid-column:1;grid-row:2}
+  html[data-theme="light"] .phub>.ph-head>.spacer{display:none}
+  html[data-theme="light"] .phub>.ph-head>.ph-art{grid-column:2;grid-row:1/span 2;margin:-10px 6px -6px 0}
+  html[data-theme="light"] .phub>.ph-head>.ph-acts{grid-column:3;grid-row:1}
+}
+html[data-theme="light"] .nc-grp .nc-gn{font-weight:500;font-size:12.5px;color:#213E3C;margin-inline-start:2px}
+/* Money on a computer, as in the laptop sample (.num 40px, .lab 14px, tiles 128px with the text under the symbol) */
+@media (min-width:1024px){
+  html[data-theme="light"] #view-money .pg-k{display:none}
+  html[data-theme="light"] .mw-card .mo-big,html[data-theme="light"] .mw-card .mw-big{font:700 40px/1 var(--display)!important;letter-spacing:-.035em!important;margin:8px 0 10px!important}
+  html[data-theme="light"] .mw-card .mo-k{text-transform:none!important;letter-spacing:0!important;font-size:14px!important;font-weight:600!important}
+  html[data-theme="light"] #view-money .gl-tile{min-height:128px;padding:16px 18px 17px;gap:9px}
+  html[data-theme="light"] #view-money .gl-tile .gl-tic{margin-bottom:0}
+}
+/* Company on a computer, as in the laptop sample: two columns and the company card */
+html[data-theme="light"] .cg-cols.cg-two{grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important}
+html[data-theme="light"] .cg-hero h2{font:700 21px/1.2 var(--display)!important;letter-spacing:-.02em;margin:0 0 4px!important}
+html[data-theme="light"] .cg-hero p{font-size:13px!important;color:#213E3C!important;margin:0!important;line-height:1.45}
+html[data-theme="light"] .cg-hero p.cg-tag{font-size:14.5px!important;color:#13292A!important;margin:0 0 6px!important}
+html[data-theme="light"] .cg-sales{margin-top:14px}
+html[data-theme="light"] .cg-note{font-size:13px;color:#213E3C;margin:10px 4px 0}
+@media (max-width:1023px){html[data-theme="light"] .cg-cols.cg-two{grid-template-columns:1fr!important}}
+html[data-theme="light"] .cg-row{padding:8px 0!important}
+html[data-theme="light"] .cg-row .cg-t{display:grid;gap:1px;line-height:1.3}
+html[data-theme="light"] .cg-row .cg-t b{font-size:14.5px;line-height:1.3}
+html[data-theme="light"] .cg-row .cg-t small{font-size:13px;line-height:1.35}
+html[data-theme="light"] .cg-hero .cg-mark{width:30px;height:50px}
+html[data-theme="light"] .cg-row{box-sizing:border-box;min-height:62px}
+/* Settings on a computer, as in the laptop sample */
+@media (min-width:1024px){
+  html[data-theme="light"] #settings .set-cols .setgroup-h{font:700 21px/1.2 var(--display)!important;letter-spacing:-.02em!important;text-transform:none!important;color:#13292A!important;margin:22px 2px 12px!important;padding:0!important}
+  html[data-theme="light"] #settings .set-cols>div>.setgroup:first-child .setgroup-h{margin-top:0!important}
+  html[data-theme="light"] #settings .set-cols .setprofile{margin:0!important}
+  html[data-theme="light"] #settings .set-look{margin-bottom:12px}
+  html[data-theme="light"] #settings .set-lk{flex-direction:column;align-items:flex-start!important;gap:10px;padding:14px 14px 14px!important}
+  html[data-theme="light"] #settings .set-lab{font-weight:600;font-size:14px;color:#13292A}
+  html[data-theme="light"] #settings .set-lk .setseg{margin:0!important}
+  html[data-theme="light"] #settings .set-al .setrow2-name{display:grid;gap:2px;flex:1;text-align:left}
+  html[data-theme="light"] #settings .set-al .setrow2-name small{font-size:13px;color:#213E3C;font-weight:400}
+  html[data-theme="light"] #settings .set-sw{width:34px;height:20px;border-radius:999px;background:rgba(19,41,42,.16);box-shadow:inset 0 0 0 1.5px rgba(19,41,42,.45);position:relative;flex:none}
+  html[data-theme="light"] #settings .set-sw i{position:absolute;top:3px;left:3px;width:14px;height:14px;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.25);transition:transform .2s}
+  html[data-theme="light"] #settings .set-sw[aria-checked=true]{background:linear-gradient(180deg,#1D7D73,#0D5C55);box-shadow:none}
+  html[data-theme="light"] #settings .set-sw[aria-checked=true] i{transform:translateX(14px)}
+  html[data-theme="light"] #settings .set-mhead{margin-top:6px}
+  html[data-theme="light"] #settings .set-mlist{margin-top:22px;max-width:760px}
+}
+html[data-theme="light"] #settings .seticon2.s3{background:none!important;box-shadow:none!important;width:28px!important;height:28px!important;display:grid;place-items:center}
+/* All my tasks and Size the tasks on a computer, as in the laptop sample */
+html[data-theme="light"] .mt-head{display:flex;align-items:flex-start;justify-content:space-between;gap:16px}
+html[data-theme="light"] .mt-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px 18px;margin-top:24px;align-items:start}
+html[data-theme="light"] .mt-h{display:flex;align-items:baseline;justify-content:space-between;margin:0 2px 11px}
+html[data-theme="light"] .mt-h h2{font:700 17px/1.2 var(--display);letter-spacing:-.02em;color:#13292A;margin:0}
+html[data-theme="light"] .mt-h span{font-size:14px;color:#213E3C}
+html[data-theme="light"] .mt-list{padding:4px 14px!important;border-radius:18px!important}
+html[data-theme="light"] .sz-grid{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:18px;margin-top:24px;align-items:start}
+html[data-theme="light"] .sz-col>.mt-h:not(:first-child){margin-top:20px}
+html[data-theme="light"] .sz-list{padding:4px 14px!important;border-radius:18px!important}
+html[data-theme="light"] .sz-row{display:flex;align-items:center;gap:12px;min-height:58px;padding:8px 0}
+html[data-theme="light"] .sz-row+.sz-row{border-top:1px solid rgba(15,94,88,.12)}
+html[data-theme="light"] .sz-t{display:grid;gap:2px;flex:1;min-width:0}
+html[data-theme="light"] .sz-t b{font-weight:600;font-size:14.5px}
+html[data-theme="light"] .sz-t small,html[data-theme="light"] .sz-key small{font-size:13px;color:#213E3C}
+html[data-theme="light"] .sz-seg{display:flex;gap:6px;flex:none}
+html[data-theme="light"] .sz-seg button{min-width:34px;height:34px;padding:0 9px;border-radius:999px;border:0;background:rgba(255,255,255,.85);box-shadow:0 1px 2px rgba(5,45,42,.12),inset 0 0 0 1px rgba(15,94,88,.12);font:600 13px/1 var(--body,inherit);color:#13292A;cursor:pointer;transition:transform .14s,background .14s}
+html[data-theme="light"] .sz-seg button:active{transform:scale(.94)}
+html[data-theme="light"] .sz-seg button[aria-pressed=true]{background:linear-gradient(180deg,#1D7D73,#0D5C55);color:#fff;box-shadow:0 2px 6px rgba(5,60,55,.3)}
+html[data-theme="light"] .sz-foot{display:flex;align-items:center;gap:14px;margin-top:14px;font-size:13px;color:#213E3C}
+html[data-theme="light"] .sz-key{display:grid;gap:4px;padding:16px!important;border-radius:18px!important;position:sticky;top:20px}
+html[data-theme="light"] .sz-kh{font-weight:700;font-size:15px}
+html[data-theme="light"] .sz-k{display:grid;gap:2px;padding:10px 0;border-top:1px solid rgba(15,94,88,.12)}
+html[data-theme="light"] .sz-k:first-of-type{margin-top:8px}
+@media (min-width:1024px){
+  /* All my tasks rows: a round tick, the name, who under it, the chips on the right */
+  html[data-theme="light"] .mt-list .task{display:grid!important;grid-template-columns:26px minmax(0,1fr) auto;column-gap:12px;align-items:center;padding:11px 4px!important;border-top:1px solid rgba(15,94,88,.1);background:none!important;box-shadow:none!important;border-radius:0!important}
+  html[data-theme="light"] .mt-list .task>input[type=checkbox]{grid-row:1/span 2;width:24px;height:24px;border-radius:50%!important;margin:0}
+  html[data-theme="light"] .mt-list .task>.ttext{grid-column:2;font-weight:600;font-size:14.5px;text-align:left}
+  html[data-theme="light"] .mt-list .task>.chev{display:none}
+  html[data-theme="light"] .mt-list .task>.meta{grid-column:2/span 2;display:flex;gap:10px;font-size:13px;margin:2px 0 0!important}
+  html[data-theme="light"] .mt-list .task>.meta .av{display:none}
+  html[data-theme="light"] .mt-list .task>.meta .tbit.strong{color:#0B5751;font-weight:600}
+}
+@media (min-width:1024px){
+  html[data-theme="light"] .mt-list .task:first-child{border-top:0!important}
+  html[data-theme="light"] .mt-list .task>input[type=checkbox]{-webkit-appearance:none;appearance:none;border:1.8px solid rgba(19,41,42,.45)!important;background:rgba(255,255,255,.75)!important;border-radius:50%!important;box-shadow:none!important;cursor:pointer}
+  html[data-theme="light"] .mt-list .task>input[type=checkbox]:checked{background:linear-gradient(180deg,#239083,#0B5751)!important;border-color:transparent!important}
+  html[data-theme="light"] #me .mt-head{margin-top:2px}
+  html[data-theme="light"] #me>.sp-top{margin:-8px 0 4px!important}
+  html[data-theme="light"] .mt-head .sh-add{white-space:nowrap;flex:none}
+}
+/* Vote on a computer: the note as the page line, cards three to a row; the guide's cards two to a row */
+@media (min-width:1024px){
+  html[data-theme="light"] .vt-body{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;align-items:start;margin-top:-14px}
+  html[data-theme="light"] .vt-body>.add-note{grid-column:1/-1;font-size:14px;color:#213E3C;margin:0 0 10px}
+  html[data-theme="light"] .vt-body>.td-morerow{grid-column:1/-1}
+  html[data-theme="light"] .vt-body .vs-card{border-radius:18px!important;padding:16px!important}
+  html[data-theme="light"] #settings .guide{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 18px;align-items:start}
+  html[data-theme="light"] #settings .guide>*{grid-column:1/-1}
+  html[data-theme="light"] #settings .guide>section.idea{grid-column:auto;margin:0!important;border-radius:18px!important}
+  html[data-theme="light"] #settings .guide>.seg{justify-self:start;display:inline-flex;width:auto!important}
+  html[data-theme="light"] #settings .guide>.seg>button{padding-inline:18px!important}
+}
+html[data-theme="light"] .vt-body>.td-morerow{display:none}
+/* the phone, as in the phone sample: the round + in the top bar, the 3D search and bell, section heads in bold with the count beside them, no kickers over Projects, Money and Settings */
+html[data-theme="light"] #app>.topbar .tb-add{width:40px;height:40px;border-radius:50%;border:0;display:grid;place-items:center;background:radial-gradient(60% 44% at 36% 20%,rgba(255,255,255,.55),rgba(255,255,255,0) 100%),linear-gradient(180deg,#1D7D73,#0B5751);color:#fff;font:600 26px/1 var(--body,inherit);box-shadow:0 6px 14px -4px rgba(5,60,55,.55),inset 0 1px 0 rgba(255,255,255,.35);cursor:pointer;transition:transform .14s}
+html[data-theme="light"] #app>.topbar .tb-add:active{transform:scale(.92)}
+html[data-theme="light"] #app>.topbar .tb-add span{margin-top:-2px}
+@media (min-width:1024px){html[data-theme="light"] #app>.topbar .tb-add{display:none}}
+html[data-theme="light"] #app>.topbar #search-btn svg,html[data-theme="light"] #app>.topbar #bell svg{width:26px;height:26px}
+html[data-theme="light"] :is(#view-projects,#view-money,#settings) .pg-k{display:none}
+@media (max-width:1023px){
+  html[data-theme="light"] :is(#me,#view-projects,#view-money) .mx-k{display:flex;align-items:baseline;gap:8px;justify-content:flex-start!important;margin:22px 2px 11px!important}
+  html[data-theme="light"] :is(#me,#view-projects,#view-money) .mx-k>span:first-child{font:700 18px/1.2 var(--display)!important;letter-spacing:-.02em!important;color:#13292A!important;text-transform:none!important}
+  html[data-theme="light"] :is(#me,#view-projects,#view-money) .mx-k .tl-n{font:500 14px/1 var(--body,inherit)!important;color:#213E3C!important;background:none!important;padding:0!important}
+  html[data-theme="light"] .mw-card .mo-k,html[data-theme="light"] .mo-hero .mo-k{text-transform:none!important;letter-spacing:0!important;font-size:14px!important;font-weight:600!important}
+  html[data-theme="light"] #settings .set-cols{display:block}
+  html[data-theme="light"] #settings .set-cols>div+div{margin-top:4px}
+  html[data-theme="light"] #settings .set-cols .setgroup-h{font:700 18px/1.2 var(--display)!important;letter-spacing:-.02em!important;text-transform:none!important;color:#13292A!important;margin:22px 2px 11px!important;padding:0!important}
+  html[data-theme="light"] #settings .set-look{margin-bottom:12px}
+  html[data-theme="light"] #settings .set-lk{flex-direction:column;align-items:stretch!important;gap:10px;padding:14px!important}
+  html[data-theme="light"] #settings .set-lk .setseg{margin:0!important;display:flex}
+  html[data-theme="light"] #settings .set-lk .setseg>button{flex:1}
+  html[data-theme="light"] #settings .set-lab{font-weight:600;font-size:14px;color:#13292A}
+  html[data-theme="light"] #settings .set-al .setrow2-name{display:grid;gap:2px;flex:1;text-align:left}
+  html[data-theme="light"] #settings .set-al .setrow2-name small{font-size:13px;color:#213E3C;font-weight:400}
+  html[data-theme="light"] #settings .set-sw{width:34px;height:20px;border-radius:999px;background:rgba(19,41,42,.16);box-shadow:inset 0 0 0 1.5px rgba(19,41,42,.45);position:relative;flex:none}
+  html[data-theme="light"] #settings .set-sw i{position:absolute;top:3px;left:3px;width:14px;height:14px;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.25)}
+  html[data-theme="light"] #settings .set-sw[aria-checked=true]{background:linear-gradient(180deg,#1D7D73,#0D5C55);box-shadow:none}
+  html[data-theme="light"] #settings .set-sw[aria-checked=true] i{transform:translateX(14px)}
+  html[data-theme="light"] .mt-head{flex-wrap:wrap}
+}
+@media (max-width:1023px){
+  html[data-theme="light"] :is(#me,#view-projects,#view-money) .mx-k .tl-n{margin-left:0!important}
+  html[data-theme="light"] .phub>.ph-head{display:grid!important;grid-template-columns:minmax(0,1fr) auto;column-gap:10px;align-items:start}
+  html[data-theme="light"] .phub>.ph-head>.ph-h1{grid-column:1;grid-row:1}
+  html[data-theme="light"] .phub>.ph-head>.ph-sub{grid-column:1;grid-row:2}
+  html[data-theme="light"] .phub>.ph-head>.spacer{display:none}
+  html[data-theme="light"] .phub>.ph-head>.ph-art{grid-column:2;grid-row:1/span 2;display:grid;place-items:center;margin:-4px 0 0}
+  html[data-theme="light"] .phub>.ph-head>.ph-acts{grid-column:1/-1;grid-row:3}
+  html[data-theme="light"] .ph-psec{display:flex;align-items:center;justify-content:space-between;margin:22px 2px 10px}
+  html[data-theme="light"] .ph-psec h2{font:700 18px/1.2 var(--display);letter-spacing:-.02em;color:#13292A;margin:0}
+  html[data-theme="light"] .ph-psub{font-size:13.5px;color:#213E3C;margin:-4px 2px 12px}
+  html[data-theme="light"] .ph-pdocs{display:grid;gap:8px}
+  html[data-theme="light"] .ph-pdoc{display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:18px;background:rgba(255,255,255,.72);box-shadow:inset 0 1px 0 #fff,0 6px 18px -10px rgba(5,45,42,.35);color:var(--ink);text-decoration:none}
+  html[data-theme="light"] .ph-pdoc .tx{display:grid;gap:2px;flex:1;min-width:0}
+  html[data-theme="light"] .ph-pdoc .tx small{font-size:13px;color:#213E3C;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  html[data-theme="light"] .ph-pbtns{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+  html[data-theme="light"] .ph-dempty{border-radius:18px;background:rgba(15,94,88,.08);padding:18px;text-align:center;font-size:14px;color:#213E3C}
+}
+/* Company on the phone, as in the phone sample: the tagline large, About the company as tiles two to a row */
+@media (max-width:1023px){
+  html[data-theme="light"] .cg-hero{align-items:flex-start}
+  html[data-theme="light"] .cg-hero h2{font:700 16px/1.2 var(--display)!important;margin:0 0 6px!important}
+  html[data-theme="light"] .cg-hero p.cg-tag{font:700 19px/1.25 var(--display)!important;letter-spacing:-.02em!important;margin:0 0 8px!important}
+  html[data-theme="light"] .cg-two>.cg-col:first-child>.cg-list:not(.cg-sales){display:grid!important;grid-template-columns:1fr 1fr;gap:10px;background:none!important;box-shadow:none!important;padding:0!important}
+  html[data-theme="light"] .cg-two>.cg-col:first-child>.cg-list:not(.cg-sales)>.cg-row{position:relative;flex-direction:column;align-items:flex-start;gap:8px;min-height:118px;padding:14px!important;border:0!important;border-radius:18px;background:rgba(255,255,255,.72);box-shadow:inset 0 1px 0 #fff,0 6px 18px -10px rgba(5,45,42,.35)}
+  html[data-theme="light"] .cg-two>.cg-col:first-child>.cg-list:not(.cg-sales)>.cg-row .chev2{position:absolute;top:14px;right:14px}
+  html[data-theme="light"] .cg-two>.cg-col:first-child>.cg-list:not(.cg-sales)>.cg-row .cg-t{margin-top:auto}
+}
+@media (max-width:1023px){
+  html[data-theme="light"] .phub .ph-funnel{gap:10px!important;background:none!important;box-shadow:none!important;border:0!important;padding:0!important;overflow:visible!important}
+  html[data-theme="light"] .phub .ph-funnel>button{border:0!important;border-radius:18px!important;background:linear-gradient(180deg,rgba(255,255,255,.78),rgba(255,255,255,.5))!important;box-shadow:inset 0 1px 0 #fff,0 6px 18px -10px rgba(5,45,42,.35)!important}
+  html[data-theme="light"] .phub .ph-funnel>button::before,html[data-theme="light"] .phub .ph-funnel>button::after{display:none!important}
+}

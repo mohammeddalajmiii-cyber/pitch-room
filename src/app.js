@@ -102,6 +102,10 @@ function route(hash) {
   if (h === "projects-done" || h === "current") return { view: "projects" };
   if (h === "new-project") return { view: "projects", sub: "new" };
   if (h === "mine" || h === "notes") return { view: "me" };
+  // on a computer, as in the laptop sample, All my tasks and Size the tasks are pages of Today
+  if (h === "tasks") return { view: "me", page: "tasks" };
+  if (h === "vote") return { view: "me", page: "vote" };
+  if (h.startsWith("size-")) return { view: "me", page: "size", pid: h.slice(5) };
   if (h.startsWith("dm-")) return { view: "chat", dm: h.slice(3), ch: "dm:" + h.slice(3) };
   if (h.startsWith("pc-")) return { view: "chat", ch: "p:" + h.slice(3) };
   if (h === "chat-team") return { view: "chat", ch: "team" };
@@ -483,6 +487,14 @@ function sideFoot(pic) {
 const SF_SEARCH = '<svg viewBox="0 0 32 32" width="24" height="24"><defs><linearGradient id="sfs1" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#E9FFFB"/><stop offset="1" stop-color="#8FD9CD"/></linearGradient><linearGradient id="sfs2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2FA89F"/><stop offset="1" stop-color="#0A5458"/></linearGradient><filter id="sfsh" x="-30%" y="-30%" width="160%" height="170%"><feDropShadow dx="0" dy="1.6" stdDeviation="1.1" flood-color="#021B1D" flood-opacity=".5"/></filter></defs><g filter="url(#sfsh)"><path d="M19.5 20.5l6.8 6.8" stroke="#0A4F52" stroke-width="5" stroke-linecap="round"/><circle cx="13.5" cy="13.5" r="9.5" fill="url(#sfs2)"/><circle cx="13.5" cy="13.5" r="6.6" fill="url(#sfs1)"/><path d="M9.6 11.2a4.6 4.6 0 0 1 4-3" stroke="#fff" stroke-width="1.6" stroke-linecap="round" fill="none"/></g></svg>';
 const SF_BELL = '<svg viewBox="0 0 32 32" width="24" height="24"><defs><linearGradient id="sfb1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFE9A3"/><stop offset=".6" stop-color="#F2B233"/><stop offset="1" stop-color="#C67A0C"/></linearGradient><filter id="sfbh" x="-30%" y="-30%" width="160%" height="170%"><feDropShadow dx="0" dy="1.6" stdDeviation="1.1" flood-color="#2B1A02" flood-opacity=".45"/></filter></defs><g filter="url(#sfbh)"><circle cx="16" cy="26.4" r="3" fill="#B06A08"/><path d="M16 3.5c-5.4 0-9 4-9 9.3v5.4L4.4 22.3c-.6 1 .1 2.2 1.3 2.2h20.6c1.2 0 1.9-1.2 1.3-2.2L25 18.2v-5.4c0-5.3-3.6-9.3-9-9.3z" fill="url(#sfb1)"/><path d="M10.5 9.5c1-2 3-3.2 5.3-3.4" stroke="#fff" stroke-opacity=".85" stroke-width="1.5" stroke-linecap="round" fill="none"/></g></svg>';
 
+// The phone's top bar, as in the phone sample: the 3D search and bell, and a round + that opens New
+function topBar3d() {
+  const sb = $("#search-btn"), bl = $("#bell"), meb = $("#me-btn"); if (!sb || !bl || !meb || sb.dataset.d3) return;
+  sb.dataset.d3 = "1"; sb.innerHTML = SF_SEARCH.replace(/sfs/g, "tbs");
+  const cnt = bl.querySelector(".count"); const svg = bl.querySelector("svg"); if (svg) svg.outerHTML = SF_BELL.replace(/sfb/g, "tbb"); else bl.prepend(document.createRange().createContextualFragment(SF_BELL.replace(/sfb/g, "tbb")));
+  if (cnt && !bl.contains(cnt)) bl.append(cnt);
+  meb.before(el("button", { type: "button", class: "tb-add", id: "tb-add", "aria-label": "New", title: "New", onclick: e => { e.stopPropagation(); openAdd() } }, el("span", { "aria-hidden": "true" }, "+")));
+}
 // The side bar on a computer lists your projects under the five places, as in the laptop sample
 function sideMine() {
   const nav = $("#app>.nav"); if (!nav || !me) return;
@@ -528,7 +540,7 @@ function renderAll() {
   renderAssistant();
   renderUniversalProblemPop();
   const meAv = $("#me-av"); const src = (people[me] || {}).pic || (myProfile && myProfile.photo) || (people[me] || {}).photo || initialsAv(me); if (meAv.getAttribute("src") !== src) meAv.src = src;
-  sideFoot(src);
+  sideFoot(src); topBar3d();
   sheetCleanup();
   saveCache();
   renderChat();
@@ -679,6 +691,14 @@ function planSplit(body, p, st) {
   const grid = el("div", { class: "pl-split" }, nav, el("div", { class: "pl-main" }));
   wrap.before(grid); grid.lastChild.append(wrap);
   const add = wrap.querySelector(":scope > section.addphase"); if (add) { const side = el("div", { class: "pl-side" }); nav.replaceWith(side); side.append(nav, add) }
+  // as in the sample: a line on what the plan is, Import a plan beside it, a stage line under each title, and each stage's options folded behind Stage options
+  const planner = canPlan(p), n = st.list.length;
+  grid.before(el("div", { class: "pl-intro" }, el("p", {}, `${n} ${n === 1 ? "stage" : "stages"}. ${st.cur ? `You're on stage ${st.cur.i + 1}, ${st.cur.ph.name}.` : "All stages done."}${planner ? " Rename or move stages, add new ones, and add tasks inside them. Each stage's options are behind Stage options." : ""}`),
+    planner ? el("button", { class: "btn small", onclick: () => openImport(p) }, nIc("upload"), "Import a plan") : null));
+  secs.forEach((x, i) => { const s2 = st.list[i], ts = s2.tasks || [], h = x.querySelector(":scope > .phase-h");
+    if (h && !h.querySelector("input")) h.after(el("p", { class: "pl-sub" }, `Stage ${i + 1} of ${n} · ${ts.filter(t => t.done).length} of ${ts.length} done`));
+    const tools = x.querySelector(":scope > .phase-tools");
+    if (tools) { const f = el("details", { class: "pl-opts" }, el("summary", {}, "Stage options", meIc(ME_IC.down))); tools.replaceWith(f); f.append(tools, el("p", { class: "pl-note" }, "Put on hold: its tasks wait until a planner resumes it.")); x.append(f) } });
 }
 
 // One part of a project on its own page, with a way back. Nothing else on screen.
@@ -1712,11 +1732,14 @@ function renderProjects(all) {
     if (need.length) box.append(el("div", { class: "mx-k" }, el("span", {}, "Needs you"), el("span", { class: "tl-n" }, String(need.length))), el("div", { class: "pj-stack" }, need.map(projCard2)));
     if (rest.length) box.append(el("div", { class: "mx-k" }, el("span", {}, "The rest"), el("span", { class: "tl-n" }, String(rest.length))), el("div", { class: "pj-stack" }, rest.map(projCard2)));
     const heldMine = held.reduce((n, p) => n + mineN(p), 0), voting = ideas.filter(i => i.status === "voting");
-    const row = (ic, t, sub, fn) => el("button", { class: "tl-proj pj-row", onclick: fn }, el("span", { class: "pj-ic" }, nIc(ic)), el("span", { class: "pj-rt" }, el("b", {}, t), sub ? el("span", {}, sub) : null), meIc(ME_IC.chev));
+    // a computer, as in the laptop sample: a 3D symbol, the name, and the count on the right
+    const W = addWide(), S3 = { pause: "hold3", check: "check3", bulb: "bulb" };
+    const row = (ic, t, n, sub, fn) => el("button", { class: "tl-proj pj-row", onclick: fn }, W ? el("span", { class: "pj-ic pj-s3" }, i3(S3[ic], 30)) : el("span", { class: "pj-ic" }, nIc(ic)),
+      el("span", { class: "pj-rt" }, el("b", {}, W ? t : `${t} (${n})`), sub ? el("span", {}, sub) : null), W ? el("span", { class: "pj-n" }, String(n)) : null, meIc(ME_IC.chev));
     box.append(el("div", { class: "mx-card tl-projs pj-rows" },
-      row("pause", `On hold (${held.length})`, heldMine ? `${heldMine} ${heldMine === 1 ? "task needs" : "tasks need"} you there` : "", pick("hold")),
-      row("check", `Done (${done.length})`, "", pick("done")),
-      row("bulb", `Ideas in the vote (${voting.length})`, voting.filter(needsMyVote).length ? `${voting.filter(needsMyVote).length} waiting for your vote` : "", () => { location.hash = "chat-ideas" }))); }
+      row("pause", "On hold", held.length, heldMine ? `${heldMine} ${heldMine === 1 ? "task needs" : "tasks need"} you there` : "", pick("hold")),
+      row("check", "Done", done.length, "", pick("done")),
+      row("bulb", "Ideas in the vote", voting.length, voting.filter(needsMyVote).length ? `${voting.filter(needsMyVote).length} waiting for your vote` : "", () => { location.hash = "chat-ideas" }))); }
   return;
   box.append(foot());
 }
@@ -2251,7 +2274,7 @@ function addPhaseRow(p, phases, placeholder) {
     write(() => phaseWrite(p, { ["phases." + uid()]: { name: v, order, due: null } }), "Phase added");
   };
   inp.addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); add() } });
-  return el("div", { class: "addtask" }, inp, el("button", { class: "btn primary", onclick: add }, "Add stage"));
+  return el("div", { class: "addtask" }, inp, el("button", { class: "btn primary", "aria-label": "Add stage", onclick: add }, addWide() ? "Add" : "Add stage"));
 }
 
 /* ----- tasks: the same row everywhere; tap a task to open its details ----- */
@@ -3038,6 +3061,11 @@ const rolesOf = u => { const q = (people[u] || {}).quiz2; return q && q.roles ? 
 function renderSkills() {
   const box = $("#skills"); box.replaceChildren();
   const mine = people[me] || {};
+  // on a computer, as in the laptop sample: a back link, the page title and a line on where you stand
+  { const q2 = mine.quiz2, mr = q2 && ROLES.find(r => r.id === q2.main), ids0 = teamIds(), took0 = ids0.filter(u => (people[u] || {}).quiz2).length;
+    box.append(el("div", { class: "sp-top" }, el("a", { class: "pp-back", href: "#me" }, nIc("back"), "Today")),
+      el("header", { class: "cg-head mt-head" }, el("div", {}, el("h1", {}, "Profile and skills"), el("p", {}, `${mr ? `You're a ${mr.name.toLowerCase()}.` : "Take the quiz to find the work that fits you."} ${took0} of ${ids0.length} on the team took the quiz.`)),
+        mine.skills && !quiz ? el("button", { class: "btn sh-add", onclick: () => { quiz = { i: 0, ans: { like: [], scene: [], test: [], done: [], talent: "", grow: (mine.grow || []).slice() } }; render() } }, nIc("refresh"), "Retake the quiz") : null)) }
   if (quiz || !mine.skills) box.append(quizCard());
   else box.append(myResults(mine));
 
@@ -3852,19 +3880,17 @@ function renderChatList(cur, rows) {
   const grp = t => el("p", { class: "nc-grp" }, t);
   const sec = (t, n) => el("div", { class: "nc-sech" }, el("h3", {}, t), n != null ? el("span", { class: "meta" }, String(n)) : null);
   const fold = (t, rs) => { const key = t.split(" (")[0], d = el("details", { class: "nc-fold", ontoggle: e => { e.currentTarget.open ? ncFoldOpen.add(key) : ncFoldOpen.delete(key) } }, el("summary", {}, el("span", {}, t), nIc("down")), group(rs)); if (ncFoldOpen.has(key)) d.open = true; return d };
-  if (ncFilter === "all" && !q && matchMedia("(min-width: 1024px)").matches) {
-    // on a computer, as in the laptop sample: Needs you (Ideas, the team chats and anything unread), then People, then Projects
+  if (ncFilter === "all" && !q) {
+    // on a computer, as in the laptop sample: Needs you (Ideas, the team chats and anything unread), Pinned (the Agent), Recent, then Start a conversation
     const needs = list.filter(r => r.kind === "ideas" || r.kind === "team" || (r.unread && !r.muted));
     const byNew = (a, b) => (b.at || 0) - (a.at || 0) || a.title.localeCompare(b.title);
-    const ppl = list.filter(r => !needs.includes(r) && r.kind === "dm" && !r.partner).sort(byNew);
-    const prj = list.filter(r => !needs.includes(r) && r.kind === "project").sort(byNew);
-    const oth = list.filter(r => !needs.includes(r) && !ppl.includes(r) && !prj.includes(r)).sort(byNew);
+    const recent = list.filter(r => !needs.includes(r) && r.last).sort(byNew), quietL = list.filter(r => !needs.includes(r) && !r.last).sort((a, b) => a.title.localeCompare(b.title));
     const agentRow = el("button", { type: "button", class: "nc-row nc-agent", onclick: () => { location.hash = "agent" } }, el("span", { class: "nc-av agent" }, i3("spark", 28)),
-      el("span", { class: "nc-rmain" }, el("span", { class: "nc-cname" }, el("span", { class: "t" }, "Agent")), el("span", { class: "nc-cprev" }, "Ask about tasks, projects or money")));
-    out.push(grp("Needs you"), el("div", { class: "nc-group" }, needs.sort((a, b) => (a.kind === "ideas" ? -1 : b.kind === "ideas" ? 1 : 0) || (a.kind === "team" ? -1 : b.kind === "team" ? 1 : 0) || byNew(a, b)).map(row), agentRow));
-    if (ppl.length) out.push(grp("People"), group(ppl));
-    if (prj.length) out.push(grp("Projects"), group(prj));
-    if (oth.length) out.push(grp("Partners"), group(oth));
+      el("span", { class: "nc-rmain" }, el("span", { class: "nc-cname" }, el("span", { class: "t" }, "Agent")), el("span", { class: "nc-cprev" }, "With your teams · tasks, projects and money")));
+    out.push(grp("Needs you"), group(needs.sort((a, b) => (a.kind === "ideas" ? -1 : b.kind === "ideas" ? 1 : 0) || (a.kind === "team" ? -1 : b.kind === "team" ? 1 : 0) || byNew(a, b))));
+    out.push(grp("Pinned"), el("div", { class: "nc-group" }, agentRow));
+    if (recent.length) out.push(el("p", { class: "nc-grp" }, "Recent ", el("span", { class: "nc-gn" }, String(recent.length))), group(recent));
+    if (quietL.length) out.push(grp("Start a conversation"), group(quietL));
   } else if (ncFilter === "all" && !q) {
     const needs = list.filter(r => (r.unread && !r.muted) || (r.kind === "ideas" && r.needVote));
     const pins = pinned.filter(r => !needs.includes(r));
@@ -5455,7 +5481,7 @@ function suggestSize(t) {
   return best ? { id: best[0], n } : { id: "M", n: 0 };
 }
 let sizingFor = null, sizingPick = {}, sizingBusy = false;
-function openSizing(p) { sizingFor = p.id; sizingPick = {}; sizingBusy = false; drawSizing() }
+function openSizing(p) { if (addWide()) { sizingPick = {}; sizingBusy = false; location.hash = "size-" + p.id; return } sizingFor = p.id; sizingPick = {}; sizingBusy = false; drawSizing() }
 function closeSizing() { sizingFor = null; const s = $("#bs-sheet"); if (s) s.remove() }
 addEventListener("keydown", e => { if (e.key === "Escape" && sizingFor) closeSizing() });
 function drawSizing() {
@@ -5504,8 +5530,8 @@ function needCard(y, today) {
       x.personal ? el("span", { class: "mx-tt" }, el("b", {}, t.text), el("span", {}, meta), chips)
         : el("button", { class: "mx-tt", onclick: () => { location.hash = taskLink(x.p, t) } }, el("b", {}, t.text), el("span", {}, meta), chips));
   }
-  const card = (letter, title, sub, btn, go) => el("div", { class: "mx-card mx-task" },
-    el("span", { class: "mx-av", "aria-hidden": "true" }, letter),
+  const card = (letter, title, sub, btn, go, sym) => el("div", { class: "mx-card mx-task" },
+    sym && addWide() ? el("span", { class: "mx-sym", "aria-hidden": "true" }, i3(sym, 36)) : el("span", { class: "mx-av", "aria-hidden": "true" }, letter),
     el("button", { class: "mx-tt", onclick: () => { if (typeof go === "function") go(); else location.hash = go } }, el("b", {}, title), el("span", {}, sub)),
     el("button", { class: "btn small primary", onclick: () => { if (typeof go === "function") go(); else location.hash = go } }, btn));
   if (y.kind === "wait") { const x = y.x, t = x.t;
@@ -5513,21 +5539,69 @@ function needCard(y, today) {
       el("button", { class: "mx-tt", onclick: () => { location.hash = taskLink(x.p, t) } }, el("b", {}, t.text), el("span", {}, `${x.p.title} · ${y.why}`))) }
   if (y.kind === "check") { const x = y.x, t = x.t, by = (t.review && t.review.by) || t.doneBy || t.owner;
     return card((realName(by) || "?").slice(0, 1).toUpperCase(), `Check ${by ? firstName(by) + "’s" : "a"} task: ${t.text}`, `${x.p.title} · ${y.why}`, "Check", taskLink(x.p, t)) }
-  if (y.kind === "size") return card(y.t.size, `Agree on the size: ${y.t.text}`, `${y.p.title} · ${y.why}`, "Size", taskLink(y.p, y.t));
-  if (y.kind === "pay") return card("$", `Late payment: ${y.p.title}`, y.why, "Open", "part-money-" + y.p.id);
+  if (y.kind === "size") return card(y.t.size, `Agree on the size: ${y.t.text}`, `${y.p.title} · ${y.why}`, "Size", taskLink(y.p, y.t), "chart3");
+  if (y.kind === "pay") return card("$", `Late payment: ${y.p.title}`, y.why, "Open", "part-money-" + y.p.id, "coin3");
   if (y.kind === "unsized") return el("div", { class: "mx-card mx-task" },
-    el("span", { class: "mx-av", "aria-hidden": "true" }, "S"),
+    addWide() ? el("span", { class: "mx-sym", "aria-hidden": "true" }, i3("chart3", 36)) : el("span", { class: "mx-av", "aria-hidden": "true" }, "S"),
     el("button", { class: "mx-tt", onclick: () => openSizing(y.p) }, el("b", {}, `Size the tasks in ${y.p.title}`), el("span", {}, y.why)),
     el("button", { class: "btn small primary", onclick: () => openSizing(y.p) }, "Size them"));
-  if (y.kind === "idea") return card("✓", `Confirm “${y.p.title}”`, y.why, "Confirm", "chat-ideas");
-  if (y.kind === "vote") return card("?", y.n === 1 ? "Vote on an idea" : `Vote on ${y.n} ideas`, y.why, "Vote", openVoteSheet);
+  if (y.kind === "idea") return card("✓", `Confirm “${y.p.title}”`, y.why, "Confirm", "chat-ideas", "check3");
+  if (y.kind === "vote") return card("?", y.n === 1 ? "Vote on an idea" : `Vote on ${y.n} ideas`, y.why, "Vote", openVoteSheet, "bulb");
   return el("div");
 }
 /* ----- Me: the approved sample. Hello, the 3 things that need you today, your projects, your notepad. ----- */
 // Everything else (the rest of today, coming up, waiting) sits behind "All my tasks", one tap away.
 let meAll = false, meNeedsAll = false;
+// All my tasks on a computer, as in the laptop sample: a back link, a line on what is coming, then a card for each project stage, two to a row
+const whoLine = t => { const a = assignees(t); return a.length ? a.map(u => u === me ? "You" : cap(firstName(u))).sort((x, y) => (x === "You") - (y === "You")).join(" and ").replace(/ and (?=.* and )/g, ", ") : "Nobody yet" };
+function meTasksPage(box) {
+  const all = myTasks().filter(x => !x.closed && !x.t.done), checks = all.filter(x => x.check), work = all.filter(x => !x.check);
+  const projs = [...new Set(work.map(x => x.p.title))], dated = work.filter(x => x.t.due).length;
+  box.append(el("div", { class: "sp-top" }, el("a", { class: "pp-back", href: "#me" }, nIc("back"), "Today")),
+    el("header", { class: "cg-head mt-head" }, el("div", {}, el("h1", {}, "All my tasks"), el("p", {}, work.length ? `${work.length} coming up, ${projs.length === 1 ? `all in ${projs[0]}` : `in ${projs.length} projects`}. ${!dated ? "None has a due date." : dated === work.length ? "All have due dates." : `${dated} ${dated === 1 ? "has" : "have"} a due date.`}${checks.length ? ` ${checks.length} ${checks.length === 1 ? "task waits" : "tasks wait"} for your check.` : ""}` : "Nothing is open for you.")),
+      el("button", { class: "btn sh-add", onclick: () => openAdd({}) }, nIc("plus"), "Add task")));
+  const groups = new Map();
+  if (checks.length) groups.set("To check", checks);
+  for (const x of work) { const k = x.personal ? "Just for me" : x.phase || x.p.title; if (!groups.has(k)) groups.set(k, []); groups.get(k).push(x) }
+  const grid = el("div", { class: "mt-grid" });
+  for (const [k, xs] of groups) grid.append(el("section", { class: "mt-sec" }, el("div", { class: "mt-h" }, el("h2", {}, k), el("span", {}, String(xs.length))), el("div", { class: "mx-card mt-list" }, xs.map(myTaskRow))));
+  box.append(groups.size ? grid : el("div", { class: "empty" }, "No open tasks. Press New to add one."));
+}
+// Vote on ideas on a computer, as in the laptop sample: a page of idea cards, three to a row
+function meVotePage(box) {
+  const n = ideas.filter(needsMyVote).length, body = el("div", { class: "vt-body" });
+  box.append(el("div", { class: "sp-top" }, el("a", { class: "pp-back", href: "#me" }, nIc("back"), "Today")),
+    el("header", { class: "cg-head mt-head" }, el("div", {}, el("h1", {}, n ? `Vote on ${n} ${n === 1 ? "idea" : "ideas"}` : "Vote on ideas")), el("a", { class: "btn sh-add", href: "#chat-ideas" }, "Open Ideas")), body);
+  voteDraw(body);
+}
+// Size the tasks on a computer, as in the laptop sample: the tasks by stage, each with S M L XL, and what each size means beside them
+function meSizePage(box, p) {
+  box.append(el("div", { class: "sp-top" }, el("a", { class: "pp-back", href: "#me" }, nIc("back"), "Today")));
+  if (!p) { box.append(el("div", { class: "empty" }, "This project isn't on the board anymore.")); return }
+  const list = tasksOf(p).filter(t => !t.done && !t.size && !taskHeld(p, t)), phases = getPhases(p);
+  for (const t of list) if (!sizingPick[t.id]) { const g = suggestSize(t); sizingPick[t.id] = { id: g.id, n: g.n, auto: true } }
+  const save = async () => {
+    if (sizingBusy) return; sizingBusy = true; render();
+    let ok = 0;
+    for (const t of list) { const id = sizingPick[t.id].id; if (await write(() => upd(p.id, { [t.path + ".size"]: id, [t.path + ".sizeBy"]: me, [t.path + ".sizeAt"]: Date.now(), [t.path + ".sizeVotes"]: DEL() }))) ok++ }
+    sizingBusy = false; sizingPick = {}; toast(ok === list.length ? `${ok} size${ok === 1 ? "" : "s"} saved. The team is asked to agree` : `${ok} of ${list.length} sizes saved. Try the rest again`); render();
+  };
+  box.append(el("header", { class: "cg-head mt-head" }, el("div", {}, el("h1", {}, "Size the tasks"), el("p", {}, list.length ? `${list.length} open ${list.length === 1 ? "task" : "tasks"} in ${p.title} ${list.length === 1 ? "has" : "have"} no size, so ${list.length === 1 ? "it earns" : "they earn"} no points yet. The teal size is suggested from similar tasks.` : `Every open task in ${p.title} has a size.`)),
+    el("a", { class: "btn sh-add", href: "#project-" + p.id, title: p.title }, `Open ${p.title.length > 22 ? "the project" : p.title}`)));
+  const byPh = new Map();
+  for (const t of list) { const k = (phases.find(ph => ph.id === t.phase) || {}).name || "Not in a stage"; if (!byPh.has(k)) byPh.set(k, []); byPh.get(k).push(t) }
+  const left = el("div", { class: "sz-col" });
+  for (const [k, ts] of byPh) left.append(el("div", { class: "mt-h" }, el("h2", {}, k), el("span", {}, String(ts.length))), el("div", { class: "mx-card sz-list" }, ts.map(t => { const pk = sizingPick[t.id];
+    return el("div", { class: "sz-row" }, el("span", { class: "sz-t" }, el("b", {}, t.text), el("small", {}, whoLine(t))),
+      el("div", { class: "sz-seg", role: "group", "aria-label": `Size of ${t.text}` }, TASK_SIZES.map(z => el("button", { type: "button", "aria-pressed": String(pk.id === z.id), title: z.time, onclick: () => { sizingPick[t.id] = { id: z.id, n: 0, auto: false }; render() } }, z.id)))) })));
+  if (list.length) left.append(el("div", { class: "sz-foot" }, el("button", { class: "btn primary", disabled: sizingBusy, onclick: save }, sizingBusy ? "Saving…" : `Save all ${list.length} size${list.length === 1 ? "" : "s"}`), el("span", {}, "The team is asked to agree. Silence for a day counts as yes.")));
+  const right = el("aside", { class: "mx-card sz-key" }, el("b", { class: "sz-kh" }, "Pick how long it takes"), el("small", {}, "Longer than a week? Split it into smaller tasks."),
+    ...TASK_SIZES.map(z => el("div", { class: "sz-k" }, el("b", {}, `${z.id} · ${z.pts} ${z.pts === 1 ? "pt" : "pts"}`), el("small", {}, `${z.name}: ${z.time.toLowerCase()}`))));
+  box.append(el("div", { class: "sz-grid" }, left, right));
+}
 function renderMe() {
   const box = $("#me"); box.replaceChildren();
+  { const r = route(); if (addWide() && r.page === "tasks") return meTasksPage(box); if (addWide() && r.page === "size") return meSizePage(box, ideas.find(i => i.id === r.pid)); if (addWide() && r.page === "vote") return meVotePage(box) }
   const prof = people[me] || {}, fullName = realName(me) || (myProfile && myProfile.name) || "";
   const today = todayStr();
   const t0 = new Date(); t0.setHours(0, 0, 0, 0); const dayStart = t0.getTime();
@@ -5555,7 +5629,7 @@ function renderMe() {
   const first = (fullName || "").split(" ")[0];
   const lede = mineList.length ? `${mineList.length} ${mineList.length === 1 ? "task needs" : "tasks need"} you. Start with the first one.` : doneToday ? "All done for today. Nice work." : "Nothing needs you today.";
   colA.append(pageHead(dtf({ weekday: "long", day: "numeric", month: "long" }).format(new Date()) + (first ? ` · ${greet}, ${first}` : ""), "Today",
-    addWide() ? null : el("button", { class: "btn small primary", onclick: () => openAdd() }, nIc("plus"), "Add")), el("p", { class: "pg-sub td-lede" }, lede));
+    null), el("p", { class: "pg-sub td-lede" }, lede));
 
   if (privErr) colA.append(el("div", { class: "notice" }, privErr === "rules"
     ? "Your personal tasks and notes can't load yet. The admin needs to publish the latest database rules in Firebase. This page will try again by itself."
@@ -5602,6 +5676,11 @@ function renderMe() {
   if (n0 && (n0.text || "").trim()) fold.open = true;
   colB.append(fold);
 
+  if (addWide()) {
+    // as in the laptop sample: the date, Today and the line under it run across the page; Your tasks and Your projects start level below
+    const hd = [...colA.children].slice(0, 2); fold.open = true;
+    box.append(el("div", { class: "mx-head" }, ...hd), el("div", { class: "mx" }, colA, colB)); return;
+  }
   box.append(el("div", { class: "mx" }, colA, colB));
 }
 
@@ -6018,7 +6097,9 @@ function renderSettings() {
   if (sub && SET_PAGES[sub]) return settingsPage(box, sub, prof);
   const ver = rulesNow().version || 1, agreed = ((prof.moneyAgreed || {}).version === ver), perm = "Notification" in window ? Notification.permission : "unsupported";
   const goto = k => () => { location.hash = "settings-" + k };
-  const ic = n => el("span", { class: "seticon2", "aria-hidden": "true" }, nIc(n));
+  // on a computer the rows carry the sample's 3D symbols (gear for the rarely used ones)
+  const S3 = { money: "doc", users: "person", help: "help", info: "help", bulb: "bulb", phone: "install" };
+  const ic = n => true ? el("span", { class: "seticon2 s3", "aria-hidden": "true" }, i3(S3[n] || "gear", 26)) : el("span", { class: "seticon2", "aria-hidden": "true" }, nIc(n));
   const row = (icon, title, value, go, attn) => el("button", { class: "setrow2", onclick: go }, ic(icon),
     el("span", { class: "setrow2-name" }, title), value ? el("span", { class: "setrow2-val" + (attn ? " attn" : "") }, value) : null, el("span", { class: "chev2", "aria-hidden": "true" }, "›"));
   const group = (title, ...rows) => { rows = rows.filter(Boolean); return rows.length ? el("section", { class: "setgroup" }, title ? el("div", { class: "setgroup-h" }, title) : null, el("div", { class: "setlist2" }, ...rows)) : null };
@@ -6050,11 +6131,9 @@ function renderSettings() {
       row("bulb", "Ideas and bugs", (() => { const n = upgradeList().filter(x => x.status !== "done").length; return n ? `${n} open` : "" })(), goto("feedback")),
       isHomeScreenApp() ? null : row("phone", "Install the app", "", goto("install")));
 
-  // rarely used: closed until opened
-  const more = el("section", { class: "setgroup" },
-    el("button", { class: "set-more", "aria-expanded": String(setMoreOpen), onclick: () => { setMoreOpen = !setMoreOpen; render() } },
-      el("span", {}, "More settings"), el("span", { class: "chev2", "aria-hidden": "true" }, setMoreOpen ? "⌃" : "⌄")));
-  if (setMoreOpen) more.append(el("div", { class: "setlist2" }, ...[
+  // rarely used: closed until opened (on a computer, as in the laptop sample, they get a page of their own)
+  const moreRows = [
+
     row("globe", "Assistant language", (ASST_LANGS.find(l => l[0] === asstLang()) || [])[1], goto("language")),
     row("sparkle", "Claude", claudeOn() ? "Connected" : "Connect", goto("claude")),
     row("sparkle", "What's new", prof.newsOff ? "Off" : "On", goto("news")),
@@ -6066,10 +6145,32 @@ function renderSettings() {
     isAdmin && !rulesAttn ? row("lock", "Database rules", "Up to date", goto("rules")) : null,
     isAdmin ? row("bulb", "New features", (() => { const n = FEATURES.filter(([id]) => (((flagsDoc || {}).items || {})[id] || {}).mode === "some").length; return n ? `${n} on trial` : "All on" })(), goto("features")) : null,
     isAdmin ? row("file", "Backup", prof.lastBackup ? "Last: " + fmtDay(prof.lastBackup) : "Never", goto("backup")) : null,
-    isAdmin ? row("bell", "Alert server", pushServerState === "ok" ? "Working" : pushBase() ? "Check" : "Not set up", goto("alerts")) : null].filter(Boolean)));
+    isAdmin ? row("bell", "Alert server", pushServerState === "ok" ? "Working" : pushBase() ? "Check" : "Not set up", goto("alerts")) : null].filter(Boolean);
+  if (sub === "more") {
+    box.append(el("div", { class: "sp-top" }, el("a", { class: "pp-back", href: "#settings" }, nIc("back"), "Settings")),
+      el("header", { class: "cg-head set-mhead" }, el("h1", {}, "More settings"), el("p", {}, `${moreRows.length} settings you rarely need. Claude is ${claudeOn() ? "connected" : "not connected"}.`)),
+      el("div", { class: "setlist2 set-mlist" }, ...moreRows));
+    return;
+  }
+  const more = el("section", { class: "setgroup" },
+    el("button", { class: "set-more", "aria-expanded": String(setMoreOpen), onclick: () => { setMoreOpen = !setMoreOpen; render() } },
+      el("span", {}, "More settings"), el("span", { class: "chev2", "aria-hidden": "true" }, setMoreOpen ? "⌃" : "⌄")));
+  if (setMoreOpen) more.append(el("div", { class: "setlist2" }, ...moreRows));
   const out = el("button", { class: "set-out", onclick: doSignOut }, "Sign out");
   // on a computer, as in the laptop sample: two columns
-  if (addWide()) box.append(...setHead, el("div", { class: "set-cols" }, el("div", {}, gYou, gTeam), el("div", {}, gHelp, more, out)));
+  if (true) {
+    // as in the laptop sample (the phone sample stacks the same parts): a line on alerts, the profile row and You on the left (Look on its own card, Alerts with a switch), Team and Help on the right
+    const prow = setHead[1];
+    const look = el("section", { class: "setgroup" }, el("div", { class: "setgroup-h" }, "You"), el("div", { class: "setlist2 set-look" }, el("div", { class: "setrow2 static set-lk" }, el("span", { class: "set-lab" }, "Look"),
+      el("div", { class: "seg seg-sm setseg", role: "group", "aria-label": "Look" }, [["light", "Light"], ["dark", "Dark"], ["system", "Auto"]].map(([v, l]) => el("button", { "aria-pressed": String(lookNow === v), onclick: () => setLook(v) }, l))))),
+      el("div", { class: "setlist2" },
+        el("button", { class: "setrow2 set-al", onclick: goto("alerts") }, el("span", { class: "setrow2-name" }, el("b", {}, "Alerts"), el("small", {}, `Get alerts with a sound · ${alertsOn ? "On" : "Off"} now`)),
+          el("span", { class: "set-sw", role: "switch", "aria-checked": String(alertsOn), "aria-label": "Alerts" }, el("i"))),
+        el("button", { class: "setrow2 set-al", onclick: () => { location.hash = "skills" } }, i3("star", 28), el("span", { class: "setrow2-name" }, el("b", {}, "Skills"), el("small", {}, topSkills(me).map(s => SKILLS[s].name).join(", ") || "Take the quiz")), el("span", { class: "chev2", "aria-hidden": "true" }, "›"))));
+    gHelp.querySelector(".setlist2").append(row("gear", "More settings", "", goto("more")));
+    box.append(el("header", { class: "cg-head" }, el("h1", {}, "Settings"), el("p", {}, alertsOn ? "Alerts are on. You hear when something needs you." : "Alerts are off. Turn them on to hear when something needs you.")),
+      el("div", { class: "set-cols" }, el("div", {}, prow, look), el("div", {}, gTeam, gHelp, out)));
+  }
   else box.append(...setHead, gYou, gTeam, gHelp, more, out);
   box.append(
     el("p", { class: "label setfoot" }, "Pitch Room · Ardent Creative Studios" + (typeof BUILD_ID !== "undefined" ? " · " + BUILD_ID.replace(/^(\d{4})(\d{2})(\d{2})(\d{2})(\d{2}).*/, "$3/$2/$1 $4:$5") : "")));
@@ -6227,6 +6328,7 @@ function ico3d(n, s = 26) {
     check3: ["mint,teal", '<rect x="4" y="6.5" width="24" height="22.5" rx="6" fill="url(#i3m)" stroke="#8CCBC3" stroke-width=".9"/><path d="M4 12.5a6 6 0 0 1 6-6h12a6 6 0 0 1 6 6V14H4z" fill="url(#i3t)"/><rect x="9.2" y="3.4" width="3.2" height="6.4" rx="1.6" fill="#0B5A5E"/><rect x="19.6" y="3.4" width="3.2" height="6.4" rx="1.6" fill="#0B5A5E"/><path d="M10.6 21.2l3.7 3.6 7.4-7.6" fill="none" stroke="#0D5E63" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/>'],
     chat3: ["teal,dark,mint", '<path d="M6 3.5h13a4.5 4.5 0 0 1 4.5 4.5v6.5a4.5 4.5 0 0 1-4.5 4.5h-8l-4.6 3.6c-.5.4-1.3 0-1.3-.6v-3A4.5 4.5 0 0 1 1.5 14.5V8A4.5 4.5 0 0 1 6 3.5z" fill="url(#i3t)"/><path d="M14.5 11h12a4.5 4.5 0 0 1 4.5 4.5v6a4.5 4.5 0 0 1-4.5 4.5h-.5v3.3c0 .6-.7.9-1.2.5l-4.2-3.8h-6.1a4.5 4.5 0 0 1-4.5-4.5v-6a4.5 4.5 0 0 1 4.5-4.5z" fill="url(#i3m)" stroke="#8CCBC3" stroke-width=".9"/><circle cx="16" cy="18.5" r="1.8" fill="#0D5E63"/><circle cx="20.75" cy="18.5" r="1.8" fill="#0D5E63"/><circle cx="25.5" cy="18.5" r="1.8" fill="#0D5E63"/>'],
     coin3: ["gold,ink", '<path d="M5 22.4v3.4c0 2.1 4.9 3.8 11 3.8s11-1.7 11-3.8V22.4z" fill="#B87710"/><ellipse cx="16" cy="22.4" rx="11" ry="3.8" fill="url(#i3g)"/><path d="M5 16.6v3.4c0 2.1 4.9 3.8 11 3.8s11-1.7 11-3.8V16.6z" fill="#B87710"/><ellipse cx="16" cy="16.6" rx="11" ry="3.8" fill="url(#i3g)"/><path d="M5 10.8v3.4c0 2.1 4.9 3.8 11 3.8s11-1.7 11-3.8V10.8z" fill="#B87710"/><ellipse cx="16" cy="10.8" rx="11" ry="3.8" fill="url(#i3g)"/><ellipse cx="16" cy="10.8" rx="6.6" ry="2.1" fill="none" stroke="#B87710" stroke-width="1.2"/>' + shine("M8.6 9.5c2.4-1.3 9.6-1.7 14.4-.4")],
+    hold3: ["teal,dark", '<rect x="6.5" y="4.5" width="7" height="23" rx="3.5" fill="url(#i3t)"/><rect x="18.5" y="4.5" width="7" height="23" rx="3.5" fill="url(#i3t)"/>' + shine("M9 7.5v6") + shine("M21 7.5v6")],
     brief: ["teal,dark", '<rect x="11" y="4.5" width="10" height="5" rx="2" fill="none" stroke="#0A4F52" stroke-width="2.2"/><rect x="3.5" y="8.5" width="25" height="19" rx="3.4" fill="url(#i3t)"/><path d="M3.5 15.5h25" stroke="#0F6E69" stroke-width="1.6"/><rect x="14" y="13.6" width="4" height="4" rx="1" fill="#F2FFFC"/>']
   };
   const p = P[n]; if (!p) return "";
@@ -8305,7 +8407,7 @@ function rulesChanges(R) {
 const moneyGo = (p) => { location.hash = "part-money-" + p.id };
 
 /* ----- Money, made simple: what you're owed, what needs attention, your deals. The rest is one tap away. ----- */
-const MONEY_PARTS = { flow: "Where the money went", month: "This month", phases: "By project and phase", everyone: "Everyone's balance", fund: "Team fund and goals", rules: "Money rules" };
+const MONEY_PARTS = { flow: "Where the money went", month: "This month", phases: "By project and stage", everyone: "Everyone's balance", fund: "Team fund and goals", rules: "Money rules" };
 function renderMoneyPage() {
   const box = $("#money"); box.replaceChildren();
   const all = allMoney(), F = fundState(all), R = rulesNow(), ver = R.version || 1;
@@ -8333,7 +8435,7 @@ function renderMoneyPage() {
   const lateN = all.late.length, owedN = all.me.balance;
   const lede = lateN ? `${lateN} ${lateN === 1 ? "payment is" : "payments are"} late. ` + (owedN > 0 ? `You're owed ${fmtEGP(owedN)}.` : "")
     : owedN > 0 ? `You're owed ${fmtEGP(owedN)}. Everything else is on time.` : all.projects.length ? "Nothing is late, and nothing is waiting for you." : "No deals yet. Your share shows here once a project gets paid.";
-  box.append(pageHead(dtf({ month: "long", year: "numeric" }).format(new Date()), "Money", addWide() ? null : el("button", { class: "btn small primary", onclick: () => openAdd() }, nIc("plus"), "Add")),
+  box.append(pageHead(dtf({ month: "long", year: "numeric" }).format(new Date()), "Money", null),
     el("p", { class: "td-lede" }, lede));
   if (!agreed) box.append(el("div", { class: "sp-line" }, el("span", {}, rulesChanges(R).length ? "The money rules changed. Please read them and agree." : "Please read the money rules and agree."),
     el("a", { class: "btn small primary", href: "#money-rules" }, "Read")));
@@ -8426,7 +8528,7 @@ function moneySubWide(box, k, all) {
     return;
   }
   if (k === "phases") {
-    box.append(head("By project and phase", "Where each project stands on money."));
+    box.append(head("By project and stage", "Where each project stands on money."));
     if (!all.projects.length) { box.append(el("div", { class: "mx-card mx-empty" }, el("b", {}, "No deals yet"), el("span", {}, "Open a project, then Money, to set one up."))); return }
     const rows = [];
     for (const { p, r } of all.projects.slice().sort((a, b) => b.r.receivedEGP - a.r.receivedEGP)) {
@@ -8554,7 +8656,7 @@ function renderMoneyClassic(box, only) {
         el("span", { class: "mname" }, "↳ " + pt.name + (pt.agreed ? (pt.received >= pt.price && pt.price ? " · paid" : ` · ${fmtN(pt.received)} of ${fmtCur(pt.price, cur)}`) : " · not agreed yet")),
         el("span", {}, fmtEGP(pt.receivedEGP)), el("span", {}, r.holding ? "–" : fmtEGP(pt.fund)), el("span", {}, fmtEGP(pt.people[me] || 0))));
     }
-    box.append(el("h2", { class: "sec-h" }, "By project and phase"), sec);
+    box.append(el("h2", { class: "sec-h" }, "By project and stage"), sec);
   }
 
   /* deals at a glance */
@@ -9311,7 +9413,10 @@ document.addEventListener("keydown", e => { if (e.key === "Escape" && document.g
 addEventListener("hashchange", () => { sheetHist = null; closeSimpleSheet() });
 // Vote on ideas, as in Hamo's sample: the ideas waiting for your vote on one sheet, closest to a decision first
 function openVoteSheet() {
-  openSimpleSheet("Vote on ideas", body => {
+  if (addWide()) { location.hash = "vote"; return }
+  openSimpleSheet("Vote on ideas", voteDraw);
+}
+function voteDraw(body) {
     const list = ideas.filter(needsMyVote).map(i => ({ i, s: ideaState(i) })).sort((a, b) => b.s.cast - a.s.cast || (b.i.createdAt || 0) - (a.i.createdAt || 0));
     const team = Math.max(1, teamIds().length);
     body.replaceChildren(
@@ -9328,9 +9433,9 @@ function openVoteSheet() {
           el("span", { class: "vs-m" }, `${s.cast} of ${team} voted · ${Math.max(0, ideaNeed() - s.cast)} more needed`),
           el("span", { class: "vs-m" }, `${i.author === me ? "You" : realName(i.author) || "Someone"} · ${i.createdAt ? fmtDay(i.createdAt) : ""}`)) }),
       el("button", { class: "mx-card td-morerow", onclick: () => { closeSimpleSheet(); location.hash = "chat-ideas" } }, el("span", {}, el("b", {}, "Open the Ideas chat"), el("small", {}, "Every idea, with its talk and votes")), meIc(ME_IC.chev)));
-  });
 }
 function openMyTasks() {
+  if (addWide()) { location.hash = "tasks"; return }
   openSimpleSheet("All my tasks", body => {
     const all = myTasks().filter(x => !x.closed), today = todayStr();
     const checks = all.filter(x => x.check), work = all.filter(x => !x.check && !x.t.done);
