@@ -280,6 +280,7 @@ html[data-theme="light"] .nc #chat-input{min-height:44px;border-radius:22px!impo
 html[data-theme="light"] .nc-bar :is(.nc-send,.nc-mic,#chat-send,#chat-mic){background:var(--gl-tkey)!important;color:#fff!important;box-shadow:var(--gl-tlift)!important}
 @media (max-width:1023px){
   html[data-theme="light"] .nc{border:0!important;border-radius:0!important;background:none!important;margin:0 -4px}
+  html[data-theme="light"].nc-full .nc{margin:0!important}
   html[data-theme="light"]:not(.nc-full) .nc{height:calc(100dvh - 70px - env(safe-area-inset-top,0px))!important}
   html[data-theme="light"] .nc-srow .nc-search{min-width:0}
 }
@@ -1319,3 +1320,59 @@ html[data-theme="light"] :is(#view-projects,#view-money,#settings) .pg-k{display
 }
 @media (max-width:1023px){html[data-theme="light"] :is(#me,#view-projects,#view-money) .mx-k>span:first-child{flex:none!important}html[data-theme="light"] #me .td-lede{margin-bottom:4px!important}}
 @media (max-width:1023px){html[data-theme="light"] #me .pg-head{margin-bottom:2px!important}html[data-theme="light"] #me .td-lede{margin-top:2px!important}}
+
+/* ===== weak points, Dec 31 ===== */
+/* the Company profile cover is a dark card: the glass look made it white, so its light words disappeared */
+html[data-theme="light"] .mx-card.co-cover{background:radial-gradient(120% 90% at 85% 0%,#0D5E63 0%,rgba(13,94,99,0) 60%),#2A2D31!important;box-shadow:0 18px 40px -22px rgba(10,30,30,.6)!important}
+/* chat list lines end in "…" instead of being cut mid-letter */
+html[data-theme="light"] .nc-cprev{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+/* the message box on a computer: emoji inside the field on the right, the + inside on the left, nothing on top of each other */
+@media (min-width:1024px){
+  html[data-theme="light"] .nc-bar #chat-emoji{position:absolute!important;right:58px;top:50%;transform:translateY(-50%);z-index:2}
+  html[data-theme="light"] .nc-bar #chat-input{padding-right:46px!important}
+  html[data-theme="light"] #view-chat .nc-find,html[data-theme="light"] #view-chat .nc-search{margin-left:0!important;margin-right:0!important}
+}
+/* bigger places to tap on a phone (44 px, as Apple and Google advise) without changing how they look */
+@media (pointer:coarse),(max-width:1023px){
+  html[data-theme="light"] :is(.mx-tick,.linkbtn,.linkdel,.chev,.phase .task>input[type=checkbox],.sp-tick){position:relative}
+  html[data-theme="light"] :is(.mx-tick,.linkdel,.chev,.phase .task>input[type=checkbox],.sp-tick)::after{content:"";position:absolute;inset:-9px}
+  html[data-theme="light"] .linkbtn{padding-block:10px!important;margin-block:-10px!important}
+}
+/* pop-ups that drop down (search, alerts, your menu) dim the page behind them, so they read as on top and the page does not show through */
+html[data-theme="light"] #app>:is(#alerts,#search,#more):not([hidden]){box-shadow:0 0 0 100vmax rgba(9,38,36,.22),0 24px 60px -18px rgba(5,40,38,.5)!important}
+/* on a computer, Alerts and your menu open beside the side bar, next to the buttons that open them, not over the side bar */
+@media (min-width:1024px){
+  html[data-theme="light"] #app>#alerts,html[data-theme="light"] #app>#more{left:calc(var(--side,236px) + 12px)!important;top:auto!important;bottom:16px!important;width:380px!important;max-height:min(680px,calc(100vh - 32px))!important;overflow:auto!important;border-radius:22px!important;transform-origin:left bottom}
+}
+/* on a computer, an open task panel makes room instead of covering the page: the project list steps aside and the page ends where the panel starts (as Linear and Asana do) */
+@media (min-width:1024px){
+  html[data-theme="light"] body.sheet-open #app{padding-right:calc(470px + 8px)!important;transition:padding .28s cubic-bezier(.2,.8,.2,1)}
+  html.pj-split[data-theme="light"] body.sheet-open #app>#view-projects{opacity:0;pointer-events:none;transform:translateX(-12px);transition:opacity .2s,transform .28s}
+  html.pj-split[data-theme="light"] body.sheet-open #app>#view-project{margin-left:0!important}
+}
+/* the Plan on a phone: Stage options folded, round ticks, as on a computer */
+@media (max-width:1023px){
+  html[data-theme="light"] .phase .pl-opts{margin-top:10px;border-top:1px solid rgba(15,94,88,.12);padding-top:4px}
+  html[data-theme="light"] .phase .pl-opts>summary{list-style:none;display:flex;align-items:center;justify-content:space-between;cursor:pointer;font-weight:600;font-size:15px;padding:10px 2px;color:#13292A;min-height:44px}
+  html[data-theme="light"] .phase .pl-opts>summary::-webkit-details-marker{display:none}
+  html[data-theme="light"] .phase .pl-opts[open]>summary svg{transform:rotate(180deg)}
+  html[data-theme="light"] .phase .pl-opts .phase-tools{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:4px 0 6px}
+  html[data-theme="light"] .phase .pl-opts .linkbtn{border-radius:999px;padding:9px 14px!important;margin:0!important;background:rgba(255,255,255,.72);box-shadow:inset 0 0 0 1px rgba(15,94,88,.14);font-size:13.5px;font-weight:600;color:#0B5751;text-decoration:none}
+  html[data-theme="light"] .phase .pl-opts .linkbtn.danger{color:#A3352B}
+  html[data-theme="light"] .phase .task>input[type=checkbox]{-webkit-appearance:none;appearance:none;width:26px!important;height:26px!important;border:1.8px solid rgba(19,41,42,.45)!important;background:rgba(255,255,255,.75)!important;border-radius:50%!important;box-shadow:none!important;flex:none}
+  html[data-theme="light"] .phase .task>input[type=checkbox]:checked{background:radial-gradient(circle at 50% 50%,#fff 0 0) no-repeat,linear-gradient(180deg,#239083,#0B5751)!important;border-color:transparent!important}
+}
+html[data-theme="light"] .add-tile .i3w,html[data-theme="light"] .add-tile>svg{width:28px;height:28px}
+/* the page's soft background sits on its own fixed layer: a fixed background on the page itself made the browser repaint the whole
+   screen on every scroll and every page change (the usual cause of scroll stutter on phones) */
+html[data-theme="light"] body{background:transparent!important}
+html[data-theme="light"] body::after{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;transform:translateZ(0);
+  background:radial-gradient(95% 44% at 8% 0,#FFFFFF 0,rgba(246,253,251,.72) 42%,rgba(214,240,235,0) 100%),radial-gradient(80% 34% at 104% 60%,rgba(255,255,255,.5) 0,rgba(255,255,255,0) 100%),radial-gradient(90% 40% at -10% 88%,rgba(20,110,102,.2) 0,rgba(20,110,102,0) 100%),linear-gradient(172deg,#DDF2EE 0%,#BAE1DA 46%,#98D0C6 100%)}
+@media (min-width:1024px){html[data-theme="light"] body::after{background:radial-gradient(70% 60% at 14% 0,#FFFFFF 0,rgba(246,253,251,.72) 42%,rgba(214,240,235,0) 100%),radial-gradient(55% 45% at 102% 58%,rgba(255,255,255,.5) 0,rgba(255,255,255,0) 100%),radial-gradient(50% 50% at 0 100%,rgba(20,110,102,.14) 0,rgba(20,110,102,0) 100%),linear-gradient(168deg,#E1F4F0 0%,#C2E5DE 50%,#A2D5CB 100%)}}
+/* the progress bar shine runs twice when a page opens and then rests: running forever kept the phone drawing a new frame
+   every 16 ms on Projects and Today, which is what made scrolling and tapping there feel heavy (iOS and Material both keep
+   looping motion for things that are loading, not for things at rest) */
+.rail>i>b:after{animation-iteration-count:2!important}
+@media (prefers-reduced-motion:reduce){.rail>i>b:after{animation:none!important}}
+/* the tab bar's widening tab and its lens only lay out the tab bar, never the page under it (CSS containment) */
+@media (max-width:1023px){html[data-theme="light"] #app>.nav{contain:layout style}}

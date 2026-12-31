@@ -701,6 +701,14 @@ function planSplit(body, p, st) {
     if (tools) { const f = el("details", { class: "pl-opts" }, el("summary", {}, "Stage options", meIc(ME_IC.down))); tools.replaceWith(f); f.append(tools, el("p", { class: "pl-note" }, "Put on hold: its tasks wait until a planner resumes it.")); x.append(f) } });
 }
 
+// The Plan on a phone, as in the sample: each stage's options (date, move, rename, hold, delete) fold behind Stage options,
+// so a stage shows its name, its tasks and the box to add one, not five links and an empty date field
+function planTidy(body) {
+  for (const x of body.querySelectorAll(".pstages > section.phase")) {
+    const tools = x.querySelector(":scope > .phase-tools"); if (!tools) continue;
+    const f = el("details", { class: "pl-opts" }, el("summary", {}, "Stage options", meIc(ME_IC.down))); tools.replaceWith(f); f.append(tools); x.append(f);
+  }
+}
 // One part of a project on its own page, with a way back. Nothing else on screen.
 let projPage = {}, projLastId = null;
 const PROJ_PARTS = { more: "More", plan: "Plan", money: "Money", client: "Client view", notes: "Notes and meetings", files: "Files and links", team: "Team", settings: "Settings", week: "This week" };
@@ -723,7 +731,7 @@ function renderProjectPart(box, p, part, ctx) {
   const back = el("a", { class: "pp-back sp-backto", href: "#project-" + p.id, onclick: () => { planEdit = null } }, nIc("back"), p.title);
   box.append(el("div", { class: "sp-top" }, back), el("header", { class: "sp-head" }, el("h1", {}, PROJ_PARTS[part] || "")));
   const body = el("div", { class: "sp-part" }); box.append(body);
-  if (part === "plan") { if (canPlan(p) && planEdit !== p.id) planEdit = p.id; body.append(planBody(p, { st: stageMap(p), planPage: true })); return }
+  if (part === "plan") { if (canPlan(p) && planEdit !== p.id) planEdit = p.id; body.append(planBody(p, { st: stageMap(p), planPage: true })); planTidy(body); return }
   if (part === "money") { renderMoney(body, p); return }
   if (part === "client") { if (!inTeam(p)) body.append(el("div", { class: "empty" }, "The client view is run by this project's team.")); else renderShare(body, p); return }
   if (part === "notes") { renderMeetings(body, p); return }
@@ -1558,7 +1566,10 @@ const allCats = () => {
   return [...base, ...custom, "Other"];
 };
 const catOptions = () => [...allCats().map(c => el("option", { value: c }, c)), el("option", { value: NEW }, "+ New category\u2026")];
+let composeCatsSig = "";
 function fillComposeCats() {
+  // only rebuilt when the categories change, not on every redraw
+  const sig = allCats().join("\u0001"); if (sig === composeCatsSig) return; composeCatsSig = sig;
   const sel = $("#f-cat"), v = sel.value;
   sel.replaceChildren(el("option", { value: "" }, "Pick a category\u2026"), ...catOptions());
   sel.value = v;
@@ -6334,7 +6345,9 @@ function ico3d(n, s = 26) {
   const p = P[n]; if (!p) return "";
   return `<svg class="i3" width="${s}" height="${s}" viewBox="0 0 32 32" aria-hidden="true"><defs>${p[0].split(",").map(k => T[k]).join("")}${F}</defs><g filter="url(#i3s)">${p[1]}</g></svg>`;
 }
-function i3(n, s) { const x = document.createElement("span"); x.className = "i3w"; x.setAttribute("aria-hidden", "true"); x.innerHTML = ico3d(n, s); return x }
+// each 3D symbol is drawn once and then copied: drawing it from text on every redraw was a good part of the time a page took to open
+const I3C = new Map();
+function i3(n, s) { const k = n + "|" + s; let t = I3C.get(k); if (!t) { t = document.createElement("span"); t.className = "i3w"; t.setAttribute("aria-hidden", "true"); t.innerHTML = ico3d(n, s); I3C.set(k, t) } return t.cloneNode(true) }
 
 function renderMore() {
   const box = $("#more"); if (!box) return;
@@ -9321,10 +9334,10 @@ function openAdd(opts) {
       body.replaceChildren(st.kind === "money" ? moneyForm2() : taskForm); return;
     }
     tiles.replaceChildren(
-      el("button", { type: "button", class: "add-tile", "aria-pressed": String(st.kind === "task"), onclick: () => { st.kind = "task"; drawBody(); text.focus() } }, nIc("check"), "Task"),
-      el("button", { type: "button", class: "add-tile", onclick: () => leave(() => { if (location.hash === "#chat-ideas") openPitch(true); else { addEventListener("hashchange", () => setTimeout(() => openPitch(true), 120), { once: true }); location.hash = "chat-ideas" } }) }, nIc("bulb"), "Idea"),
-      el("button", { type: "button", class: "add-tile", onclick: () => leave(() => { location.hash = "chat" }) }, nIc("chat"), "Message"),
-      el("button", { type: "button", class: "add-tile", "aria-pressed": String(st.kind === "money"), onclick: () => { st.kind = "money"; drawBody() } }, nIc("money"), "Money in"));
+      el("button", { type: "button", class: "add-tile", "aria-pressed": String(st.kind === "task"), onclick: () => { st.kind = "task"; drawBody(); text.focus() } }, i3("check3", 28), "Task"),
+      el("button", { type: "button", class: "add-tile", onclick: () => leave(() => { if (location.hash === "#chat-ideas") openPitch(true); else { addEventListener("hashchange", () => setTimeout(() => openPitch(true), 120), { once: true }); location.hash = "chat-ideas" } }) }, i3("bulb", 28), "Idea"),
+      el("button", { type: "button", class: "add-tile", onclick: () => leave(() => { location.hash = "chat" }) }, i3("chat3", 28), "Message"),
+      el("button", { type: "button", class: "add-tile", "aria-pressed": String(st.kind === "money"), onclick: () => { st.kind = "money"; drawBody() } }, i3("coin3", 28), "Money in"));
     body.replaceChildren(st.kind === "money" ? moneyForm2() : taskForm);
   };
   drawBody();
