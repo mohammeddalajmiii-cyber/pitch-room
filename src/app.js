@@ -656,7 +656,7 @@ function projMoreList(box, p, ctx) {
   const links = linksOf(p).length + filesOf(p).length, reqs = joinReqsOf(p).length;
   const up = upcomingMeets(p).length, past = pastMeets(p).length, nm = inTeam(p) ? +(String(countNew(p.id)).replace(/\D/g, "")) || 0 : 0;
   const W3 = { list: "sheet", cal: "cal3", users: "person", file: "doc", gear: "gear" }, wide = addWide() && typeof i3 === "function";
-  const row = (icon, title, value, k, attn) => el("button", { class: "setrow2", onclick: go(k) }, el("span", { class: "seticon2", "aria-hidden": "true" }, i3(title === "Team" ? "users" : W3[icon] || (IC3[icon] != null ? icon : "gear"), 32)),
+  const row = (icon, title, value, k, attn) => el("button", { class: "setrow2", onclick: go(k) }, el("span", { class: "seticon2", "aria-hidden": "true" }, i3(title === "Team" ? "users" : W3[icon] || (IC[icon] ? icon : "gear"), 32)),
     el("span", { class: "setrow2-name" }, title), value ? el("span", { class: "setrow2-val" + (attn ? " attn" : "") }, value) : null, el("span", { class: "chev2", "aria-hidden": "true" }, "›"));
   box.append(el("section", { class: "setgroup sp-parts" }, el("div", { class: "setlist2" },
     row("list", "Plan", st.list.length ? `${st.list.length} ${st.list.length === 1 ? "stage" : "stages"}` : "Not made yet", "plan", !st.list.length && planner),

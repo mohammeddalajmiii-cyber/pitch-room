@@ -126,7 +126,7 @@ function coKit() {
 
 /* ---------- small pieces ---------- */
 const coBack = (href, label) => el("div", { class: "sp-top" }, el("a", { class: "pp-back", href }, nIc("back"), label));
-const coRow = (icon, label, val, href, attn) => el("a", { class: "setrow2", href }, icon ? el("span", { class: "seticon2 s3", "aria-hidden": "true" }, IC3[icon] != null ? i3(icon, 32) : i3("doc", 32)) : null,
+const coRow = (icon, label, val, href, attn) => el("a", { class: "setrow2", href }, icon ? el("span", { class: "seticon2 s3", "aria-hidden": "true" }, IC[icon] != null ? i3(icon, 32) : i3("doc", 32)) : null,
   el("span", { class: "setrow2-name" }, label), val ? el("span", { class: "setrow2-val" + (attn ? " attn" : "") }, val) : null, el("span", { class: "chev2", "aria-hidden": "true" }, "›"));
 const coKick = (t, extra) => el("div", { class: "mx-k" }, el("span", {}, t), extra || null);
 function coCopy(text, ok) {

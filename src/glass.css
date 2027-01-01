@@ -1455,14 +1455,17 @@ html[data-theme="light"] .ptab-body>.idea+.idea{margin-top:16px}
    Names people type can be any length and in any language, so every grid and row below may shrink and every name may wrap. */
 :root{--ic:var(--accent);--ic-f:.2}
 html[data-theme="light"]{--ic-f:.14}
-.g3{display:block;background:url(assets/icons-glass-1.webp) 0 0/600% 600% no-repeat;overflow:hidden}
+.duo{display:block;fill:none;stroke:var(--ic);stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;overflow:visible}
+.duo .f{fill:var(--ic);fill-opacity:var(--ic-f)}.duo .k{fill:var(--ic);fill-opacity:1}
+#app>.nav .tab .duo .f{transition:fill-opacity .2s}
+#app>.nav .tab[aria-selected="true"] .duo .f{fill-opacity:.34}
 html[data-theme="light"] #app>.nav .tab .ico{opacity:1}
 html[data-theme="light"] #app>.topbar #search-btn svg,html[data-theme="light"] #app>.topbar #bell svg{width:24px;height:24px}
 html[data-theme="light"] #view-chat .nc-av.ideas{background:rgba(15,94,88,.11)!important;color:#0B5751!important;border-radius:13px!important;box-shadow:none!important}
-/* a symbol that leads a tile stands on its own, the same size everywhere */
-html[data-theme="light"] .mw-g2 .gl-tic,html[data-theme="light"] .sp-parts .seticon2,html[data-theme="light"] .cg-row .i3w{width:40px!important;height:40px!important;border-radius:0!important;background:none!important;box-shadow:none!important;display:grid!important;place-items:center;flex:none}
-html[data-theme="light"] .mw-g2 .gl-tic .i3w{display:grid;place-items:center;width:38px!important;height:38px!important}
-html[data-theme="light"] .mw-g2 .gl-tic svg,html[data-theme="light"] .sp-parts .seticon2 svg,html[data-theme="light"] .cg-row .i3w svg{width:36px!important;height:36px!important}
+/* a symbol that leads a tile sits on a soft square, the same size everywhere */
+html[data-theme="light"] .mw-g2 .gl-tic,html[data-theme="light"] .sp-parts .seticon2,html[data-theme="light"] .cg-row .i3w{width:40px!important;height:40px!important;border-radius:12px!important;background:rgba(15,94,88,.08)!important;display:grid!important;place-items:center;flex:none}
+html[data-theme="light"] .mw-g2 .gl-tic .i3w{display:grid;place-items:center;width:24px!important;height:24px!important}
+html[data-theme="light"] .mw-g2 .gl-tic svg,html[data-theme="light"] .sp-parts .seticon2 svg,html[data-theme="light"] .cg-row .i3w svg{width:22px!important;height:22px!important}
 
 /* names and grids */
 html[data-theme="light"] .side-mine{grid-template-columns:minmax(0,1fr)}
@@ -1607,14 +1610,10 @@ html[data-theme="light"] #partner .ph-next .btn:not(.primary){background:rgba(25
   :root:root[data-theme="light"] #app>.nav .lens{background:linear-gradient(180deg,#FFFFFF,#F1F8F6)!important;box-shadow:0 1px 1px rgba(8,60,56,.1),0 3px 6px -1px rgba(8,60,56,.14),0 12px 18px -12px rgba(8,60,56,.24)!important}
 }
 
-/* ===== Glass symbols: each where it was, a little larger because they carry more detail ===== */
-#app>.nav .tab .g3{opacity:.9;transition:opacity .2s,transform .35s cubic-bezier(.2,.8,.2,1)}
-#app>.nav .tab[aria-selected="true"] .g3{opacity:1}
-html[data-theme="light"] #view-chat .nc-it .ic.g{background:none!important;box-shadow:none!important}
-html[data-theme="light"] .nc-it .ic.g svg{width:34px!important;height:34px!important}
-html[data-theme="light"] #settings .seticon2.s3,html[data-theme="light"] #settings .seticon2.s3 svg{width:32px!important;height:32px!important}
-html[data-theme="light"] .gl-tile .gl-tic{background:none!important;box-shadow:none!important}
-html[data-theme="light"] .gl-tile .gl-tic svg{width:38px!important;height:38px!important}
+/* ===== The line symbols in the places that came later: a menu row, a chat menu row, a settings row ===== */
+html[data-theme="light"] #settings .seticon2.s3,html[data-theme="light"] #settings .seticon2.s3 svg{width:26px!important;height:26px!important}
+html[data-theme="light"] .nc-it .ic.g{color:var(--accent)!important;background:rgba(15,94,88,.08)!important}
+html[data-theme="light"] .nc-it .ic.g svg,.moretile .moreico.g svg{width:22px!important;height:22px!important}
 
 /* ===== Skills: you first, then the team ===== */
 .sk-card{box-sizing:border-box;min-width:0;border-radius:22px;padding:22px;background:var(--gl-pane);box-shadow:var(--gl-rim)}
@@ -1625,7 +1624,8 @@ html[data-theme="light"] .gl-tile .gl-tic svg{width:38px!important;height:38px!i
 .sk-hero{display:flex;align-items:center;gap:20px}
 .sk-hero>div{min-width:0;display:grid;gap:6px;justify-items:start}
 .sk-hero h2{font-size:30px;line-height:1.1;letter-spacing:-.03em;overflow-wrap:anywhere}
-.sk-hero .i3w{flex:none}
+.sk-hero .i3w{flex:none;width:76px;height:76px;border-radius:24px;display:grid;place-items:center;background:var(--accent-soft)}.sk-hero .i3w svg{width:42px;height:42px;stroke-width:1.5}
+.sk-list .i3w svg,.sk-opt .i3w svg,.sk-row>.i3w svg{width:26px;height:26px}.sk-note>.i3w svg{width:28px;height:28px}
 .sk-why{display:flex;gap:7px;align-items:flex-start;color:var(--ink)!important}
 .sk-why svg{width:18px;height:18px;flex:none;margin-top:2px;color:var(--accent)}
 .sk-go{margin-top:10px}
@@ -1645,8 +1645,7 @@ html[data-theme="light"] .gl-tile .gl-tic svg{width:38px!important;height:38px!i
 .sk-list .pc{font-weight:700;font-size:15px;font-variant-numeric:tabular-nums}
 .sk-track{display:block;height:8px;border-radius:4px;background:var(--accent-soft);overflow:hidden}
 .sk-list .sk-track{grid-column:2/4}
-.sk-track i{display:block;height:100%;border-radius:4px;background:linear-gradient(90deg,#6FA9DC,#3E86C6)}
-:root[data-theme="light"] .sk-list li:not(.top) .sk-track i{background:linear-gradient(90deg,#86CFC5,#45A89C)}
+.sk-track i{display:block;height:100%;border-radius:4px;background:linear-gradient(90deg,#86CFC5,#45A89C)}
 .sk-list li.top .sk-track i{background:linear-gradient(90deg,#0F6A62,#2FA093)}
 .sk-bars .howscored{margin-top:18px;padding-top:14px;border-top:1px solid var(--line)}
 .sk-bars .howscored summary{cursor:pointer;font-weight:600;font-size:14.5px;color:var(--accent);min-height:28px}
@@ -1687,7 +1686,7 @@ html[data-theme="light"] .gl-tile .gl-tic svg{width:38px!important;height:38px!i
   .sk-hero h2{font-size:36px}
   .sk-steps{grid-template-columns:repeat(5,minmax(0,1fr))}.sk-steps li{flex-direction:column;align-items:flex-start;gap:8px}
 }
-@media (max-width:420px){.sk-hero{gap:14px}.sk-hero h2{font-size:26px}.sk-me .sk-hero .i3w svg,.sk-invite .sk-hero .i3w svg{width:64px;height:64px}.sk-me .sk-hero,.sk-invite .sk-hero{align-items:flex-start}}
+@media (max-width:420px){.sk-hero{gap:14px}.sk-hero h2{font-size:26px}.sk-hero .i3w{width:60px;height:60px;border-radius:20px}.sk-hero .i3w svg{width:34px;height:34px}.sk-me .sk-hero,.sk-invite .sk-hero{align-items:flex-start}}
 /* the quiz */
 .sk-quiz{max-width:680px;margin:0 auto;display:grid;gap:14px}
 .sk-qtop{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;font-variant-numeric:tabular-nums}
@@ -1717,13 +1716,9 @@ html[data-theme="light"] .gl-tile .gl-tic svg{width:38px!important;height:38px!i
 /* the light look again: fields and bars */
 :root[data-theme="light"] :is(input:not([type=checkbox]):not([type=radio]):not([type=range]),textarea,select),:root[data-theme="light"] #nc-compose .nc-box,:root[data-theme="light"] .nc-search{background-color:rgba(232,244,242,.92)!important;background-image:none!important}
 @media (max-width:1023px){:root[data-theme="light"] .nc-compose{background:linear-gradient(180deg,rgba(244,251,249,.84),rgba(221,241,237,.94))!important}}
-html[data-theme="light"] #app>.nav .tab .ico svg.g3{width:28px!important;height:28px!important}
-@media (min-width:1024px){html[data-theme="light"] #app>.nav .tab .ico svg.g3{width:28px!important;height:28px!important}}
-html[data-theme="light"] #app>.topbar :is(#search-btn,#bell) svg.g3{width:28px!important;height:28px!important}
 #skills .cg-head{margin-bottom:20px!important}#settings .cg-head{margin-bottom:18px!important}
 @media (max-width:1023px){#skills .cg-head .sh-add{margin-top:12px}}
 .sk-role.soft{padding-left:0}
-@media (max-width:1023px){html[data-theme="light"] #app>.nav .tab[aria-selected="true"] .ico svg.g3{width:25px!important;height:25px!important}}
 html:root[data-theme="light"] #nc-compose #chat-input,html:root[data-theme="light"] #nc #chat-input{background:rgba(232,244,242,.92)!important}
 :root:not([data-theme="light"]) .toast{background:#ECF5F3!important;color:#12211F!important}
 html[data-theme="light"] #nc-compose .nc-send{padding:0!important}
@@ -1734,7 +1729,6 @@ html[data-theme="light"] #nc-compose .nc-send{padding:0!important}
 :root[data-theme="light"] dialog.sdlg{background:#F7FCFB}
 :root[data-theme="light"].scrolled #app>.topbar,:root[data-theme="light"] body.scrolled #app>.topbar{background:linear-gradient(180deg,rgba(246,253,251,.96),rgba(225,243,239,.88))!important}
 :root[data-theme="light"] #nc-plusmenu{background:#F7FCFB!important}:root:not([data-theme="light"]) #nc-plusmenu{background:#213735!important}
-.moretile .moreico.g{background:none!important;box-shadow:none!important;width:36px;height:36px}
 .pnav .tab[aria-selected="true"] .ico{background:var(--accent-soft)!important;box-shadow:none!important}
 /* a file card inside my own green bubble */
 .nc-m.mine .att-ext{background:rgba(255,255,255,.18)!important;color:#fff!important}
