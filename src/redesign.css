@@ -84,7 +84,7 @@ h3{font-weight:800}
 .sp-chip{display:inline-flex;align-items:center;gap:5px;min-height:22px;padding:2px 9px;box-sizing:border-box;border-radius:999px;font:600 12px/1.2 var(--body);background:var(--field);color:var(--muted);white-space:nowrap}
 .sp-chip .nic{width:13px;height:13px}
 .sp-chip .nic svg{width:100%;height:100%;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
-.sp-chip.late{background:var(--ink);color:var(--bg)}
+.sp-chip.late{background:var(--ink);color:var(--on-ink,var(--bg))}
 .sp-chip.today,.sp-chip.hi{background:var(--accent-soft);color:var(--accent)}
 .sp-chip.wait{background:var(--field);color:var(--ink)}
 .sp-chip.size{background:none;border:1px solid var(--line);color:var(--muted);gap:4px}
@@ -100,7 +100,7 @@ h3{font-weight:800}
 /* Needs you today: the same chips as the task list */
 .mx-tt .mx-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px;font-size:12px;line-height:1.2}
 .mx-tt .mx-chips .sp-chip{color:var(--muted)}
-.mx-tt .mx-chips .sp-chip.late{color:var(--bg)}
+.mx-tt .mx-chips .sp-chip.late{color:var(--on-ink,var(--bg))}
 .mx-tt .mx-chips .sp-chip.today,.mx-tt .mx-chips .sp-chip.hi{color:var(--accent)}
 .mx-tt .mx-chips .sp-chip.size b{color:var(--ink)}
 /* the project cards' progress bar was there but had no width */

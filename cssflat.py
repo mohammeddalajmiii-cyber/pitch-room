@@ -72,7 +72,7 @@ def flat(sel):
     if head and head[-1] not in " >+~":
         return [sel]
     parts = [x.strip() for x in split(body)]; w = [weight(x) for x in parts]
-    if None in w or (any(re.search(r"[\s>+~]", re.sub(r"\([^()]*\)|\[[^\]]*\]", "", x)) for x in parts) and head.strip() != 'html[data-theme="light"]'):
+    if None in w or (any(re.search(r"[\s>+~]", re.sub(r"\([^()]*\)|\[[^\]]*\]", "", x)) for x in parts) and head.strip() not in ('html[data-theme="light"]', 'html[data-theme]', 'html:not([data-theme="light"])')):
         return [sel]
     top = max(w)
     out = []

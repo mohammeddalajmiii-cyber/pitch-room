@@ -648,7 +648,7 @@ function phTable(box, shown) {
 
 function phLeads(box, leads) {
   const groups = [...pGroups].sort((a, b) => (a.name || "").localeCompare(b.name || ""));
-  const q = el("input", { id: "ph-q", type: "search", placeholder: "Search name, business, city or number", autocomplete: "off", "aria-label": "Search leads", value: phQ });
+  const q = el("input", { id: "ph-q", type: "search", placeholder: "Search leads", autocomplete: "off", "aria-label": "Search leads", value: phQ });
   let t = 0; q.addEventListener("input", () => { phQ = q.value; clearTimeout(t); t = setTimeout(render, 120) });
   const lostN = leads.filter(l => stageOf(l) === "lost").length;
   box.append(el("div", { class: "ph-controls" },

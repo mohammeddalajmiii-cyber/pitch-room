@@ -474,8 +474,8 @@ function sideFoot(pic) {
   if (!box) {
     const ic = d => { const x = el("span", { class: "sf-ic", "aria-hidden": "true" }); x.innerHTML = d; return x };
     box = el("div", { class: "side-foot", id: "side-foot" },
-      el("button", { type: "button", class: "sf-row", onclick: e => { e.stopPropagation(); $("#search-btn").click() } }, ic(SF_SEARCH), el("span", {}, "Search"), el("kbd", {}, "Ctrl K")),
-      el("button", { type: "button", class: "sf-row", id: "sf-alerts", onclick: e => { e.stopPropagation(); $("#bell").click() } }, ic(SF_BELL), el("span", {}, "Alerts"), el("i", { class: "count", hidden: true })),
+      el("button", { type: "button", class: "sf-row", onclick: e => { e.stopPropagation(); $("#search-btn").click() } }, ic(ico3d("search", 24)),el("span", {}, "Search"), el("kbd", {}, "Ctrl K")),
+      el("button", { type: "button", class: "sf-row", id: "sf-alerts", onclick: e => { e.stopPropagation(); $("#bell").click() } }, ic(ico3d("bell", 24)),el("span", {}, "Alerts"), el("i", { class: "count", hidden: true })),
       el("button", { type: "button", class: "sf-me", onclick: e => { e.stopPropagation(); $("#me-btn").click() } }, el("img", { class: "av", alt: "" }), el("span", { class: "sf-who" }, el("b", {}), el("small", {}, "Profile and skills")), el("span", { class: "sf-dots", "aria-hidden": "true" }, "···")));
     nav.append(box);
   }
@@ -484,15 +484,12 @@ function sideFoot(pic) {
   const nm = ((realName(me) || "").split(/\s+/)[0]) || "You"; if ($(".sf-who b", box).textContent !== nm) $(".sf-who b", box).textContent = nm;
   $(".sf-me", box).setAttribute("aria-label", nm + ", your profile and more");
 }
-const SF_SEARCH = '<svg viewBox="0 0 32 32" width="24" height="24"><defs><linearGradient id="sfs1" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#E9FFFB"/><stop offset="1" stop-color="#8FD9CD"/></linearGradient><linearGradient id="sfs2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2FA89F"/><stop offset="1" stop-color="#0A5458"/></linearGradient><filter id="sfsh" x="-30%" y="-30%" width="160%" height="170%"><feDropShadow dx="0" dy="1.6" stdDeviation="1.1" flood-color="#021B1D" flood-opacity=".5"/></filter></defs><g filter="url(#sfsh)"><path d="M19.5 20.5l6.8 6.8" stroke="#0A4F52" stroke-width="5" stroke-linecap="round"/><circle cx="13.5" cy="13.5" r="9.5" fill="url(#sfs2)"/><circle cx="13.5" cy="13.5" r="6.6" fill="url(#sfs1)"/><path d="M9.6 11.2a4.6 4.6 0 0 1 4-3" stroke="#fff" stroke-width="1.6" stroke-linecap="round" fill="none"/></g></svg>';
-const SF_BELL = '<svg viewBox="0 0 32 32" width="24" height="24"><defs><linearGradient id="sfb1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFE9A3"/><stop offset=".6" stop-color="#F2B233"/><stop offset="1" stop-color="#C67A0C"/></linearGradient><filter id="sfbh" x="-30%" y="-30%" width="160%" height="170%"><feDropShadow dx="0" dy="1.6" stdDeviation="1.1" flood-color="#2B1A02" flood-opacity=".45"/></filter></defs><g filter="url(#sfbh)"><circle cx="16" cy="26.4" r="3" fill="#B06A08"/><path d="M16 3.5c-5.4 0-9 4-9 9.3v5.4L4.4 22.3c-.6 1 .1 2.2 1.3 2.2h20.6c1.2 0 1.9-1.2 1.3-2.2L25 18.2v-5.4c0-5.3-3.6-9.3-9-9.3z" fill="url(#sfb1)"/><path d="M10.5 9.5c1-2 3-3.2 5.3-3.4" stroke="#fff" stroke-opacity=".85" stroke-width="1.5" stroke-linecap="round" fill="none"/></g></svg>';
 
-// The phone's top bar, as in the phone sample: the 3D search and bell, and a round + that opens New
+// The phone's top bar, as in the phone sample: search, the bell, and a round + that opens New
 function topBar3d() {
   const sb = $("#search-btn"), bl = $("#bell"), meb = $("#me-btn"); if (!sb || !bl || !meb || sb.dataset.d3) return;
-  sb.dataset.d3 = "1"; sb.innerHTML = SF_SEARCH.replace(/sfs/g, "tbs");
-  const cnt = bl.querySelector(".count"); const svg = bl.querySelector("svg"); if (svg) svg.outerHTML = SF_BELL.replace(/sfb/g, "tbb"); else bl.prepend(document.createRange().createContextualFragment(SF_BELL.replace(/sfb/g, "tbb")));
-  if (cnt && !bl.contains(cnt)) bl.append(cnt);
+  sb.dataset.d3 = "1"; sb.innerHTML = ico3d("search", 24);
+  const svg = bl.querySelector("svg"); if (svg) svg.outerHTML = ico3d("bell", 24); else bl.insertAdjacentHTML("afterbegin", ico3d("bell", 24));
   meb.before(el("button", { type: "button", class: "tb-add", id: "tb-add", "aria-label": "New", title: "New", onclick: e => { e.stopPropagation(); openAdd() } }, el("span", { "aria-hidden": "true" }, "+")));
 }
 // The side bar on a computer lists your projects under the five places, as in the laptop sample
@@ -664,10 +661,10 @@ function projMoreList(box, p, ctx) {
   box.append(el("section", { class: "setgroup sp-parts" }, el("div", { class: "setlist2" },
     row("list", "Plan", st.list.length ? `${st.list.length} ${st.list.length === 1 ? "stage" : "stages"}` : "Not made yet", "plan", !st.list.length && planner),
     row("cal", "Meetings", up ? `${up} coming up` : past ? `${past} past · none coming up` : "None yet", "notes", !!up),
-    inTeam(p) ? row("users", "Client", nm ? `${nm} new` : "Their page and what they see", "client", !!nm) : null,
+    inTeam(p) ? row("users", "Client", nm ? `${nm} new` : "Their page", "client", !!nm) : null,
     row("file", "Files and links", links ? String(links) : "", "files"),
     row("users", "Team", reqs && planner ? `${reqs} asked to join` : `${team.length} ${team.length === 1 ? "person" : "people"}`, "team", !!(reqs && planner)),
-    planner || ctx.joined ? row("gear", "Settings", p.status === "completed" ? "Completed" : isPaused(p) ? "On hold" : "Name, kind, priority, status", "settings") : null)));
+    planner || ctx.joined ? row("gear", "Settings", p.status === "completed" ? "Completed" : isPaused(p) ? "On hold" : "Name and status", "settings") : null)));
   if (!inTeam(p)) box.append(el("p", { class: "mx-hint" }, "Client and Settings show for the project's team only."));
 }
 
@@ -1741,9 +1738,10 @@ function renderProjects(all) {
   // as in Hamo's sample: the projects with tasks for you first, then the rest, then On hold, Done and the ideas in the vote
   { const mineN = p => tasksOf(p).filter(t => !t.done && isAssignee(t, me)).length;
     const need = shown.filter(p => mineN(p)).sort((x, y) => mineN(y) - mineN(x)), rest = shown.filter(p => !mineN(p));
-    const lede = need.length ? `${need.length} ${need.length === 1 ? "needs" : "need"} you: ` + need.slice(0, 3).map((p, i) => i ? `${p.title} ${mineN(p)}` : `${p.title} has ${mineN(p)} ${mineN(p) === 1 ? "task" : "tasks"} for you`).join(", ") + "." : "Nothing here needs you right now.";
+    const mineAll = need.reduce((n, p) => n + mineN(p), 0);
+    const lede = need.length ? `${mineAll} ${mineAll === 1 ? "task" : "tasks"} for you in ${need.length} ${need.length === 1 ? "project" : "projects"}.` : "Nothing here needs you right now.";
     box.append(el("p", { class: "pg-sub td-lede" }, lede));
-    if (pjSplitOn(route())) pjRest(need.length ? lede : "Nothing needs you. Pick a project to look around.");
+    if (pjSplitOn(route())) pjRest(need.length ? `${need.length} ${need.length === 1 ? "project needs" : "projects need"} you. Pick one from the list to open it.` :"Nothing needs you. Pick a project to look around.");
     if (need.length) box.append(el("div", { class: "mx-k" }, el("span", {}, "Needs you"), el("span", { class: "tl-n" }, String(need.length))), el("div", { class: "pj-stack" }, need.map(projCard2)));
     if (rest.length) box.append(el("div", { class: "mx-k" }, el("span", {}, "The rest"), el("span", { class: "tl-n" }, String(rest.length))), el("div", { class: "pj-stack" }, rest.map(projCard2)));
     const heldMine = held.reduce((n, p) => n + mineN(p), 0), voting = ideas.filter(i => i.status === "voting");
@@ -2189,7 +2187,7 @@ function planBody(p, opts = {}) {
   const known = new Set(phases.map(ph => ph.id)), loose = tasks.filter(t => !known.has(t.phase) && show(t));
   if (loose.length) wrap.append(phaseCard(p, { id: "__loose", name: "Not in a stage" }, -1, phases, loose, { editing, filtered: !!opts.filter }));
   if (opts.filter && !shown && !loose.length) wrap.append(el("div", { class: "empty" }, "You don't have any tasks in this project yet."));
-  if (editing) wrap.append(el("section", { class: "idea addphase" }, el("h3", {}, "Add a stage"), addPhaseRow(p, phases, "Stage name, e.g. Filming")));
+  if (editing) wrap.append(el("section", { class: "idea addphase" }, el("h3", {}, "Add a stage"), addPhaseRow(p, phases, "Stage name")));
   return wrap;
 }
 // A folded stage: one line, tap to open it
@@ -4363,7 +4361,7 @@ function renderChat() {
   if (route().view === "chat" && !route().ch && wideChat() && live && !matchMedia("(min-width: 1024px)").matches) history.replaceState(null, "", "#" + chatHash(latestChatKey()));
   const k = chatKey(), onChat = route().view === "chat", rows = chatRows();
   const unread = rows.reduce((s, r) => s + (r.muted ? 0 : r.unread || 0), 0);
-  const badge = $("#c-chat"); badge.hidden = !unread; badge.textContent = unread;
+  const badge = $("#c-chat"); badge.hidden = !unread; badge.textContent = unread > 99 ? "99+" : unread;
   pcPings(rows);
   watchDm(k && k.startsWith("dm:") ? k.slice(3) : null);
   watchPc(k && k.startsWith("p:") ? k.slice(2) : null);
@@ -6140,7 +6138,7 @@ function renderSettings() {
       row("bell", "Alerts", alertsOn ? "On" : "Off", goto("alerts"), !alertsOn),
       row("star", "Skills", topSkills(me).map(s => SKILLS[s].name).join(", ") || "Take the quiz", () => { location.hash = "skills" }));
   const gTeam = group("Team",
-      row("money", "Money rules", agreed ? "Agreed" : "Please read and agree", () => { location.hash = "money-rules" }, !agreed),
+      row("money", "Money rules", agreed ? "Agreed" : "Please agree", () => { location.hash = "money-rules" }, !agreed),
       isAdmin ? row("users", "People and access", `${teamEmails().length || teamIds().length} team · ${pMembers.length} partner${pMembers.length === 1 ? "" : "s"}`, goto("access")) : null,
       rulesAttn ? row("lock", "Database rules", "Publish new rules", goto("rules"), true) : null);
   const gHelp = group("Help",
@@ -6156,7 +6154,6 @@ function renderSettings() {
     row("sparkle", "Claude", claudeOn() ? "Connected" : "Connect", goto("claude")),
     row("sparkle", "What's new", prof.newsOff ? "Off" : "On", goto("news")),
     // the light look has no moving stars (Hamo, Dec 29: keep them off), so the switch shows only in the dark look
-    document.documentElement.dataset.theme === "light" ? null : row("eye", "Background animation", getMeteors() ? "On" : "Off", goto("appearance")),
     row("note", "Nicknames", String(Object.keys(nicks).length || "None"), goto("nicknames")),
     row("edit", "Build Pitch Room", (() => { const n = upgradeList().filter(x => x.status !== "done").length; return n ? `${n} request${n > 1 ? "s" : ""}` : "" })(), goto("build")),
     row("copy", "Share the site link", "Copy", () => copyText(SITE_LINK, "Link copied")),
@@ -6319,43 +6316,7 @@ function settingsPage(box, sub, prof) {
 
 /* ----- the ⋯ menu in the top bar: quick way to everything that isn't a tab ----- */
 let moreOpen = false;
-// Small 3D symbols drawn like the laptop sample's: soft gradients, a white shine, a drop shadow
-function ico3d(n, s = 26) {
-  const G = (id, a, b, c) => `<linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${a}"/>${c ? `<stop offset=".55" stop-color="${b}"/><stop offset="1" stop-color="${c}"/>` : `<stop offset="1" stop-color="${b}"/>`}</linearGradient>`;
-  const F = '<filter id="i3s" x="-30%" y="-30%" width="160%" height="170%"><feDropShadow dx="0" dy="1.5" stdDeviation="1.05" flood-color="#021B1D" flood-opacity=".42"/></filter>';
-  const shine = d => `<path d="${d}" stroke="#fff" stroke-opacity=".85" stroke-width="1.4" stroke-linecap="round" fill="none"/>`;
-  const T = { teal: G("i3t", "#5FD0C1", "#2A9F94", "#0F6E69"), dark: G("i3d", "#1E7E7B", "#0A4F52"), gold: G("i3g", "#FFE9A3", "#F2B233", "#C67A0C"), mint: G("i3m", "#F2FFFC", "#A8E3D8"), ink: G("i3k", "#5F6B75", "#2A2D32"), leaf: G("i3l", "#8FE3C4", "#3FB38A", "#1E7F5E") };
-  const P = {
-    person: ["teal,dark", '<circle cx="16" cy="9.5" r="5.6" fill="url(#i3t)"/><path d="M6 27.5c0-5.8 4.5-10 10-10s10 4.2 10 10v.6H6z" fill="url(#i3d)"/>' + shine("M13 7a3.4 3.4 0 0 1 2.6-1.6")],
-    building: ["teal,dark,mint", '<path d="M5 28V9.5L17 5v23z" fill="url(#i3t)"/><path d="M17 28V11.5l10 3V28z" fill="url(#i3d)"/>' + [9, 13.6, 18.2, 22.8].map(y => `<rect x="8" y="${y}" width="2.6" height="2.6" rx=".5" fill="url(#i3m)"/><rect x="12.2" y="${y}" width="2.6" height="2.6" rx=".5" fill="url(#i3m)"/>`).join("") + '<rect x="20" y="17" width="4" height="2.4" rx=".5" fill="#8FD9CD"/><rect x="20" y="21.6" width="4" height="2.4" rx=".5" fill="#8FD9CD"/>'],
-    gear: ["dark,teal", '<path d="M14 3h4l.7 3.4 2.6 1.1 2.9-1.9 2.8 2.8-1.9 2.9 1.1 2.6L29 14v4l-3.4.7-1.1 2.6 1.9 2.9-2.8 2.8-2.9-1.9-2.6 1.1L18 29h-4l-.7-3.4-2.6-1.1-2.9 1.9L5 23.6l1.9-2.9-1.1-2.6L3 18v-4l3.4-.7 1.1-2.6L5.6 7.8 8.4 5l2.9 1.9 2.6-1.1z" fill="url(#i3d)"/><circle cx="16" cy="16" r="5.2" fill="url(#i3t)"/><circle cx="16" cy="16" r="2.2" fill="#0A4F52"/>'],
-    help: ["teal", '<circle cx="16" cy="16" r="12.5" fill="url(#i3t)"/><path d="M12.3 12.4a3.9 3.9 0 0 1 7.6 1.1c0 2.7-3.6 3-3.6 5.4" stroke="#fff" stroke-width="3" stroke-linecap="round" fill="none"/><circle cx="16.3" cy="23.3" r="1.9" fill="#fff"/>' + shine("M8.4 11a9 9 0 0 1 4.4-4.6")],
-    flag: ["ink,teal,dark", '<rect x="5" y="3.5" width="2.8" height="25" rx="1.4" fill="url(#i3k)"/><path d="M7.6 5h17l-3.6 5.8 3.6 5.8h-17z" fill="url(#i3t)"/><path d="M7.6 16.6h17" stroke="#0F6E69" stroke-width="1"/>'],
-    bulb: ["gold,ink", '<path d="M16 2.5a9.5 9.5 0 0 0-5.6 17.2c1 .8 1.6 1.8 1.6 3v.8h8v-.8c0-1.2.6-2.2 1.6-3A9.5 9.5 0 0 0 16 2.5z" fill="url(#i3g)"/><rect x="11.6" y="23.6" width="8.8" height="4.6" rx="1.6" fill="url(#i3k)"/>' + shine("M10.6 9.2a6.4 6.4 0 0 1 4.4-4")],
-    install: ["teal,dark,mint", '<rect x="8" y="2.5" width="16" height="27" rx="3.6" fill="url(#i3d)"/><rect x="10" y="5.4" width="12" height="19" rx="1.6" fill="url(#i3m)"/><path d="M16 9v9M12.5 14.6 16 18l3.5-3.4" stroke="#0F6E69" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" fill="none"/><circle cx="16" cy="27" r="1.1" fill="#8FD9CD"/>'],
-    refresh: ["teal", '<path d="M26.5 14A10.6 10.6 0 1 0 23.4 24" stroke="url(#i3t)" stroke-width="5.2" stroke-linecap="round" fill="none"/><path d="M28.6 7.2 27.6 16l-8.4-2.6z" fill="#0F6E69"/>'],
-    doc: ["leaf,mint", '<path d="M8 3h11l6 6v18.4a1.6 1.6 0 0 1-1.6 1.6H8a1.6 1.6 0 0 1-1.6-1.6V4.6A1.6 1.6 0 0 1 8 3z" fill="url(#i3l)"/><path d="M19 3v4.6a1.4 1.4 0 0 0 1.4 1.4H25z" fill="#C8F2E2"/><path d="M10.5 14h11M10.5 18h11M10.5 22h7" stroke="#F2FFFC" stroke-width="1.8" stroke-linecap="round"/>'],
-    sheet: ["teal,mint", '<path d="M8 3h11l6 6v18.4a1.6 1.6 0 0 1-1.6 1.6H8a1.6 1.6 0 0 1-1.6-1.6V4.6A1.6 1.6 0 0 1 8 3z" fill="url(#i3t)"/><path d="M19 3v4.6a1.4 1.4 0 0 0 1.4 1.4H25z" fill="#C8F2EC"/><path d="M10.5 13.5h11M10.5 17.5h11M10.5 21.5h11" stroke="#F2FFFC" stroke-width="1.8" stroke-linecap="round"/><path d="M15.5 12v11" stroke="#F2FFFC" stroke-width="1.4"/>'],
-    pencil: ["teal,dark,gold", '<path d="M21.4 4.6a3 3 0 0 1 4.2 0l1.8 1.8a3 3 0 0 1 0 4.2L12 26l-6.6 1.6L7 21z" fill="url(#i3t)"/><path d="M7 21l4.2 1.2L12 26l-6.6 1.6z" fill="url(#i3g)"/><path d="M5.4 27.6 6.3 24l2.6 2.7z" fill="#2A2D32"/><path d="M19.6 6.4l6 6" stroke="#0A4F52" stroke-width="1.4"/>'],
-    star: ["gold", '<path d="M16 3.2l3.9 7.9 8.7 1.3-6.3 6.1 1.5 8.7L16 23.1l-7.8 4.1 1.5-8.7-6.3-6.1 8.7-1.3z" fill="url(#i3g)" stroke="#C67A0C" stroke-width=".6" stroke-linejoin="round"/>' + shine("M11.2 12.4l3.4-.5")],
-    spark: ["teal,gold", '<path d="M14 3l2.6 7.4L24 13l-7.4 2.6L14 23l-2.6-7.4L4 13l7.4-2.6z" fill="url(#i3t)"/><path d="M24.5 18l1.4 3.6 3.6 1.4-3.6 1.4-1.4 3.6-1.4-3.6-3.6-1.4 3.6-1.4z" fill="url(#i3g)"/>'],
-    cal3: ["mint,teal", '<rect x="4" y="6.5" width="24" height="22.5" rx="6" fill="url(#i3m)" stroke="#8CCBC3" stroke-width=".9"/><path d="M4 12.5a6 6 0 0 1 6-6h12a6 6 0 0 1 6 6V14H4z" fill="url(#i3t)"/><rect x="9.2" y="3.4" width="3.2" height="6.4" rx="1.6" fill="#0B5A5E"/><rect x="19.6" y="3.4" width="3.2" height="6.4" rx="1.6" fill="#0B5A5E"/><circle cx="11" cy="20" r="1.8" fill="#0D5E63"/><circle cx="16" cy="20" r="1.8" fill="#0D5E63"/><circle cx="21" cy="20" r="1.8" fill="#2A9F94"/><circle cx="11" cy="24.6" r="1.8" fill="#2A9F94"/>'],
-    chart3: ["teal,dark,mint", '<path d="M3.6 20h5.4v8.2H3.6z" fill="url(#i3t)"/><path d="M11.6 15h5.4v13.2h-5.4z" fill="url(#i3t)"/><path d="M19.6 9.4H25v18.8h-5.4z" fill="url(#i3t)"/><path d="M9 20l2.2-1.8v8.2L9 28.2zM17 15l2.2-1.8v13.2L17 28.2zM25 9.4l2.2-1.8v18.8L25 28.2z" fill="url(#i3d)"/><path d="M4 13.2l7.2-5.6 4.4 3.1 8.6-7.2" fill="none" stroke="#0D5E63" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>'],
-    receipt3: ["mint,teal", '<path d="M7 3h18v26l-3-2.2-3 2.2-3-2.2-3 2.2-3-2.2L7 29z" fill="url(#i3m)" stroke="#8CCBC3" stroke-width=".9"/><path d="M11 9.5h10M11 14h10M11 18.5h6" stroke="#2A9F94" stroke-width="2.2" stroke-linecap="round"/><circle cx="21" cy="22" r="3.4" fill="url(#i3t)"/>'],
-    target3: ["teal,mint,dark", '<circle cx="16" cy="16" r="12.5" fill="url(#i3t)"/><circle cx="16" cy="16" r="8.4" fill="url(#i3m)"/><circle cx="16" cy="16" r="4.4" fill="url(#i3t)"/><path d="M16 16l9-9" stroke="#0A4F52" stroke-width="2.4" stroke-linecap="round"/><path d="M23 5.5l3.5 3.5-3 .5z" fill="url(#i3d)"/>'],
-    check3: ["mint,teal", '<rect x="4" y="6.5" width="24" height="22.5" rx="6" fill="url(#i3m)" stroke="#8CCBC3" stroke-width=".9"/><path d="M4 12.5a6 6 0 0 1 6-6h12a6 6 0 0 1 6 6V14H4z" fill="url(#i3t)"/><rect x="9.2" y="3.4" width="3.2" height="6.4" rx="1.6" fill="#0B5A5E"/><rect x="19.6" y="3.4" width="3.2" height="6.4" rx="1.6" fill="#0B5A5E"/><path d="M10.6 21.2l3.7 3.6 7.4-7.6" fill="none" stroke="#0D5E63" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/>'],
-    chat3: ["teal,dark,mint", '<path d="M6 3.5h13a4.5 4.5 0 0 1 4.5 4.5v6.5a4.5 4.5 0 0 1-4.5 4.5h-8l-4.6 3.6c-.5.4-1.3 0-1.3-.6v-3A4.5 4.5 0 0 1 1.5 14.5V8A4.5 4.5 0 0 1 6 3.5z" fill="url(#i3t)"/><path d="M14.5 11h12a4.5 4.5 0 0 1 4.5 4.5v6a4.5 4.5 0 0 1-4.5 4.5h-.5v3.3c0 .6-.7.9-1.2.5l-4.2-3.8h-6.1a4.5 4.5 0 0 1-4.5-4.5v-6a4.5 4.5 0 0 1 4.5-4.5z" fill="url(#i3m)" stroke="#8CCBC3" stroke-width=".9"/><circle cx="16" cy="18.5" r="1.8" fill="#0D5E63"/><circle cx="20.75" cy="18.5" r="1.8" fill="#0D5E63"/><circle cx="25.5" cy="18.5" r="1.8" fill="#0D5E63"/>'],
-    coin3: ["gold,ink", '<path d="M5 22.4v3.4c0 2.1 4.9 3.8 11 3.8s11-1.7 11-3.8V22.4z" fill="#B87710"/><ellipse cx="16" cy="22.4" rx="11" ry="3.8" fill="url(#i3g)"/><path d="M5 16.6v3.4c0 2.1 4.9 3.8 11 3.8s11-1.7 11-3.8V16.6z" fill="#B87710"/><ellipse cx="16" cy="16.6" rx="11" ry="3.8" fill="url(#i3g)"/><path d="M5 10.8v3.4c0 2.1 4.9 3.8 11 3.8s11-1.7 11-3.8V10.8z" fill="#B87710"/><ellipse cx="16" cy="10.8" rx="11" ry="3.8" fill="url(#i3g)"/><ellipse cx="16" cy="10.8" rx="6.6" ry="2.1" fill="none" stroke="#B87710" stroke-width="1.2"/>' + shine("M8.6 9.5c2.4-1.3 9.6-1.7 14.4-.4")],
-    hold3: ["teal,dark", '<rect x="6.5" y="4.5" width="7" height="23" rx="3.5" fill="url(#i3t)"/><rect x="18.5" y="4.5" width="7" height="23" rx="3.5" fill="url(#i3t)"/>' + shine("M9 7.5v6") + shine("M21 7.5v6")],
-    brief: ["teal,dark", '<rect x="11" y="4.5" width="10" height="5" rx="2" fill="none" stroke="#0A4F52" stroke-width="2.2"/><rect x="3.5" y="8.5" width="25" height="19" rx="3.4" fill="url(#i3t)"/><path d="M3.5 15.5h25" stroke="#0F6E69" stroke-width="1.6"/><rect x="14" y="13.6" width="4" height="4" rx="1" fill="#F2FFFC"/>']
-  };
-  const p = P[n]; if (!p) return "";
-  // the colours and the shadow live once for the whole page: with a copy inside each symbol, symbols went blank
-  // whenever the first copy sat on a page that wasn't showing
-  if (!document.getElementById("i3defs")) document.body.insertAdjacentHTML("afterbegin", `<svg id="i3defs" width="0" height="0" style="position:absolute" aria-hidden="true"><defs>${Object.values(T).join("")}${F}</defs></svg>`);
-  return `<svg class="i3" width="${s}" height="${s}" viewBox="0 0 32 32" aria-hidden="true"><g filter="url(#i3s)">${p[1]}</g></svg>`;
-}
-// each 3D symbol is drawn once and then copied: drawing it from text on every redraw was a good part of the time a page took to open
+// The symbols live in icons.js. Each is drawn once and then copied: drawing it from text on every redraw was a good part of the time a page took to open
 const I3C = new Map();
 function i3(n, s) { const k = n + "|" + s; let t = I3C.get(k); if (!t) { t = document.createElement("span"); t.className = "i3w"; t.setAttribute("aria-hidden", "true"); t.innerHTML = ico3d(n, s); I3C.set(k, t) } return t.cloneNode(true) }
 
