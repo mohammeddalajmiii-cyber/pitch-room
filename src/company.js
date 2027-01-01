@@ -234,7 +234,7 @@ function coAllDocs(body) {
     el("a", { class: "btn", href: "#company-new-invoice" }, nIc("plus"), "New invoice")));
   body.append(el("div", { class: "seg seg-wide", role: "group", "aria-label": "Show" },
     [["all", "All"], ["quote", "Quotations"], ["invoice", "Invoices"]].map(([v, l]) => el("button", { "aria-pressed": String(coDocFilter === v), onclick: () => { coDocFilter = v; render() } },
-      l + " (" + (v === "all" ? all.length : all.filter(d => d.type === v).length) + ")"))));
+      [l, (n => n ? el("span", { class: "seg-n" }, ` ${n}`) : null)(v === "all" ? all.length : all.filter(d => d.type === v).length)]))));
   body.append(list.length ? coDocRows(list) : el("div", { class: "mx-card mx-empty" }, el("b", {}, "Nothing here yet"), el("span", {}, "Saved quotations and invoices show up here, newest first.")));
   body.append(coKick("How a finished quotation looks"), coFileList(["example"]),
     el("p", { class: "co-small" }, "Quotations are numbered REF/ARD/YY/CLIENT-001, invoices INV/ARD/YY/001. One-time work is paid 50% to start and 50% on delivery, monthly services before each month. Documents are signed only, never stamped."));

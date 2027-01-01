@@ -51,7 +51,8 @@ async function clearUnusedLeads(list) {
     for (let i = 0; i < list.length; i += 400) { const b = writeBatch(db); list.slice(i, i + 400).forEach(l => b.delete(doc(db, "pleads", l.id))); await b.commit() }
   }, `Deleted ${list.length} unused ${list.length === 1 ? "number" : "numbers"}`);
 }
-const postAv = src => el("img", { class: "av", src: src || AV, alt: "", referrerpolicy: "no-referrer" });
+// someone's photo, or their initials when they have none
+const postAv = (src, who) => src ? el("img", { class: "av", src, alt: "", referrerpolicy: "no-referrer" }) : el("span", { class: "av ph-av", "aria-hidden": "true" }, initials(who));
 
 // Everything that happened in a group, newest first: messages, and calls the partners logged.
 function groupFeed(gid, posts, leads) {
@@ -63,14 +64,14 @@ function groupFeed(gid, posts, leads) {
 function groupChatItems(gid, canDelete) {
   const out = [];
   for (const p of pPosts) if (p.gid === gid) out.push({ id: p.id, by: p.by, name: p.by === me ? "You" : (p.name || "Someone"), photo: p.photo, role: p.team ? "team" : "partner", text: p.text || "", at: p.at || 0, canDelete: canDelete(p), ref: p });
-  for (const l of pLeads) if (l.gid === gid) for (const h of historyOf(l)) out.push({ system: true, at: h.at || 0, text: `\u260E ${h.by === me ? "You" : (h.name || "Someone")} marked ${leadTitle(l)} as ${LEAD_NAME[h.s] || "updated"}${h.note ? ": " + h.note : ""}` });
+  for (const l of pLeads) if (l.gid === gid) for (const h of historyOf(l)) out.push({ system: true, at: h.at || 0, text: `${h.by === me ? "You" : (h.name || "Someone")} marked ${leadTitle(l)} as ${LEAD_NAME[h.s] || "updated"}${h.note ? ": " + h.note : ""}` });
   return out.sort((a, b) => a.at - b.at).slice(-250);
 }
 function feedItem(it, { canDelete } = {}) {
   if (it.kind === "post") {
     const p = it.p;
     return el("article", { class: "post" + (p.team ? " team" : "") },
-      postAv(p.photo),
+      postAv(p.photo, p.by === me && !partnerMode ? realName(me) : p.name),
       el("div", { class: "post-body" },
         el("div", { class: "post-meta" }, el("b", {}, p.by === me ? "You" : (p.name || "Someone")), p.team ? el("span", { class: "chip" }, "Ardent Creative Studios") : null, el("span", {}, ago(p.at))),
         el("div", { class: "post-text" }, p.text)),
@@ -78,7 +79,7 @@ function feedItem(it, { canDelete } = {}) {
   }
   const { l, h } = it;
   return el("article", { class: "post call" },
-    el("span", { class: "call-dot" }, "☎"),
+    el("span", { class: "call-dot", "aria-hidden": "true" }, nIc("phone")),
     el("div", { class: "post-body" },
       el("div", { class: "post-meta" }, el("b", {}, h.by === me ? "You" : (h.name || "Someone")), el("span", {}, "updated " + leadTitle(l)), el("span", {}, ago(h.at))),
       el("div", { class: "row", style: "gap:8px" }, stPill(h.s), h.note ? el("span", { class: "post-text" }, h.note) : null)));
@@ -260,7 +261,7 @@ function stats(leads) {
 }
 
 function renderPartnerGroupTeam(box, gid) {
-  box.append(el("button", { class: "back", onclick: () => { phTab = "people"; location.hash = "partners" } }, "← Partners"));
+  box.append(el("button", { class: "back", onclick: () => { phTab = "people"; location.hash = "partners" } }, nIc("back"), "Partners"));
   const g = pGroups.find(x => x.id === gid);
   if (!g && !pLoaded) { box.append(skelRows(5)); return }
   if (!g) { box.append(el("div", { class: "empty" }, "This group isn't here anymore.")); return }
@@ -273,11 +274,11 @@ function renderPartnerGroupTeam(box, gid) {
 
   if (pgTab === "updates") {
     pSetSeen(gid);
-    box.append(el("div", { class: "chat-who", style: "margin-top:12px" }, el("span", { class: "teamdot big" }, "#"), el("span", { class: "who-n" }, el("b", {}, g.name + " group"), el("span", { class: "label" }, `The Ardent Creative Studios team and the ${people.length} ${people.length === 1 ? "partner" : "partners"} in ${g.name}`))),
+    box.append(el("div", { class: "chat-who", style: "margin-top:12px" }, el("span", { class: "teamdot big" }, "#"), el("span", { class: "who-n" }, el("b", {}, g.name), el("span", { class: "label" }, `The Ardent Creative Studios team and ${people.length} ${people.length === 1 ? "partner" : "partners"}`))),
       chatView(groupChatItems(gid, () => true), { onDelete: m => write(() => deleteDoc(doc(db, "pposts", m.id)), "Message deleted"), empty: "No messages yet. Say hi to the partners in " + g.name + "." }),
       chatComposer("pgmsg-" + gid, `Message everyone in ${g.name}`, t => write(() => setDoc(doc(db, "pposts", uid()), { gid, by: me, name: teamName(), photo: photoOf(me) === AV ? "" : photoOf(me), team: true, text: t, at: Date.now() }))),
       ...(people.filter(m => m.uid).length ? [el("div", { class: "row", style: "gap:6px;margin-top:10px" }, el("span", { class: "label" }, "Message privately:"),
-        people.filter(m => m.uid).map(m => el("button", { class: "pchip partnerchip", onclick: () => { location.hash = "dm-" + m.uid } }, postAv(m.photo), (m.name || m.email).split(" ")[0])))] : []));
+        people.filter(m => m.uid).map(m => el("button", { class: "pchip partnerchip", onclick: () => { location.hash = "dm-" + m.uid } }, postAv(m.photo, m.name || m.email), (m.name || m.email).split(" ")[0])))] : []));
   }
 
   if (pgTab === "leads") {
@@ -369,7 +370,7 @@ function renderPartnerGroupTeam(box, gid) {
       const did = pLeads.filter(l => l.gid === gid && historyOf(l).some(h => m.uid && h.by === m.uid)).length;
       const won = pLeads.filter(l => l.gid === gid && l.status === "won" && m.uid && l.claimBy === m.uid).length;
       list.append(el("article", { class: "idea", style: "gap:6px" },
-        el("div", { class: "row" }, postAv(m.photo), el("b", {}, m.name || m.email), el("span", { class: "spacer" }),
+        el("div", { class: "row" }, postAv(m.photo, m.name || m.email), el("b", {}, m.name || m.email), el("span", { class: "spacer" }),
           pDelMember === m.id
             ? el("button", { class: "btn small danger-btn", onclick: () => { pDelMember = null; write(() => deleteDoc(doc(db, "pmembers", m.id)), "Removed. They can't open the partner area anymore") } }, "Yes, remove")
             : el("button", { class: "btn quiet small", onclick: () => { pDelMember = m.id; render() } }, "Remove")),
@@ -408,7 +409,7 @@ function renderPartnerGroupTeam(box, gid) {
     const rn = el("input", { class: "noteinput", id: "pgrn-" + gid, maxlength: "40", placeholder: g.name });
     const row = (title, sub, ...ctrl) => el("div", { class: "setrow" }, el("div", { class: "setrow-t" }, el("b", {}, title), sub ? el("span", {}, sub) : null), el("div", { class: "setrow-c" }, ...ctrl));
     box.append(el("div", { class: "idea", style: "margin-top:12px;gap:0" },
-      row("Group name", "Partners see it at the top of their page.", el("div", { class: "addtask", style: "margin:0;flex-wrap:nowrap" }, rn, el("button", { class: "btn", onclick: () => { const v = rn.value.trim(); if (!v || v === g.name) return; rn.value = ""; write(() => updateDoc(doc(db, "pgroups", gid), { name: v }), "Renamed") } }, "Rename"))),
+      row("Group name", "Partners see it at the top of their page.", el("div", { class: "addtask", style: "margin:0;flex-wrap:nowrap" }, rn, el("button", { class: "btn", onclick: () => { const v = rn.value.trim(); if (!v || v === g.name) { toast(v ? "That's already its name" : "Type the new name first"); rn.focus(); return } rn.value = ""; write(() => updateDoc(doc(db, "pgroups", gid), { name: v }), "Renamed") } }, "Rename"))),
       row("Link for partners", SITE_LINK, el("button", { class: "btn small", onclick: async () => { try { await navigator.clipboard.writeText(SITE_LINK); toast("Link copied") } catch { toast(SITE_LINK, 5000) } } }, "Copy")),
       row("In this group", `${people.length} ${people.length === 1 ? "partner" : "partners"} · ${leads.length} numbers · made ${g.createdAt ? fmtDay(g.createdAt) : ""}`, el("button", { class: "btn small quiet", onclick: () => { pgTab = "people"; render() } }, "Manage people")),
       row("Delete group", "Removes its partners' access, all its numbers and updates. This can't be undone.",
@@ -755,7 +756,7 @@ function phSheet(title, build) {
   const card = el("div", { class: "leadpick-card ph-sheetcard", role: "dialog", "aria-modal": "true", "aria-label": title });
   const wrap = el("div", { class: "leadpick ph-sheet", onclick: e => { if (e.target === wrap) close() } }, card);
   document.addEventListener("keydown", esc);
-  card.append(el("div", { class: "row" }, el("h2", { style: "margin:0" }, title), el("span", { class: "spacer" }), el("button", { class: "x", "aria-label": "Close", onclick: close }, "✕")));
+  card.append(el("div", { class: "row" }, el("h2", { style: "margin:0" }, title), el("span", { class: "spacer" }), el("button", { class: "x", "aria-label": "Close", onclick: close }, nIc("x"))));
   build(card, close);
   document.body.append(wrap);
   const f = card.querySelector("input:not([type=checkbox]),textarea,select"); if (f) setTimeout(() => f.focus(), 30);
@@ -1034,7 +1035,7 @@ function renderPartnerChat(box, dmWith) {
       el("button", { class: "pchip", "aria-pressed": String(!dmWith), onclick: () => { location.hash = "updates" } }, el("span", { class: "teamdot" }, "#"), pGroup.name, gUnread && dmWith ? el("span", { class: "count" }, gUnread) : null),
       list.length ? el("span", { class: "chipsep" }, "Message privately") : null,
       list.map(x => el("button", { class: "pchip", "aria-pressed": String(dmWith === x.u), title: x.n ? "Private chat with " + x.n : "Private chat", onclick: () => { location.hash = "pdm-" + x.u } },
-        postAv(x.p), fName(x.n) || "Ardent", pDmUnread(x.t) && dmWith !== x.u ? el("span", { class: "count" }, "1") : null))));
+        postAv(x.p, x.n || "Ardent"), fName(x.n) || "Ardent", pDmUnread(x.t) && dmWith !== x.u ? el("span", { class: "count" }, "1") : null))));
   if (!dmWith) {
     box.append(el("div", { class: "chat-who" }, el("span", { class: "teamdot big" }, "#"), el("span", { class: "who-n" }, el("b", {}, pGroup.name + " group"), el("span", { class: "label" }, "You, the other partners here and the Ardent Creative Studios team"))),
       chatView(groupChatItems(pGid, p => p.by === me), { onDelete: m => write(() => deleteDoc(doc(db, "pposts", m.id)), "Message deleted"), empty: "No messages yet. Tell the team how it's going: calls today, good leads, questions." }),
@@ -1044,7 +1045,7 @@ function renderPartnerChat(box, dmWith) {
   }
   if (!who) { box.append(skelChat()); return }
   const nm = who.n || "Ardent Creative Studios", tt = t || {};
-  box.append(el("div", { class: "chat-who" }, postAv(who.p), el("span", { class: "who-n" }, el("b", {}, nm), el("span", { class: "rolebadge" }, "Ardent Creative Studios")), el("span", { class: "who-lock" }, "\u{1F512} only you two see this")));
+  box.append(el("div", { class: "chat-who" }, postAv(who.p, nm), el("span", { class: "who-n" }, el("b", {}, nm), el("span", { class: "rolebadge" }, "Ardent Creative Studios")), el("span", { class: "who-lock" }, "\u{1F512} only you two see this")));
   if (pDmOff) box.append(el("p", { class: "label", style: "margin:0 2px 8px;text-transform:none;letter-spacing:0" }, "Private messages aren't switched on yet. Ask the team to update the database rules."));
   const msgs = (pDmMsgs[tid] || []).map(m => ({ id: m.id, by: m.by, name: m.by === me ? "You" : (m.by === who.u ? nm : (tt.names || {})[m.by] || nm), photo: m.by === who.u ? who.p : (tt.photos || {})[m.by], role: (tt.roles || {})[m.by] || "team", text: m.text || "", at: m.at || 0, file: m.file }));
   box.append(chatView(msgs, { empty: `No messages yet. Say hi to ${fName(nm)}: only the two of you see this chat.` }),
@@ -1117,7 +1118,7 @@ function openLeadPicker(text) {
   const card = el("div", { class: "leadpick-card", role: "dialog", "aria-modal": "true", "aria-label": "Put numbers in a group" });
   const wrap = el("div", { class: "leadpick", onclick: e => { if (e.target === wrap) close() } }, card);
   document.addEventListener("keydown", esc);
-  const head = el("div", { class: "row" }, el("h2", { style: "margin:0" }, "Put numbers in a group"), el("span", { class: "spacer" }), el("button", { class: "x", "aria-label": "Close", onclick: close }, "✕"));
+  const head = el("div", { class: "row" }, el("h2", { style: "margin:0" }, "Put numbers in a group"), el("span", { class: "spacer" }), el("button", { class: "x", "aria-label": "Close", onclick: close }, nIc("x")));
   if (!groups.length) {
     card.append(head, el("p", { class: "lede" }, "There are no partner groups yet. Make a group for the country first, then come back to this message."),
       el("div", { class: "row" }, el("span", { class: "spacer" }), el("button", { class: "btn primary", onclick: () => { close(); location.hash = "partners" } }, "Go to Partners")));

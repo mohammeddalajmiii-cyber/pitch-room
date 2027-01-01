@@ -129,7 +129,7 @@ function moneySetup(p) {
 function teamPeople(p, { planner, joined }) {
   const members = teamOf(p), pls = plannerIds(p), boss = isAdmin || p.author === me, inv = invitesOf(p), reqs = joinReqsOf(p), picking = invitePick === p.id;
   const sending = teamIds().filter(u => invSending.has(p.id + ":" + u) && !inv.some(x => x.u === u) && !members.includes(u));
-  const others = teamIds().filter(u => !members.includes(u) && !inv.some(x => x.u === u) && !sending.includes(u) && !(p.joinReqs || {})[u]);
+  const others = teamIds().filter(u => u !== me && !members.includes(u) && !inv.some(x => x.u === u) && !sending.includes(u) && !(p.joinReqs || {})[u]);
   const open = u => tasksOf(p).filter(t => !t.done && isAssignee(t, u)).length;
   const sorted = [...members].sort((a, b) => pls.includes(b) - pls.includes(a) || (b === p.author) - (a === p.author));
   const row = (u, sub, ...acts) => el("div", { class: "tm-r" }, av(u), el("span", { class: "tm-t" }, el("b", { dir: "auto" }, u === me ? "You" : name(u)), el("small", {}, sub)), ...acts.filter(Boolean));

@@ -87,7 +87,7 @@ function claudeSettings() {
 
   // where you stand
   box.append(card(
-    el("div", { class: "row" }, el("h3", {}, "Claude"), el("span", { class: "spacer" }), el("span", { class: "mstat " + (on ? "paid" : "due") }, on ? "✓ Connected" : "Not connected")),
+    el("div", { class: "row" }, el("h3", {}, "Your connection"), el("span", { class: "spacer" }), el("span", { class: "mstat " + (on ? "paid" : "due") }, on ? "✓ Connected" : "Not connected")),
     el("p", { class: "lede", style: "margin:0" }, "Ask Claude to do things in Pitch Room for you, from the Claude app on your phone or computer. For example: “What's due this week?”, “Add 3 tasks to the website project for Omar” or “Mark the logo task done”."),
     on ? el("div", { class: "row", style: "gap:8px" }, el("span", { class: "label", style: plain + ";flex:1 1 200px" }, `Connected ${fmtDay(((people[me] || {}).claude || {}).at || Date.now())}. Claude asks you before it deletes or posts anything.`),
       el("button", { class: "btn quiet small", onclick: claudeDisconnect }, "Disconnect")) : null));

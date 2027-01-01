@@ -408,9 +408,9 @@ function accessSection() {
         : el("span", { class: "label" }, "No projects yet."))
       : null;
   const what = { team: "Sees everything: ideas, projects, chat, money and partners.", creator: "A team member who can also change Pitch Room itself: features, fixes and design. They get its code on GitHub. Money, the team list and database rules stay yours.", partner: "Sees only their group's numbers, updates and info, plus projects you add them to.", client: "Sees only their project's progress, next step, files and updates." }[accessRole];
-  const sec = el("section", { class: "idea" }, el("div", { class: "row" }, el("h3", {}, "People and access"), el("span", { class: "spacer" }), el("span", { class: "label" }, "Only you see this")),
+  const sec = el("section", { class: "idea" }, el("div", { class: "row" }, el("h3", {}, "Add someone"), el("span", { class: "spacer" }), el("span", { class: "label" }, "Only you see this")),
     el("p", { style: "margin:0;font-size:14px" }, "Everyone signs in on the same link with Google, using exactly the email you add here. What they see depends on who they are."),
-    el("div", { class: "seg seg-wide", role: "group", "aria-label": "Add as" }, ["team", "creator", "partner", "client"].map(r => el("button", { "aria-pressed": String(accessRole === r), onclick: () => { accessRole = r; render() } }, ROLE_NAME[r]))),
+    el("div", { class: "seg seg-wide", role: "group", "aria-label": "Add as" }, ["team", "creator", "partner", "client"].map(r => el("button", { "aria-pressed": String(accessRole === r), onclick: () => { accessRole = r; render() } }, r === "team" ? "Team" : ROLE_NAME[r]))),
     el("p", { class: "label", style: "margin:0;text-transform:none;letter-spacing:0" }, what),
     em, accessRole === "partner" ? nm : null, pick,
     el("div", { class: "row" }, el("span", { class: "spacer" }), el("button", { class: "btn primary", onclick: add }, "Add " + ROLE_NAME[accessRole].toLowerCase())));

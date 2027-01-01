@@ -102,7 +102,7 @@ function fundPage(box, all, F) {
 // a closed line that opens; it stays open through the page drawing itself again
 const mpOpen = new Set();
 function mpMore(title, ...inside) {
-  const key = title.replace(/[\d,.]+/g, ""), d = el("details", { class: "mp-more", open: mpOpen.has(key) ? "" : null }, el("summary", {}, el("span", {}, title), nIc("down")), el("div", {}, inside));
+  const key = title.replace(/[\d,.]+/g, ""), d = el("details", { class: "mp-more", open: mpOpen.has(key) ? "" : null }, el("summary", {}, el("span", {}, title), nIc("down")), el("div", {}, inside.flat(2)));
   d.addEventListener("toggle", () => { d.open ? mpOpen.add(key) : mpOpen.delete(key) });
   return d;
 }
@@ -175,7 +175,7 @@ function rulesAdmin(box, F, R, ver) {
       ...(changed ? { version: ver + 1, setAt: Date.now(), reviewAt: nextReview(v.reviewMonths), prev: { fundPct: R.fundPct, findPct: R.findPct, finderMonths: R.finderMonths, pauseAfterLate: R.pauseAfterLate, reviewMonths: R.reviewMonths, version: ver, note: null } } : {}) }, { merge: true }),
       changed ? "Rules updated. Everyone will be asked to agree again" : "Saved");
   };
-  box.append(el("section", { class: "mp-card mform mp-form" }, el("h2", {}, "Change the numbers"), fieldRow("Team fund %", fp), fieldRow("Finder %", fd), fieldRow("Finder months (monthly deals)", fm), fieldRow("Pause after months late", pa), fieldRow("Review every (months)", rv), fieldRow("Who holds the fund", holder),
+  box.append(el("section", { class: "mp-card mform mp-form" }, el("h2", {}, "Change the numbers"), fieldRow("Team fund, %", fp), fieldRow("Who brought the client, %", fd), fieldRow("On monthly deals they get it for (months)", fm), fieldRow("Stop work after (months late)", pa), fieldRow("Review the numbers every (months)", rv), fieldRow("Who holds the fund", holder),
     el("p", {}, "Changing a number asks everyone to agree again. Deals already set up keep their own %."),
     el("div", { class: "mp-ga end" }, el("button", { class: "btn", onclick: () => { editRules = false; render() } }, "Cancel"), el("button", { class: "btn primary", onclick: save }, "Save rules"))));
 }

@@ -469,7 +469,7 @@ function pushSettings() {
 // the one-time server setup, on its own page under More settings (admin only)
 function pushServerSettings() {
   const srv = pushServerState; if (!srv) setTimeout(pushServerCheck, 0);
-  const box = el("section", { class: "idea alertsetup" }, el("div", { class: "row" }, el("h3", {}, "Alert server"), el("span", { class: "spacer" }),
+  const box = el("section", { class: "idea alertsetup" }, el("div", { class: "row" }, el("h3", {}, "Is it working?"), el("span", { class: "spacer" }),
     el("span", { class: "mstat " + (srv === "ok" ? "paid" : "due") }, srv === "ok" ? "✓ Working" : !srv || srv === "checking" ? "Checking…" : srv === "none" ? "Not set up" : srv === "nokey" ? "Needs its key" : "Not answering")));
   {
     const inp = el("input", { class: "noteinput", style: "flex:1 1 240px", placeholder: "https://pitch-room-push.yourname.workers.dev", "aria-label": "Alert server address", value: pushUrl });
