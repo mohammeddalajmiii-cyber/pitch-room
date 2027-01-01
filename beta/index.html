@@ -17,7 +17,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:image" content="https://mohammeddalajmiii-cyber.github.io/pitch-room/og.png?v=4">
 <meta name="apple-mobile-web-app-title" content="Pitch Room">
-<meta name="build" content="20270101211645">
+<meta name="build" content="20270101214048">
 <link rel="manifest" href="manifest.json?v=5">
 <link rel="icon" href="favicon.ico" sizes="48x48">
 <link rel="icon" href="torch-32.png" type="image/png" sizes="32x32">
@@ -52,7 +52,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://firestore.googleapis.com">
-<link rel="modulepreload" href="assets/app-20270101211645.js">
+<link rel="modulepreload" href="assets/app-20270101214048.js">
 <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js">
 <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js">
 <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js">
@@ -1520,8 +1520,6 @@ html.nc-lock,html.nc-lock body{overflow:hidden;overscroll-behavior:none}
 .nc-wave{flex:1;display:flex;align-items:center;gap:2px;height:28px;min-width:0}
 .nc-wave i{flex:1;border-radius:2px;background:var(--faint);opacity:.55}
 .nc-wave i.on{background:var(--t);opacity:1}
-.nc-play.busy{animation:ncbusy 900ms ease-in-out infinite}
-@keyframes ncbusy{50%{opacity:.45}}
 .nc-m.mine .nc-b:not(.rich) .nc-wave i{background:#fff;opacity:.45}
 .nc-m.mine .nc-b:not(.rich) .nc-wave i.on{opacity:1}
 .nc-vmeta{display:grid;gap:2px;justify-items:end;font-size:11.5px;color:var(--muted);flex:none}
@@ -1592,22 +1590,10 @@ html.nc-lock,html.nc-lock body{overflow:hidden;overscroll-behavior:none}
 .nc-send:hover{background:color-mix(in srgb,var(--t) 85%,#000)!important}
 .nc-send .nic{width:19px;height:19px}
 @media (hover:none){.nc-emo{display:none!important}}
-.nc-rec{display:flex;align-items:center;gap:10px;height:42px}
-.nc-recdot{width:10px;height:10px;border-radius:50%;background:var(--graphite);animation:ncpulse 1s infinite}
-@keyframes ncpulse{50%{opacity:.25}}
-.nc-rect{font-variant-numeric:tabular-nums;font-weight:700}
-.nc-recwave{flex:1;display:flex;gap:2px;align-items:center;height:24px;min-width:0}
-.nc-recwave i{flex:1;background:var(--t);border-radius:2px;opacity:.8;transition:height 100ms linear}
 /* voice: holding the mic never selects text or opens the phone's pop-up menu */
 #chat-send,#nc-rec,#nc-rec *{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 #chat-send{touch-action:none}
 html.rec-press,html.rec-press *{-webkit-user-select:none!important;user-select:none!important;-webkit-touch-callout:none!important}
-.nc-rechint{display:none;font-size:13px;font-weight:600;color:var(--muted);white-space:nowrap;transition:color 120ms}
-.nc-rechint.go{color:var(--drop)}
-html.rec-hold .nc-rechint{display:inline}
-html.rec-hold #nc-rec-x{display:none}
-html.rec-hold .nc-rec{transform:translateX(var(--rec-dx,0px))}
-html.rec-hold .nc-recwave{min-width:40px}
 .nc-readonly{display:flex;align-items:center;gap:10px;flex-wrap:wrap;justify-content:space-between;font-size:14px;color:var(--muted);padding:4px 6px}
 .nc-pop{position:absolute;left:10px;bottom:calc(100% + 6px);background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:6px;z-index:5;min-width:250px;max-width:calc(100% - 20px);animation:ncrise 220ms var(--ez)}
 .nc-it{display:flex!important;align-items:center;gap:12px;width:100%;padding:9px 10px!important;border-radius:12px;text-align:left;font-weight:600;font-size:14.5px}
@@ -4726,6 +4712,113 @@ html:not([data-theme="light"]) .nc-fail{color:#FFB3A6}
 .upchip>*{opacity:.66}
 @media (prefers-reduced-motion:reduce){.nc-m.fly,.nc-tick.in,.nc .att-chip{animation:none}.up circle.v{transition:none}}
 
+.sr-only{position:absolute!important;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+#chatform{position:relative}
+.nc-rec,.nc-halo,.rec-lock{--red:#C4473A}
+html:not([data-theme="light"]) .nc-rec{--red:#FF9384}
+.nc-rec{display:none;position:absolute;left:0;right:54px;bottom:calc(50% - 23px);height:46px;z-index:4;align-items:center;gap:10px;padding:0 16px;border-radius:23px;color:var(--ink);background:var(--rec-bg);box-shadow:inset 0 0 0 1.5px var(--rec-line);overflow:hidden}
+:root[data-theme="light"]{--rec-bg:#F8FCFB;--rec-line:rgba(15,106,98,.22)}
+:root:not([data-theme="light"]){--rec-bg:#16403D;--rec-line:rgba(159,221,211,.24)}
+[data-rec] .nc-rec{display:flex}
+[data-rec="hold"] .nc-rec>*,[data-rec="free"] .nc-rec>.nc-recx{animation:recin .2s cubic-bezier(.2,.85,.25,1)}
+@keyframes recin{from{opacity:0;transform:translateX(18px)}}
+.nc-recdot{width:10px;height:10px;border-radius:50%;background:var(--red);flex:none;animation:recdot 1.3s ease-in-out infinite!important}
+@keyframes recdot{50%{opacity:.28}}
+.rec-wait .nc-recdot{background:var(--muted)}
+.nc-rect{font-variant-numeric:tabular-nums;font-weight:700;font-size:15px;min-width:34px;flex:none}
+.nc-recwave{flex:1;min-width:0;width:0;height:28px;color:var(--rec-ink);opacity:calc(1 - var(--rc,0)*2.2)}
+:root[data-theme="light"]{--rec-ink:#0F6A62}
+:root:not([data-theme="light"]){--rec-ink:#9FDDD3}
+.nc-rechint{display:none;align-items:center;gap:2px;font-size:13.5px;font-weight:600;color:var(--muted);white-space:nowrap;flex:none;translate:calc(var(--rx,0px)*.8) 0;opacity:calc(1 - var(--rc,0))}
+.nc-rechint .nic{width:15px;height:15px;animation:rechint 1.5s ease-in-out infinite}
+@keyframes rechint{50%{transform:translateX(-4px)}}
+[data-rec="hold"] .nc-rechint{display:inline-flex}
+.nc-recx{display:none;width:44px;height:44px;margin:0 -6px 0 -14px;border:0;background:none;color:var(--ink);border-radius:50%;place-items:center;cursor:pointer;flex:none}
+.nc-recx .nic{width:21px;height:21px}
+[data-rec="free"] .nc-recx,[data-rec="gone"] .nc-recx{display:grid}
+
+[data-rec="gone"] .nc-rec{animation:recbar .42s ease-in forwards}
+[data-rec="gone"] .nc-rec>:not(.nc-recx){animation:recaway .2s ease-in forwards!important}
+[data-rec="gone"] .nc-recx{color:var(--red);animation:recbin .36s cubic-bezier(.3,1.4,.5,1)}
+@keyframes recaway{to{opacity:0;transform:translateX(-60px)}}
+@keyframes recbin{0%{transform:scale(.6)}55%{transform:scale(1.25) rotate(-9deg)}100%{transform:none}}
+@keyframes recbar{0%,62%{opacity:1}100%{opacity:0}}
+
+html #chat-send#chat-send{z-index:6;position:relative;transition:scale .18s cubic-bezier(.2,1.2,.35,1),translate .2s cubic-bezier(.2,.85,.25,1)!important}
+html [data-rec="hold"] #chat-send#chat-send{scale:1.5;translate:var(--rx,0) var(--ry,0);transform:none!important;transition:scale .18s cubic-bezier(.2,1.2,.35,1)!important}
+.nc-halo{position:absolute;right:0;bottom:calc(50% - 22px);width:44px;height:44px;border-radius:50%;z-index:5;pointer-events:none;opacity:0;background:var(--rec-ink);scale:1;transition:opacity .16s,scale .18s;will-change:transform}
+[data-rec="hold"] .nc-halo{opacity:.2;scale:1.5;translate:var(--rx,0) var(--ry,0)}
+[data-rec="free"] .nc-halo{opacity:.2}
+.rec-wait .nc-halo{opacity:0!important}
+.rec-lock{position:absolute;right:0;bottom:calc(50% + 46px);width:44px;height:84px;border-radius:22px;z-index:5;pointer-events:none;display:grid;justify-items:center;align-content:space-between;padding:13px 0 14px;color:var(--ink);background:var(--rec-bg);box-shadow:inset 0 0 0 1.5px var(--rec-line),0 10px 22px -12px rgba(8,60,56,.45);opacity:0;transform:translateY(16px) scale(.9);transition:opacity .14s,transform .18s cubic-bezier(.2,.85,.25,1)}:where(html:not([data-theme="light"])) .rec-lock{box-shadow:inset 0 0 0 1.5px var(--rec-line),0 10px 22px -12px rgba(0,0,0,0.55)}
+.rec-lock .nic{width:19px;height:19px;translate:0 calc(var(--rl,0)*6px)}
+.rec-lock i{width:9px;height:9px;border:solid currentColor;border-width:2px 0 0 2px;border-radius:1px;rotate:45deg;opacity:.6;animation:reclock 1.5s ease-in-out infinite}
+@keyframes reclock{50%{transform:translate(-3px,-3px)}}
+[data-rec="hold"]:not(.rec-wait) .rec-lock{opacity:calc(1 - var(--rc,0)*1.6);transform:translateY(calc(var(--rl,0)*-10px));transition-delay:.22s,.22s}
+[data-rec="gone"] .rec-lock{transition:none}
+
+.nc-play{position:relative}
+.nc-play.busy::after{content:"";position:absolute;inset:-4px;border-radius:50%;border:2.5px solid transparent;border-top-color:currentColor;border-right-color:currentColor;color:var(--rec-ink);opacity:.9;animation:ringturn .8s linear infinite}
+.nc-m.mine .nc-play.busy::after{color:#fff}
+html .nc-m.mine .nc-b.nc-b .nc-play .nic,html .nc-m.mine .nc-b.nc-b .nc-play .nic svg{color:#0F6A62!important}:where(html:not([data-theme="light"])) html .nc-m.mine .nc-b.nc-b .nc-play .nic,:where(html:not([data-theme="light"])) html .nc-m.mine .nc-b.nc-b .nc-play .nic svg{color:#8ED8CB!important}
+.nc-wave{cursor:pointer}
+.nc-wave i{transition:opacity .1s}
+html .nc-voice.nc-voice>.up{position:absolute;left:0;top:50%;right:auto;bottom:auto;width:36px;height:36px;margin:-18px 0 0;background:rgba(255,255,255,.16)}:where(html:not([data-theme="light"])) html .nc-voice.nc-voice>.up{background:rgba(255,255,255,0.013)}
+html .nc-voice.nc-voice>.up>svg{inset:0;width:36px;height:36px}
+[data-send="up"] .nc-play{visibility:hidden}
+@media (prefers-reduced-motion:reduce){.nc-rec,.nc-rec *,.rec-lock i{animation:none!important}html #chat-send#chat-send,.rec-lock,.nc-halo{transition:none!important}}
+
+
+@keyframes ringturn{to{transform:rotate(360deg)}}
+@keyframes skin2{from{opacity:0}}
+.ring{display:inline-block;width:16px;height:16px;border-radius:50%;border:2px solid currentColor;border-right-color:transparent;border-bottom-color:transparent;opacity:.85;flex:none;animation:ringturn .8s linear infinite}
+.busy-l{display:inline-flex;align-items:center;gap:9px}
+:root[data-theme="light"]{--sk:rgba(13,90,83,.1);--sk-card:rgba(255,255,255,.72);--sk-veil:rgba(244,250,249,.75)}
+:root:not([data-theme="light"]){--sk:rgba(196,232,226,.11);--sk-card:rgba(196,232,226,.05);--sk-veil:rgba(8,36,35,.6)}
+.toast{width:max-content}
+.lightbox{background:rgba(5,24,23,.96)!important}:where(html:not([data-theme="light"])) .lightbox{background:rgba(15,106,98,0.96)!important}
+
+.skel{position:relative;overflow:hidden;animation:skin2 .2s ease-out .12s backwards}
+.skel::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(100deg,transparent 20%,var(--sk-veil) 50%,transparent 80%);transform:translateX(-100%);animation:skpass 1.5s ease-in-out infinite}
+@keyframes skpass{60%,100%{transform:translateX(100%)}}
+.wt{display:block;background:var(--sk);border-radius:8px;max-width:100%}
+.wt-ic{width:40px;height:40px;border-radius:14px;flex:none}
+.wt-card{background:var(--sk-card);border-radius:22px;padding:18px;display:grid;gap:14px;align-content:start}
+.wt-row{display:flex;align-items:center;gap:13px;min-height:52px}
+.wt-row+.wt-row{border-top:1px solid var(--line);padding-top:14px}
+.wt-row>div{flex:1;display:grid;gap:9px}
+.wt-head{display:grid;gap:12px;padding:8px 2px 20px}
+.wt-tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:12px}
+.wt-cols{display:grid;gap:12px}
+.wt-chat{display:flex;flex-direction:column;gap:9px;padding:16px 2px;margin-top:auto;width:100%;box-sizing:border-box}
+.wt-chat .wt{border-radius:20px 20px 20px 6px;max-width:420px}
+.wt-chat .b{align-self:flex-end;border-radius:20px 20px 6px 20px}
+.wt-paper{background:#fff;border-radius:10px;aspect-ratio:210/297;padding:12% 10%;display:grid;gap:13px;align-content:start;box-shadow:0 10px 26px -18px rgba(8,40,38,.5);--sk:rgba(13,90,83,.1);--sk-veil:rgba(255,255,255,.8)}:where(html:not([data-theme="light"])) .wt-paper{background:#2A403E;box-shadow:0 10px 26px -18px rgba(0,0,0,0.55)}
+.wt-paper>span{height:14px}
+@media (min-width:1024px){.wt-cols{grid-template-columns:1.5fr 1fr;align-items:start}#app-wait{padding-top:12px}}
+#app-wait:empty{display:none}
+html.app-wait #app>section[id^="view-"]{display:none!important}
+.wait-ring{display:grid;justify-items:center;gap:14px;color:#fff}
+.wait-ring svg{width:52px;height:52px;animation:ringturn .9s linear infinite}
+.wait-ring circle{fill:none;stroke:currentColor;stroke-width:3.5;opacity:.2}
+.wait-ring .v{opacity:1;stroke-linecap:round;transition:stroke-dashoffset .3s ease-out}
+.wait-ring.fills svg{animation:none;transform:rotate(-90deg)}
+.wait-ring p{margin:0;font-size:15px;font-weight:600;color:#fff}.wait-ring p:empty{display:none}
+.wait-ring.over{position:absolute;left:50%;top:50%;margin:-34px 0 0 -34px;width:68px;height:68px;border-radius:50%;background:rgba(6,28,27,.6);place-content:center;gap:0;pointer-events:none;animation:skin2 .2s ease-out .15s backwards}:where(html:not([data-theme="light"])) .wait-ring.over{background:rgba(15,106,98,0.6)}
+.wait-ring.over svg{width:44px;height:44px}
+.lb-body{position:relative}
+.fail-card{display:grid;justify-items:center;gap:8px;text-align:center;max-width:380px;margin:clamp(28px,12vh,120px) auto;padding:0 20px;color:var(--ink)}
+.fail-card b{font-size:19px;letter-spacing:-.01em}
+.fail-card p{margin:0;color:var(--muted);font-size:15px;line-height:1.5}
+.fail-ic{display:grid;place-items:center;width:56px;height:56px;border-radius:50%;background:var(--accent-soft);color:var(--accent);margin-bottom:6px}
+.fail-ic .nic{width:24px;height:24px}
+.fail-btns{display:flex;gap:10px;margin-top:10px;flex-wrap:wrap;justify-content:center}
+.broke{display:none!important}
+.bt-line{display:block;width:120px;height:3px;border-radius:2px;margin:6px auto 0;overflow:hidden;background:var(--sk)}
+.bt-line i{display:block;width:44px;height:100%;border-radius:2px;background:var(--accent);animation:btline 1.15s ease-in-out infinite}
+@keyframes btline{from{transform:translateX(-46px)}to{transform:translateX(122px)}}
+@media (prefers-reduced-motion:reduce){.skel::after{animation:none;opacity:0}.ring,.wait-ring svg,.nc-play.busy::after{animation-duration:2.4s}.bt-line i{animation-duration:3s}}
+
 </style>
 </head>
 <body>
@@ -4951,7 +5044,7 @@ html.tb-up #app{visibility:hidden}
     <svg class="mark mark-lg" viewBox="0 0 60 100" aria-hidden="true"><defs><linearGradient id="bt-fall-g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#CDEBE6" stop-opacity=".62"/><stop offset=".42" stop-color="#A8D8D0" stop-opacity=".16"/><stop offset="1" stop-color="#A8D8D0" stop-opacity="0"/></linearGradient></defs><path class="t-f" d="M30 2C40 12 45 22 45 34A15 15 0 0 1 15 34C15 22 20 12 30 2Z"/><path class="t-i" d="M30 21C34.5 26.5 36.5 31 36.5 38A6.5 6.5 0 0 1 23.5 38C23.5 31 25.5 26.5 30 21Z"/><path class="t-h" d="M20 66A10 10 0 0 1 40 66L36.5 92A6.5 6.5 0 0 1 23.5 92Z"/><path class="bt-fall" d="M20 66A10 10 0 0 1 40 66L36.5 92A6.5 6.5 0 0 1 23.5 92Z" fill="url(#bt-fall-g)"/></svg>
   </div>
   <h1>Pitch <span class="brand-accent">Room</span></h1>
-  <p>Loading…</p>
+  <p><span class="sr-only">Loading</span><span class="bt-line" aria-hidden="true"><i></i></span></p>
 </div>
 <div class="wrap gate" id="gate" hidden>
   <svg class="mark mark-lg" viewBox="0 0 60 100" aria-hidden="true"><path class="t-f" d="M30 2C40 12 45 22 45 34A15 15 0 0 1 15 34C15 22 20 12 30 2Z"/><path class="t-i" d="M30 21C34.5 26.5 36.5 31 36.5 38A6.5 6.5 0 0 1 23.5 38C23.5 31 25.5 26.5 30 21Z"/><path class="t-h" d="M20 66A10 10 0 0 1 40 66L36.5 92A6.5 6.5 0 0 1 23.5 92Z"/></svg>
@@ -4985,6 +5078,7 @@ html.tb-up #app{visibility:hidden}
     <button class="tab settab tab-gone" role="tab" data-view="settings" aria-label="Settings"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></span>Settings</button>
   </nav>
 
+  <section id="app-wait"></section>
   <section id="view-me"><div id="me"></div></section>
 
   <section id="view-project" hidden><div class="pp-split"><aside class="pp-side" id="proj-side" aria-label="Your projects"></aside><div id="project"></div></div></section>
@@ -5044,14 +5138,16 @@ html.tb-up #app{visibility:hidden}
             <button type="button" class="nc-ib nc-bulb" id="nc-bulb" hidden title="Pitch an idea"><span class="nic"><svg aria-hidden="true"><use href="#ni-bulb"/></svg></span><span class="lbl">Pitch</span></button>
             <textarea id="chat-input" rows="1" maxlength="6000" placeholder="Message" aria-label="Message" dir="auto"></textarea>
             <button type="submit" class="nc-ib nc-send" id="chat-send" aria-label="Record a voice message"><span class="nic"><svg aria-hidden="true"><use href="#ni-mic"/></svg></span></button>
+            <div class="nc-rec" id="nc-rec" role="group" aria-label="Voice message">
+              <button type="button" class="nc-recx" id="nc-rec-x" aria-label="Delete the recording" title="Delete"><span class="nic"><svg aria-hidden="true"><use href="#ni-trash"/></svg></span></button>
+              <span class="nc-recdot" aria-hidden="true"></span><span class="nc-rect" id="nc-rect">0:00</span>
+              <canvas class="nc-recwave" id="nc-recwave" aria-hidden="true"></canvas>
+              <span class="nc-rechint" id="nc-rechint" aria-hidden="true"><span class="nic"><svg aria-hidden="true"><use href="#ni-back"/></svg></span>Slide to cancel</span>
+            </div>
+            <span class="nc-halo" id="nc-halo" aria-hidden="true"></span>
+            <span class="rec-lock" id="nc-lock" aria-hidden="true"><span class="nic"><svg aria-hidden="true"><use href="#ni-lock"/></svg></span><i></i></span>
+            <span class="sr-only" id="nc-recsay" role="status"></span>
           </form>
-          <div class="nc-rec" id="nc-rec" hidden>
-            <button type="button" class="nc-ib" id="nc-rec-x" aria-label="Delete the recording"><span class="nic"><svg aria-hidden="true"><use href="#ni-trash"/></svg></span></button>
-            <span class="nc-recdot"></span><span class="nc-rect" id="nc-rect">0:00</span>
-            <span class="nc-recwave" id="nc-recwave"></span>
-            <span class="nc-rechint" id="nc-rechint" aria-hidden="true">‹ Slide to cancel</span>
-            <button type="button" class="nc-ib nc-send" id="nc-rec-send" aria-label="Send voice message"><span class="nic"><svg aria-hidden="true"><use href="#ni-send"/></svg></span></button>
-          </div>
         </div>
         <div class="nc-scrim" id="nc-scrim" hidden></div>
         <div class="nc-sheet" id="nc-sheet" role="dialog" aria-label="Message options" hidden></div>
@@ -5225,7 +5321,7 @@ html.tb-up #app{visibility:hidden}
     setTimeout(function () { stuck(false) }, 20000);
   })();
 </script>
-<script type="module" src="assets/app-20270101211645.js"></script>
+<script type="module" src="assets/app-20270101214048.js"></script>
     <svg width="0" height="0" style="position:absolute" aria-hidden="true" id="nc-icons">
       <symbol id="ni-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></symbol>
       <symbol id="ni-edit" viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></symbol>
