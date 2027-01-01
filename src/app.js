@@ -117,6 +117,7 @@ function show() {
   for (const k of VIEWS) $("#view-" + k).hidden = r.view !== k;
   // on a computer, as in the laptop sample, the project list stays in a column beside the open project
   const split = pjSplitOn(r); document.documentElement.classList.toggle("pj-split", split); document.documentElement.classList.toggle("pj-chat", !!r.pj);
+  if (!r.pj && $("#nc-proj")) $("#nc-proj").remove();   // a project's name and tabs leave with its chat
   if (split) $("#view-projects").hidden = false;
   if (r.tab) moneyTab = r.tab;
   if (r.task) { projTab = "tasks"; taskFilter[r.id] = null; onlyMine = false; openTask = "p:" + r.task; showTaskAt = r.task }

@@ -18,7 +18,7 @@ function payWindow(list, n = 8) { if (list.length <= n) return list; const i = l
 const SHARE_SHORT = { points: ["By points", "Bigger tasks earn more"], tasks: ["By task prices", "Each task has its own price"], shares: ["By % each", "You choose everyone's part"], hold: ["Decide later", "It waits in the team fund until you split it"], fund: ["All to the team fund", "Nobody is paid from this one"] };
 let setupDraft = {};
 function moneySetup(p) {
-  const d = setupDraft[p.id] || (setupDraft[p.id] = { step: 0, kind: "one", scope: "all", how: "50", split: "tasks", parts: 4, every: 1, unit: "week", odd: false, forever: false, lastN: 3, lastU: "month", start: todayStr(), cur: "EGP", client: p.client || "", proposal: false });
+  const d = setupDraft[p.id] || (setupDraft[p.id] = { step: 0, kind: "one", scope: "all", how: "50", split: "tasks", span: "", payN: 2, payU: "month", every: 1, unit: "week", odd: false, forever: false, lastN: 3, lastU: "month", start: todayStr(), cur: "EGP", client: p.client || "", proposal: false });
   if (d.scope === "part" && d.how === "months") d.how = "50";
   const team = teamOf(p), cur = d.cur, one = d.kind === "one", part = one && d.scope === "part", steps = one ? ["price", "when", "share"] : ["price", "long", "share"], step = steps[Math.min(d.step || 0, steps.length - 1)], n = steps.indexOf(step);
   // the page waits to redraw while a field is being typed in, so leave the field first
@@ -38,23 +38,29 @@ function moneySetup(p) {
     }
     if (!one && step === "price" && !(d.every >= 1)) { toast("Enter how often they pay"); return false }
     if (step === "long" && !d.forever && !(d.lastN >= 1)) { toast("Enter for how long they pay"); return false }
-    if ((step === "long" || step === "when" && d.how === "months") && !d.start) { toast("Pick the day of the first payment"); return false }
-    if (step === "when" && d.how === "months" && !(d.parts >= 2)) { toast("Enter how many payments, 2 or more"); return false }
+    if (step === "when" && !spanOn()) { toast("Pick how long they have to pay"); return false }
+    if (step === "when" && d.span === "other" && !(d.payN >= 1)) { toast("Enter how long they have to pay"); return false }
+    if ((step === "long" || step === "when" && d.span !== "none") && !d.start) { toast("Pick the day of the first payment"); return false }
+    if (step === "when" && d.how === "months" && parts() < 2) { toast("That's only 1 payment. Pick a longer time, or pay more often"); return false }
     if (shares) { const x = shares.read(); if (x.total !== 100) { toast("The shares need to add up to 100%"); return false } d.shares = x.shares }
     return true;
   };
   const next = () => { if (!ready()) return; if (n < steps.length - 1) go(n + 1); else save() };
   const pcts = h => h === "30" ? [30, 70] : h === "100" ? [100] : [50, 50];
-  const k = () => Math.min(365, Math.max(1, Math.round(d.every || 1))), parts = () => Math.min(REPEAT_MAX, Math.max(2, Math.round(d.parts || 2))), startDay = () => d.start || todayStr();
+  const k = () => Math.min(365, Math.max(1, Math.round(d.every || 1))), startDay = () => d.start || todayStr();
+  // one price: how long the client has to pay all of it
+  const spanOn = () => !!d.span && !(d.span === "none" && d.how === "months"), spanOf = () => d.span === "other" ? [Math.max(1, Math.round(d.payN || 1)), d.payU] : [Number(d.span.split(" ")[0]), d.span.split(" ")[1]];
+  const payBy = () => spanOn() && d.span !== "none" ? repeatDate(startDay(), ...spanOf(), 1) : "", parts = () => payBy() ? repeatCount(startDay(), k(), d.unit, ...spanOf()) : 0;
+  const payDates = list => list.map((x, i) => ({ ...x, date: !payBy() ? "" : i === list.length - 1 ? payBy() : startDay() }));
   // every 1 month is a monthly fee: it keeps its setup fee and who worked each month
   const monthly = () => !one && k() === 1 && d.unit === "month";
   const count = () => one ? parts() : repeatCount(startDay(), k(), d.unit, Math.max(1, Math.round(d.lastN || 1)), d.lastU);
   const lastDay = () => repeatDate(startDay(), k(), d.unit, count() - 1);
-  const wayText = h => { const pr = d.price || 0; if (h === "months") return pr ? `${parts()} payments of ${cash(Math.round(pr / parts() * 100) / 100)}` : "You choose how many, and how often"; const s = presetSteps(pr, pcts(h)).map(x => cash(x.amount)); return s.length === 1 ? `${s[0]} in one payment` : `${s[0]} now, ${s[1]} when it's done` };
+  const wayText = h => { const pr = d.price || 0; if (h === "months") return pr && parts() > 1 ? `${parts()} payments of ${cash(Math.round(pr / parts() * 100) / 100)}` : "Like every week or every month"; const s = presetSteps(pr, pcts(h)).map(x => cash(x.amount)); return s.length === 1 ? `${s[0]} in one payment` + (payBy() ? ` by ${fmtDate(payBy())}` : "") : `${s[0]} now, ${s[1]} ${payBy() ? "by " + fmtDate(payBy()) : "when it's done"}` };
   // what it adds up to, in words; it follows along while the numbers are typed
-  const line = () => one ? `${parts()} payments of ${cash(Math.round((d.price || 0) / parts() * 100) / 100)}, ${everyText(k(), d.unit)}. The last one is ${fmtDate(lastDay())}.`
+  const line = () => one ? !spanOn() ? "" : d.span === "none" ? "No dates, so nothing shows as late. You can add them later." : d.how !== "months" ? (l => l.length === 1 ? `${cash(l[0].amount)} by ${fmtDate(l[0].date)}.` : `${cash(l[0].amount)} on ${fmtDate(l[0].date)}, then ${cash(l[1].amount)} by ${fmtDate(l[1].date)}.`)(payDates(presetSteps(d.price || 0, pcts(d.how)))) : parts() < 2 ? "That's only 1 payment. Pick a longer time, or pay more often." : `${parts()} payments of ${cash(Math.round((d.price || 0) / parts() * 100) / 100)}, ${everyText(k(), d.unit)}. The last one is ${fmtDate(lastDay())}.`
     : d.forever ? `${cash(d.fee || 0)} ${everyText(k(), d.unit)}, until you stop it.` : `${count()} payment${count() === 1 ? "" : "s"} of ${cash(d.fee || 0)}, ${cash((d.fee || 0) * count())} in all. The last one is ${fmtDate(lastDay())}.`;
-  const say = el("p", { class: "ms-say", "aria-live": "polite" }), tell = () => { say.textContent = line() };
+  const say = el("p", { class: "ms-say", "aria-live": "polite" }), tell = () => { say.textContent = line(); say.hidden = !say.textContent };
   const small = (id, key, label, max) => el("input", { id, class: "ms-in", type: "number", inputmode: "numeric", min: "1", max, "aria-label": label, value: d[key] || "", oninput: e => { d[key] = Math.round(Number(e.target.value)) || 0; tell() } });
   const pill = (on, label, o) => el("button", { type: "button", role: "radio", class: "ms-p", "aria-checked": String(on), onclick: () => set(o) }, label);
   // how often: the usual ones in one tap, or any number of days, weeks or months
@@ -62,7 +68,7 @@ function moneySetup(p) {
     return [el("div", { class: "ms-l" }, el("span", {}, "How often?"), el("div", { class: "ms-ps", role: "radiogroup", "aria-label": "How often?" },
       pill(is(1, "week"), "Every week", { odd: false, every: 1, unit: "week" }), pill(is(2, "week"), "Every 2 weeks", { odd: false, every: 2, unit: "week" }), pill(is(1, "month"), "Every month", { odd: false, every: 1, unit: "month" }), pill(!!d.odd, "Other", { odd: true }))),
       d.odd ? el("div", { class: "ms-two" }, el("span", {}, "Every"), small("su-every", "every", "Every how many", "365"), unitPick(d.unit, "Days, weeks or months", v => set({ unit: v }))) : null] };
-  const firstDay = () => lab("First payment", el("input", { id: "su-start", class: "ms-in", type: "date", value: startDay(), onchange: e => { d.start = e.target.value; if (d.start) tell() } }));
+  const firstDay = (t = "First payment") => lab(t, el("input", { id: "su-start", class: "ms-in", type: "date", value: startDay(), onchange: e => { d.start = e.target.value; if (d.start) tell() } }));
   const save = () => {
     const price = one ? Math.round((d.price || 0) * 100) / 100 : 0, fee = one ? 0 : Math.round((d.fee || 0) * 100) / 100;
     if (!(one ? price > 0 : fee > 0)) return go(0);
@@ -74,11 +80,11 @@ function moneySetup(p) {
     if (monthly()) Object.assign(data, { monthlyFee: fee, setupFee: Math.round((d.setup || 0) * 100) / 100, startMonth: rep.startMonth, endMonth: d.forever ? "" : addMonths(rep.startMonth, count() - 1), dueDay: rep.dueDay, adBudget: false, monthlyShares: sh });
     else if (!one) Object.assign(data, rep, { amount: fee, open: d.forever, installments: d.forever ? 1 : count(), price: d.forever ? fee : Math.round(fee * count() * 100) / 100 });
     else if (d.how === "months") Object.assign(data, rep, { price, installments: parts() });
-    else { const list = presetSteps(price, pcts(d.how)).map(x => ({ ...x, tasks: [] }));
+    else { const list = payDates(presetSteps(price, pcts(d.how))).map(x => ({ ...x, tasks: [] }));
       Object.assign(data, part ? { price, phases: [{ id: uid(), name: (d.phName || "").trim() || "Phase 1", phases: [], price, agreed: true, steps: list }] } : { price, plan: list }) }
     if (document.activeElement) document.activeElement.blur();
     delete setupDraft[p.id];
-    moneyUpd(p, { money: data }, "Deal set up: " + (one ? (part ? `${(d.phName || "").trim() || "Phase 1"} (first part) ` : "") + fmtCur(toP(price), cur) + " · " + (d.how === "months" ? `${parts()} payments, ${everyText(k(), d.unit)}` : PAY_WAYS.find(w => w[0] === d.how)[1]) : `${fmtCur(toP(fee), cur)} ${everyText(k(), d.unit)}, ${d.forever ? "until we stop" : count() + " payments"}`) + " · " + SPLIT_WAYS.find(w => w[0] === d.split)[1], "deal", "Saved. Tap + Money in when the client pays");
+    moneyUpd(p, { money: data }, "Deal set up: " + (one ? (part ? `${(d.phName || "").trim() || "Phase 1"} (first part) ` : "") + fmtCur(toP(price), cur) + " · " + (d.how === "months" ? `${parts()} payments, ${everyText(k(), d.unit)}` : PAY_WAYS.find(w => w[0] === d.how)[1] + (payBy() ? `, all paid by ${fmtDate(payBy())}` : "")) : `${fmtCur(toP(fee), cur)} ${everyText(k(), d.unit)}, ${d.forever ? "until we stop" : count() + " payments"}`) + " · " + SPLIT_WAYS.find(w => w[0] === d.split)[1], "deal", "Saved. Tap + Money in when the client pays");
   };
 
   const canTasks = one || (!d.forever && !monthly());   // task prices need a total to be part of
@@ -99,7 +105,11 @@ function moneySetup(p) {
     if (!p.client) box.append(lab("Client name, if you know it", el("input", { id: "su-client", class: "ms-in", maxlength: "80", placeholder: "Who it's for", value: d.client, oninput: e => { d.client = e.target.value } })));
   }
   if (step === "when") box.append(el("div", { class: "ms-os", role: "radiogroup", "aria-label": Q.when }, PAY_WAYS.filter(w => !part || w[0] !== "months").map(([v, l]) => opt(d.how === v, { 30: "30% now, the rest at the end" }[v] || l, wayText(v), { how: v }))),
-    ...(d.how === "months" && !part ? [...often(), el("div", { class: "ms-pair" }, lab("How many payments?", small("su-parts", "parts", "How many payments", String(REPEAT_MAX))), firstDay()), say] : []));
+    ...(d.how === "months" && !part ? often() : []),
+    el("div", { class: "ms-l" }, el("span", {}, "How long do they have to pay all of it?"), el("div", { class: "ms-ps", role: "radiogroup", "aria-label": "How long do they have to pay all of it?" },
+      [["2 week", "2 weeks"], ["1 month", "1 month"], ["3 month", "3 months"], ["other", "Other"], d.how === "months" ? null : ["none", "No date yet"]].filter(Boolean).map(([v, l]) => pill(d.span === v, l, { span: v })))),
+    d.span === "other" ? el("div", { class: "ms-two" }, small("su-pay", "payN", "How long they have to pay", "600"), unitPick(d.payU, "Days, weeks or months", v => set({ payU: v }))) : null,
+    spanOn() && d.span !== "none" ? firstDay(d.how === "100" ? "Starting from" : "First payment") : null, say);
   if (step === "long") box.append(el("div", { class: "ms-os", role: "radiogroup", "aria-label": Q.long }, opt(!d.forever, "For a set time", "Like 3 months", { forever: false }), opt(d.forever, "Until we stop", "It keeps going until you end the deal", { forever: true })),
     el("div", { class: "ms-pair" }, d.forever ? null : el("div", { class: "ms-l" }, el("span", {}, "How long?"), el("div", { class: "ms-two" }, small("su-last", "lastN", "For how long", "600"), unitPick(d.lastU, "Days, weeks or months", v => set({ lastU: v })))), firstDay()), say);
   if (step === "share") {
