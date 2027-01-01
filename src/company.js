@@ -126,7 +126,7 @@ function coKit() {
 
 /* ---------- small pieces ---------- */
 const coBack = (href, label) => el("div", { class: "sp-top" }, el("a", { class: "pp-back", href }, nIc("back"), label));
-const coRow = (icon, label, val, href, attn) => el("a", { class: "setrow2", href }, icon ? el("span", { class: "seticon2", "aria-hidden": "true" }, nIc(icon)) : null,
+const coRow = (icon, label, val, href, attn) => el("a", { class: "setrow2", href }, icon ? el("span", { class: "seticon2 s3", "aria-hidden": "true" }, IC3[icon] != null ? i3(icon, 32) : i3("doc", 32)) : null,
   el("span", { class: "setrow2-name" }, label), val ? el("span", { class: "setrow2-val" + (attn ? " attn" : "") }, val) : null, el("span", { class: "chev2", "aria-hidden": "true" }, "›"));
 const coKick = (t, extra) => el("div", { class: "mx-k" }, el("span", {}, t), extra || null);
 function coCopy(text, ok) {
@@ -162,7 +162,7 @@ function coFileRow(f) {
   const url = coFileUrl(f.key);
   return el("div", { class: "setrow2 static co-file" },
     el("a", { class: "co-file-main", href: url, target: "_blank", rel: "noopener" },
-      el("span", { class: "seticon2", "aria-hidden": "true" }, nIc("file")),
+      el("span", { class: "seticon2 s3", "aria-hidden": "true" }, i3("doc", 32)),
       el("span", { class: "setrow2-name" }, el("b", {}, f.name), el("span", { class: "co-t" }, "PDF · " + f.size + " · " + f.note))),
     el("a", { class: "co-x", href: url, download: f.file, "aria-label": "Save " + f.name }, nIc("down")));
 }
@@ -352,7 +352,7 @@ function coBrand(body) {
     card(el("b", {}, "Rules for client documents"), boxes([["Present the work as our team's", "Client material describes what our team does. It never mentions AI tools."], ["Sign, never stamp", "Ardent has no company stamp. Documents are signed only."],
       ["Numbers the same way", "Quotes REF/ARD/YY/CLIENT-001, invoices INV/ARD/YY/001."], ["No old names", "Never “Ardent Studios” or “Ardent” alone on client documents."]])));
   // 02 logo
-  const dl = (href, name, label, kind) => el("a", { class: "setrow2", href, download: name }, el("span", { class: "seticon2", "aria-hidden": "true" }, nIc("down")),
+  const dl = (href, name, label, kind) => el("a", { class: "setrow2", href, download: name }, el("span", { class: "seticon2 s3", "aria-hidden": "true" }, i3("install", 32)),
     el("span", { class: "setrow2-name" }, label), el("span", { class: "setrow2-val" }, kind));
   const spec = list => el("div", { class: "co-kv" }, list.map(([k, v]) => el("div", {}, el("span", {}, k), el("b", { class: "co-hex" }, v))));
   body.append(coKick("02 · Logo"), el("p", { class: "co-lead" }, "The torch mark (a flame on a rounded handle) followed by the name. “Ardent” sits in ink or white, “Creative Studios” in teal."),

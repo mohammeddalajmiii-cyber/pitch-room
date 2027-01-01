@@ -5,10 +5,10 @@
   --bg:transparent; --surface:rgba(255,255,255,.86); --solid:rgba(250,253,252,.96); --hero:rgba(255,255,255,.86);
   --ink:#13292A; --muted:#3E5856; --line:rgba(15,94,88,.13); --accent:#0B5751; --fill:#0B5751; --accent-soft:#D6ECE8; --tone:#0B5751;
   --keep:#0B5751; --keep-soft:#D6ECE8; --warn:#0B5751; --warn-soft:#D6ECE8; --drop:#213E3C; --drop-soft:#DCEAE7;
-  --topbar:transparent; --notch:#F3F9F8; --chatbg:rgba(255,255,255,.5); --field:rgba(232,244,242,.9); --sky:#F3F9F8;
+  --topbar:transparent; --notch:#F0F6FC; --chatbg:rgba(255,255,255,.5); --field:rgba(232,241,249,.9); --sky:#F0F6FC;
   --gl-pane:rgba(255,255,255,.86);
   --gl-rim:inset 0 1px 0 rgba(255,255,255,.95),0 0 0 1px rgba(13,74,69,.06),0 1px 2px rgba(8,60,56,.05),0 10px 22px -16px rgba(8,60,56,.2);
-  --gl-key:linear-gradient(180deg,#FFFFFF 0%,#F3F9F8 62%,#E9F3F1 100%);
+  --gl-key:linear-gradient(180deg,#FFFFFF 0%,#F4F8FC 62%,#E9F1F8 100%);
   --gl-lift:0 0 0 1px rgba(13,74,69,.1),0 1px 2px rgba(8,60,56,.08);
   --gl-down:inset 0 1px 0 #fff,0 1px 2px rgba(8,60,56,.2);
   --gl-tkey:linear-gradient(180deg,#11665E,#0B5751);
@@ -1455,17 +1455,14 @@ html[data-theme="light"] .ptab-body>.idea+.idea{margin-top:16px}
    Names people type can be any length and in any language, so every grid and row below may shrink and every name may wrap. */
 :root{--ic:var(--accent);--ic-f:.2}
 html[data-theme="light"]{--ic-f:.14}
-.duo{display:block;fill:none;stroke:var(--ic);stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;overflow:visible}
-.duo .f{fill:var(--ic);fill-opacity:var(--ic-f)}.duo .k{fill:var(--ic);fill-opacity:1}
-#app>.nav .tab .duo .f{transition:fill-opacity .2s}
-#app>.nav .tab[aria-selected="true"] .duo .f{fill-opacity:.34}
+.g3{display:block;background:url(assets/icons-glass-1.webp) 0 0/600% 600% no-repeat;overflow:hidden}
 html[data-theme="light"] #app>.nav .tab .ico{opacity:1}
 html[data-theme="light"] #app>.topbar #search-btn svg,html[data-theme="light"] #app>.topbar #bell svg{width:24px;height:24px}
 html[data-theme="light"] #view-chat .nc-av.ideas{background:rgba(15,94,88,.11)!important;color:#0B5751!important;border-radius:13px!important;box-shadow:none!important}
-/* a symbol that leads a tile sits on a soft square, the same size everywhere */
-html[data-theme="light"] .mw-g2 .gl-tic,html[data-theme="light"] .sp-parts .seticon2,html[data-theme="light"] .cg-row .i3w{width:40px!important;height:40px!important;border-radius:12px!important;background:rgba(15,94,88,.08)!important;display:grid!important;place-items:center;flex:none}
-html[data-theme="light"] .mw-g2 .gl-tic .i3w{display:grid;place-items:center;width:24px!important;height:24px!important}
-html[data-theme="light"] .mw-g2 .gl-tic svg,html[data-theme="light"] .sp-parts .seticon2 svg,html[data-theme="light"] .cg-row .i3w svg{width:22px!important;height:22px!important}
+/* a symbol that leads a tile stands on its own, the same size everywhere */
+html[data-theme="light"] .mw-g2 .gl-tic,html[data-theme="light"] .sp-parts .seticon2,html[data-theme="light"] .cg-row .i3w{width:40px!important;height:40px!important;border-radius:0!important;background:none!important;box-shadow:none!important;display:grid!important;place-items:center;flex:none}
+html[data-theme="light"] .mw-g2 .gl-tic .i3w{display:grid;place-items:center;width:38px!important;height:38px!important}
+html[data-theme="light"] .mw-g2 .gl-tic svg,html[data-theme="light"] .sp-parts .seticon2 svg,html[data-theme="light"] .cg-row .i3w svg{width:36px!important;height:36px!important}
 
 /* names and grids */
 html[data-theme="light"] .side-mine{grid-template-columns:minmax(0,1fr)}
@@ -1598,6 +1595,160 @@ html[data-theme="light"] #partner .ph-next .btn:not(.primary){background:rgba(25
 .tsheet .ts-back{display:block!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:40px}
 .tsheet .ts-back .nic{display:inline-grid;vertical-align:middle;margin-inline-end:4px}
 
+/* ===== The light look's air: white with a little blue, and a paper behind it. Only the light look has it (these start with :root, so darkcss.py leaves them alone) ===== */
+:root[data-theme="light"]{background:#E3EDF7}
+/* a wall finish: a grey-balanced picture laid over the blue (hard-light), painted once and never moving */
+:root[data-wall="hand"],.wall-b[data-k="hand"]{--wall:url(assets/tex-hand-1.webp)}
+:root[data-wall="knock"],.wall-b[data-k="knock"]{--wall:url(assets/tex-knock-1.webp)}
+:root[data-wall="sand"],.wall-b[data-k="sand"]{--wall:url(assets/tex-sand-1.webp)}
+:root[data-wall="skim"],.wall-b[data-k="skim"]{--wall:url(assets/tex-skim-1.webp)}
+:root[data-wall="venetian"],.wall-b[data-k="venetian"]{--wall:url(assets/tex-venetian-1.webp)}
+:root[data-wall="concrete"],.wall-b[data-k="concrete"]{--wall:url(assets/tex-concrete-1.webp)}
+:root[data-wall="limewash"],.wall-b[data-k="limewash"]{--wall:url(assets/tex-limewash-1.webp)}
+:root[data-wall="brushed"],.wall-b[data-k="brushed"]{--wall:url(assets/tex-brushed-1.webp)}
+:root[data-wall="none"],.wall-b[data-k="none"]{--wall:linear-gradient(#808080,#808080)}
+:root[data-theme="light"] body::after{background:var(--wall) 0 0/640px,radial-gradient(70% 46% at 12% 0,rgba(255,255,255,.7) 0,rgba(255,255,255,0) 100%),linear-gradient(176deg,#EEF5FC 0%,#E1ECF7 52%,#D3E3F1 100%);background-blend-mode:hard-light,normal,normal}
+.wall-row{padding:16px 18px 18px;border-top:1px solid var(--line)}
+.wall-h{display:flex;align-items:baseline;gap:4px 10px;flex-wrap:wrap;margin-bottom:12px}.wall-h small{color:var(--muted);font-size:13px}
+.wall-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px 12px}
+.wall-b{all:unset;box-sizing:border-box;cursor:pointer;display:grid;gap:7px;min-width:0;text-align:center;font-size:13px;font-weight:600;color:var(--muted);-webkit-tap-highlight-color:transparent}
+.wall-b i{display:block;height:84px;border-radius:14px;border:1px solid rgba(20,70,110,.16);background:var(--wall) 0 0/440px,linear-gradient(176deg,#E8F0F9,#CFE0EF);background-blend-mode:hard-light,normal;transition:transform .18s}
+.wall-b:active i{transform:scale(.96)}
+.wall-b[aria-pressed="true"]{color:var(--ink)}.wall-b[aria-pressed="true"] i{border-color:transparent;outline:2.5px solid var(--accent);outline-offset:1px}
+.wall-b:focus-visible i{outline:3px solid var(--accent);outline-offset:3px}
+
+/* ===== Glass symbols: each where it was, a little larger because they carry more detail ===== */
+#app>.nav .tab .g3{opacity:.9;transition:opacity .2s,transform .35s cubic-bezier(.2,.8,.2,1)}
+#app>.nav .tab[aria-selected="true"] .g3{opacity:1}
+html[data-theme="light"] #view-chat .nc-it .ic.g{background:none!important;box-shadow:none!important}
+html[data-theme="light"] .nc-it .ic.g svg{width:34px!important;height:34px!important}
+html[data-theme="light"] #settings .seticon2.s3,html[data-theme="light"] #settings .seticon2.s3 svg{width:32px!important;height:32px!important}
+html[data-theme="light"] .gl-tile .gl-tic{background:none!important;box-shadow:none!important}
+html[data-theme="light"] .gl-tile .gl-tic svg{width:38px!important;height:38px!important}
+
+/* ===== Skills: you first, then the team ===== */
+.sk-card{box-sizing:border-box;min-width:0;border-radius:22px;padding:22px;background:var(--gl-pane);box-shadow:var(--gl-rim)}
+.sk-card h2,.sk-teamh h2{font:800 20px/1.2 var(--display);letter-spacing:-.02em;margin:0}
+.sk-card h3{font-size:13.5px;font-weight:600;color:var(--muted);margin:0}
+.sk-card p{margin:0;color:var(--muted);font-size:15px;line-height:1.45}
+.sk-k{display:block;font-size:13.5px;font-weight:600;color:var(--accent)}
+.sk-hero{display:flex;align-items:center;gap:20px}
+.sk-hero>div{min-width:0;display:grid;gap:6px;justify-items:start}
+.sk-hero h2{font-size:30px;line-height:1.1;letter-spacing:-.03em;overflow-wrap:anywhere}
+.sk-hero .i3w{flex:none}
+.sk-why{display:flex;gap:7px;align-items:flex-start;color:var(--ink)!important}
+.sk-why svg{width:18px;height:18px;flex:none;margin-top:2px;color:var(--accent)}
+.sk-go{margin-top:10px}
+.sk-steps{list-style:none;margin:24px 0 0;padding:20px 0 0;border-top:1px solid var(--line);display:grid;gap:14px}
+.sk-steps li{display:flex;align-items:center;gap:12px;min-width:0}
+.sk-steps b,.sk-steps small{display:block}.sk-steps small{color:var(--muted);font-size:13.5px}
+.sk-mine{display:grid;gap:14px;grid-template-columns:minmax(0,1fr)}
+.sk-fits{display:flex;flex-wrap:wrap;gap:16px 32px;margin-top:20px;padding-top:18px;border-top:1px solid var(--line)}
+.sk-fits h3{margin-bottom:8px}
+.sk-roles{display:flex;flex-wrap:wrap;gap:8px}
+.sk-role{display:inline-flex;align-items:center;gap:8px;min-height:40px;padding:0 14px 0 8px;border-radius:20px;font-weight:600;font-size:14.5px;background:var(--accent-soft);color:var(--ink)}
+.sk-role.soft{background:none;box-shadow:inset 0 0 0 1px var(--line);color:var(--muted)}
+.sk-list{list-style:none;margin:14px 0 0;padding:0;display:grid;gap:15px}
+.sk-list li{display:grid;grid-template-columns:34px minmax(0,1fr) auto;gap:6px 12px;align-items:center}
+.sk-list .i3w{grid-row:1/3;align-self:center}
+.sk-list .nm b{display:block;font-size:15.5px;line-height:1.25}.sk-list .nm small{display:block;color:var(--muted);font-size:13px;line-height:1.3}
+.sk-list .pc{font-weight:700;font-size:15px;font-variant-numeric:tabular-nums}
+.sk-track{display:block;height:8px;border-radius:4px;background:var(--accent-soft);overflow:hidden}
+.sk-list .sk-track{grid-column:2/4}
+.sk-track i{display:block;height:100%;border-radius:4px;background:linear-gradient(90deg,#6FA9DC,#3E86C6)}
+.sk-list li.top .sk-track i{background:linear-gradient(90deg,#0F6A62,#2FA093)}
+.sk-bars .howscored{margin-top:18px;padding-top:14px;border-top:1px solid var(--line)}
+.sk-bars .howscored summary{cursor:pointer;font-weight:600;font-size:14.5px;color:var(--accent);min-height:28px}
+.sk-bars .howscored p{margin-top:8px;font-size:14px}
+.sk-notes{display:grid;gap:20px;align-content:start}
+.sk-note{display:flex;gap:14px;align-items:flex-start;min-width:0}.sk-note>div{min-width:0}
+.sk-note b{display:block;font-size:16.5px;margin:2px 0 3px;overflow-wrap:anywhere}
+.sk-note p{font-size:14.5px}.sk-note .sk-quote{color:var(--ink);font-size:15.5px;margin-top:3px;overflow-wrap:anywhere}
+.sk-note+.sk-note{padding-top:20px;border-top:1px solid var(--line)}
+.sk-team{margin-top:34px}
+.sk-teamh{display:flex;align-items:flex-end;justify-content:space-between;gap:12px 20px;flex-wrap:wrap;margin:0 4px 14px}
+.sk-teamh p{margin:3px 0 0;color:var(--muted);font-size:14.5px}
+.sk-people{display:grid;gap:14px;grid-template-columns:repeat(auto-fill,minmax(min(100%,310px),1fr))}
+.sk-person{padding:18px;display:flex;flex-direction:column;gap:16px}
+.sk-ph{display:flex;gap:12px;align-items:center}.sk-ph>div{min-width:0}
+.sk-ph .av,.sk-ph img{width:46px!important;height:46px!important;flex:none}
+.sk-ph b{display:block;font-size:16px;overflow-wrap:anywhere}.sk-ph small{display:block;color:var(--muted);font-size:13.5px;line-height:1.35}
+.sk-mini{list-style:none;margin:0;padding:0;display:grid;gap:9px}
+.sk-mini li{display:grid;grid-template-columns:26px 84px minmax(0,1fr) 40px;gap:10px;align-items:center;font-size:14px}
+.sk-mini em{font-style:normal;text-align:end;color:var(--muted);font-variant-numeric:tabular-nums}
+.sk-facts{margin:0;padding-top:14px;border-top:1px solid var(--line);display:grid;gap:2px;font-size:14.5px}
+.sk-facts dt{color:var(--muted);font-size:13px}.sk-facts dd{margin:0 0 9px;overflow-wrap:anywhere}.sk-facts dd:last-child{margin:0}
+.sk-rows{padding:4px 20px}
+.sk-row{display:grid;grid-template-columns:42px minmax(0,1fr);gap:4px 14px;align-items:center;padding:15px 0}
+.sk-row+.sk-row{border-top:1px solid var(--line)}
+.sk-rm b,.sk-rm small{display:block}.sk-rm b{font-size:16px}.sk-rm small{color:var(--muted);font-size:13.5px;line-height:1.35}
+.sk-who{grid-column:2;display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
+.sk-p{display:inline-flex;align-items:center;gap:7px;min-height:34px;padding:0 12px 0 4px;border-radius:17px;font-size:14px;font-weight:600;background:var(--accent-soft)}
+.sk-p.soft{background:none;box-shadow:inset 0 0 0 1px var(--line);color:var(--muted);font-weight:500}
+.sk-p .av,.sk-p img{width:26px!important;height:26px!important}
+.sk-gap{display:flex;gap:12px;align-items:center;margin:14px 6px 0;color:var(--muted);font-size:14.5px}.sk-gap b{color:var(--ink)}
+@media (min-width:700px){.sk-row{grid-template-columns:42px minmax(0,1fr) minmax(0,auto)}.sk-who{grid-column:3;margin:0;justify-content:flex-end;max-width:340px}}
+@media (min-width:1024px){
+  .sk-card{padding:28px}.sk-person{padding:20px}.sk-rows{padding:6px 26px}
+  .sk-mine{grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);grid-template-rows:auto 1fr;gap:18px}
+  .sk-mine .sk-me{grid-column:1}.sk-mine .sk-bars{grid-column:2;grid-row:1/3}.sk-mine .sk-notes{grid-column:1}
+  .sk-mine.solo .sk-me{align-self:stretch;grid-row:1/3}
+  .sk-hero h2{font-size:36px}
+  .sk-steps{grid-template-columns:repeat(5,minmax(0,1fr))}.sk-steps li{flex-direction:column;align-items:flex-start;gap:8px}
+}
+@media (max-width:420px){.sk-hero{gap:14px}.sk-hero h2{font-size:26px}.sk-me .sk-hero .i3w svg,.sk-invite .sk-hero .i3w svg{width:64px;height:64px}.sk-me .sk-hero,.sk-invite .sk-hero{align-items:flex-start}}
+/* the quiz */
+.sk-quiz{max-width:680px;margin:0 auto;display:grid;gap:14px}
+.sk-qtop{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;font-variant-numeric:tabular-nums}
+.sk-qtop>:first-child{justify-self:start}.sk-qtop>:last-child{justify-self:end}
+.sk-prog{display:grid;grid-template-columns:repeat(5,1fr);gap:5px}
+.sk-prog span{height:6px;border-radius:3px;background:var(--accent-soft);overflow:hidden}
+.sk-prog i{display:block;height:100%;border-radius:3px;background:var(--fill)}
+.sk-q{display:grid;gap:8px}.sk-q.new{animation:skin .28s cubic-bezier(.2,.8,.2,1)}
+.sk-q h2{font-size:24px;line-height:1.22}.sk-q h3{font-size:17px;color:var(--ink);margin-top:16px}
+@keyframes skin{from{opacity:0;transform:translateX(18px)}}
+@media (prefers-reduced-motion:reduce){.sk-q.new{animation:none}}
+.sk-opts{display:grid;gap:10px;margin-top:12px}
+@media (min-width:700px){.sk-opts.two{grid-template-columns:1fr 1fr}}
+.sk-opt{all:unset;box-sizing:border-box;cursor:pointer;display:flex;align-items:center;gap:12px;min-height:56px;padding:12px 16px;border-radius:16px;font-size:16px;line-height:1.35;background:var(--field);box-shadow:inset 0 0 0 1px var(--line);transition:background .15s,box-shadow .15s,transform .15s;-webkit-tap-highlight-color:transparent}
+.sk-opt:active{transform:scale(.985)}
+.sk-opt:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.sk-opt>span:not(.dot):not(.i3w){flex:1;min-width:0}
+.sk-opt b,.sk-opt small{display:block}.sk-opt small{color:var(--muted);font-size:13px}
+.sk-opt .dot{width:24px;height:24px;border-radius:50%;flex:none;display:grid;place-items:center;box-sizing:border-box;border:1.5px solid var(--muted);color:transparent}
+.sk-opt.multi .dot{border-radius:8px}.sk-opt .dot svg{width:15px;height:15px;stroke-width:3}
+.sk-opt[aria-pressed="true"]{background:var(--accent-soft);box-shadow:inset 0 0 0 2px var(--accent)}
+.sk-opt[aria-pressed="true"] .dot{background:var(--fill);border-color:var(--fill);color:#fff}
+.sk-foot{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:14px}
+.sk-count{color:var(--muted);font-size:14.5px}
+.sk-q textarea{width:100%;box-sizing:border-box;margin-top:8px}
+
+/* the light look again: the places that were tinted green take the same blue */
+:root[data-theme="light"] :is(input:not([type=checkbox]):not([type=radio]):not([type=range]),textarea,select),:root[data-theme="light"] #nc-compose .nc-box,:root[data-theme="light"] .nc-search{background-color:rgba(233,241,249,.94)!important;background-image:none!important}
+@media (max-width:1023px){:root[data-theme="light"] .nc-compose{background:linear-gradient(180deg,rgba(241,247,253,.84),rgba(226,237,247,.94))!important}}
+html[data-theme="light"] #app>.nav .tab .ico svg.g3{width:28px!important;height:28px!important}
+@media (min-width:1024px){html[data-theme="light"] #app>.nav .tab .ico svg.g3{width:28px!important;height:28px!important}}
+html[data-theme="light"] #app>.topbar :is(#search-btn,#bell) svg.g3{width:28px!important;height:28px!important}
+#skills .cg-head{margin-bottom:20px!important}#settings .cg-head{margin-bottom:18px!important}
+@media (max-width:1023px){#skills .cg-head .sh-add{margin-top:12px}}
+.sk-role.soft{padding-left:0}
+@media (max-width:1023px){html[data-theme="light"] #app>.nav .tab[aria-selected="true"] .ico svg.g3{width:25px!important;height:25px!important}}
+html:root[data-theme="light"] #nc-compose #chat-input,html:root[data-theme="light"] #nc #chat-input{background:rgba(233,241,249,.94)!important}
+:root:not([data-theme="light"]) .toast{background:#ECF5F3!important;color:#12211F!important}
+html[data-theme="light"] #nc-compose .nc-send{padding:0!important}
+/* sheets and menus over the page take the same blue, and the chat's + menu is solid so nothing shows through its words */
+:root[data-theme="light"] .morebox{background:linear-gradient(180deg,rgba(243,248,253,.95),rgba(222,234,246,.94))!important}
+:root[data-theme="light"] :is(.add-panel,.alerts:not(.morebox),.asst,.bs-sheet){background:linear-gradient(180deg,rgba(243,248,253,.96),rgba(220,233,245,.95))!important}
+:root[data-theme="light"] #add-sheet .add-ng{background:rgba(255,255,255,.72)}:root[data-theme="light"] #add-sheet .add-ng:hover{background:#fff}
+:root[data-theme="light"] dialog.sdlg{background:#F6FAFD}
+:root[data-theme="light"].scrolled #app>.topbar,:root[data-theme="light"] body.scrolled #app>.topbar{background:linear-gradient(180deg,rgba(241,247,253,.96),rgba(228,238,248,.86))!important}
+:root[data-theme="light"] #nc-plusmenu{background:#F8FBFE!important}:root:not([data-theme="light"]) #nc-plusmenu{background:#213735!important}
+.moretile .moreico.g{background:none!important;box-shadow:none!important;width:36px;height:36px}
+.pnav .tab[aria-selected="true"] .ico{background:var(--accent-soft)!important;box-shadow:none!important}
+/* a file card inside my own green bubble */
+.nc-m.mine .att-ext{background:rgba(255,255,255,.18)!important;color:#fff!important}
+html[data-theme] .nc-m.mine .nc-b.pic.bare .att-img{border-bottom-right-radius:4px}html[data-theme] .nc-m:not(.mine) .nc-b.pic.bare .att-img{border-bottom-left-radius:4px}
+
 /* ===== The dark look: the same rooms at night. The colours of every rule above are turned by darkcss.py; these are the named ones ===== */
 :root:not([data-theme="light"]){
   --bg:transparent;--surface:rgba(255,255,255,.07);--solid:#1C302E;--hero:rgba(255,255,255,.07);
@@ -1627,3 +1778,64 @@ html:not([data-theme="light"]) .cg-hero svg path:last-of-type{fill:#F2F4F5}
 html:not([data-theme="light"]) .add-scrim{background:rgba(3,10,9,.62)!important}
 html:not([data-theme="light"]) #partner .ph-next .btn.primary{background:#ECF5F3!important;color:#0B5751!important}
 html:not([data-theme="light"]) .morebox :is(.danger,.out,[class*="out"]){color:#A9DDD3!important}
+
+/* ===== Sending, like the chat apps people already know (send.js) ===== */
+/* a photo fills its bubble and keeps its shape from the first moment; the time sits on the picture */
+html[data-theme] .nc-m .nc-b.pic{padding:4px!important;overflow:hidden;gap:0;border-radius:20px!important}
+html[data-theme] .nc-m.mine .nc-b.pic{border-bottom-right-radius:7px!important}
+html[data-theme] .nc-m:not(.mine) .nc-b.pic{border-bottom-left-radius:7px!important}
+.nc .nc-b.pic .att-img{--ar:1.33;width:min(264px,62vw,calc(340px*var(--ar)));max-width:100%;aspect-ratio:var(--ar);border-radius:16px;position:relative;background:rgba(127,160,158,.22)}
+.nc .nc-b.pic .att-img img{width:100%;height:100%;max-height:none;object-fit:cover;-webkit-user-drag:none}
+html[data-theme] .nc-m .nc-b.pic>:is(.nc-text,.nc-bwho,.nc-quote,.nc-fwd){margin:6px 9px 2px;max-width:min(246px,58vw)}
+html[data-theme] .nc-m .nc-b.pic:not(.bare)>.nc-meta{margin:0 9px 6px!important;justify-content:flex-end!important;position:static!important}
+html[data-theme] .nc-m .nc-b.bare>.nc-meta,html[data-theme] .nc-m.mine .nc-b.bare>.nc-meta{position:absolute!important;right:12px;bottom:11px;margin:0!important;padding:4px 8px;border-radius:11px;background:rgba(6,28,27,.52);color:#fff!important;font-size:11.5px!important;pointer-events:none}
+html[data-theme] .nc-m .nc-b.bare{position:relative}
+html[data-theme] .nc-m .nc-b.bare>.nc-meta *{color:#fff!important}
+.vplay{position:absolute;inset:0;margin:auto;width:52px;height:52px;border-radius:50%;background:rgba(6,28,27,.5);color:#fff!important;display:grid;place-items:center;border:1px solid rgba(255,255,255,.35)}
+.vplay .nic{width:22px;height:22px;color:#fff!important}
+.vplay .nic svg{color:#fff!important}
+[data-send="up"] .vplay{display:none}
+/* the ring: how far it is, with a ✕ in the middle to stop it */
+.up{position:absolute;inset:0;margin:auto;width:54px;height:54px;border-radius:50%;background:rgba(6,28,27,.56);display:grid;place-items:center;cursor:pointer;transition:opacity .22s,transform .22s}
+.up>svg{position:absolute;inset:3px;width:48px;height:48px;transform:rotate(-90deg);overflow:visible}
+.up circle{fill:none;stroke:rgba(255,255,255,.28);stroke-width:3}
+.up circle.v{stroke:#fff;stroke-linecap:round;transition:stroke-dashoffset .35s linear}
+.up-x{position:absolute;inset:0;display:grid;place-items:center;border-radius:50%}
+.up-x .nic{width:18px;height:18px;color:#fff!important}
+.up-x .nic svg{color:#fff!important;stroke-width:2.4}
+.up.done{opacity:0;transform:scale(1.18)}
+.att-file,.nc-voice{position:relative}
+:is(.att-file,.nc-voice)>.up{position:relative;inset:auto;margin:0;flex:none;width:38px;height:38px;background:rgba(6,28,27,.3)}
+:is(.att-file,.nc-voice)>.up>svg{inset:2px;width:34px;height:34px}
+:is(.att-file,.nc-voice)>.up .nic{width:14px;height:14px}
+[data-send="up"] .att-file>.act,[data-send="up"] .nc-vmeta .nc-speed{display:none}
+[data-send="up"] .nc-tools,[data-send="save"] .nc-tools,[data-send="fail"] .nc-tools{display:none!important}
+/* sent: the clock turns into a tick */
+.nc-tick.in{animation:tickin .26s cubic-bezier(.3,1.5,.5,1)}
+@keyframes tickin{from{transform:scale(.4);opacity:0}}
+/* what you just sent rises out of the message box, once */
+.nc-m.fly{animation:sendfly .24s cubic-bezier(.2,.9,.3,1);transform-origin:100% 100%}
+@keyframes sendfly{from{transform:translateY(26px) scale(.94);opacity:.2}}
+/* it couldn't go: it stays, and says so */
+.nc-fail{display:flex;align-items:center;gap:4px;justify-content:flex-end;font-size:13px;color:#A33A2C;font-weight:600;padding-top:2px}
+.nc-fail button{border:0;background:none;font:inherit;color:var(--accent);min-height:36px;padding:0 8px;cursor:pointer;border-radius:10px}
+html:not([data-theme="light"]) .nc-fail{color:#FFB3A6}
+[data-send="fail"] .nc-b{opacity:.72}
+/* picked and not sent yet: pictures are pictures */
+.nc .attach-list{display:flex;gap:10px;overflow-x:auto;padding:10px 4px 10px;scrollbar-width:none;flex-wrap:nowrap}
+.nc .attach-list[hidden]{display:none}
+.nc .att-chip{position:relative;flex:none;border:0;border-radius:18px;padding:10px 40px 10px 10px;background:var(--surface);gap:10px;max-width:240px;animation:chipin .2s cubic-bezier(.2,.9,.3,1)}
+.nc .att-chip.shot{padding:0;overflow:hidden}
+.nc .att-chip.shot img{width:112px;height:140px;border-radius:18px;object-fit:cover}
+.nc .att-chip .att-info{display:grid;min-width:0}
+.nc .att-chip .x{position:absolute;top:0;right:0;width:40px;height:40px;display:grid;place-items:center;color:var(--ink)!important;background:none!important;box-shadow:none!important}
+.nc .att-chip .x .nic{width:24px;height:24px;border-radius:50%;padding:5px;background:rgba(6,28,27,.6);color:#fff!important}
+.nc .att-chip .x .nic svg{width:14px;height:14px;color:#fff!important;stroke-width:2.6}
+@keyframes chipin{from{transform:translateY(12px) scale(.94);opacity:0}}
+.cv-tick{display:inline-grid;vertical-align:-3px;margin-inline-start:3px}.cv-tick .nic{width:14px;height:14px}
+/* files going onto a task or project: the chip fills from the left */
+.up-chips{display:inline-flex;flex-wrap:wrap;gap:8px;min-width:0}
+.upchip{position:relative;overflow:hidden;cursor:default}
+.upchip::after{content:"";position:absolute;left:0;right:0;bottom:0;height:3px;background:linear-gradient(90deg,var(--accent) var(--p,0%),transparent 0)}
+.upchip>*{opacity:.66}
+@media (prefers-reduced-motion:reduce){.nc-m.fly,.nc-tick.in,.nc .att-chip{animation:none}.up circle.v{transition:none}}

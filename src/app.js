@@ -656,7 +656,7 @@ function projMoreList(box, p, ctx) {
   const links = linksOf(p).length + filesOf(p).length, reqs = joinReqsOf(p).length;
   const up = upcomingMeets(p).length, past = pastMeets(p).length, nm = inTeam(p) ? +(String(countNew(p.id)).replace(/\D/g, "")) || 0 : 0;
   const W3 = { list: "sheet", cal: "cal3", users: "person", file: "doc", gear: "gear" }, wide = addWide() && typeof i3 === "function";
-  const row = (icon, title, value, k, attn) => el("button", { class: "setrow2", onclick: go(k) }, el("span", { class: "seticon2", "aria-hidden": "true" }, wide ? i3(title === "Team" ? "building" : W3[icon] || icon, 30) : nIc(icon)),
+  const row = (icon, title, value, k, attn) => el("button", { class: "setrow2", onclick: go(k) }, el("span", { class: "seticon2", "aria-hidden": "true" }, i3(title === "Team" ? "users" : W3[icon] || (IC3[icon] != null ? icon : "gear"), 32)),
     el("span", { class: "setrow2-name" }, title), value ? el("span", { class: "setrow2-val" + (attn ? " attn" : "") }, value) : null, el("span", { class: "chev2", "aria-hidden": "true" }, "›"));
   box.append(el("section", { class: "setgroup sp-parts" }, el("div", { class: "setlist2" },
     row("list", "Plan", st.list.length ? `${st.list.length} ${st.list.length === 1 ? "stage" : "stages"}` : "Not made yet", "plan", !st.list.length && planner),
@@ -1874,14 +1874,14 @@ function linksBlock(p) {
     const empty = !links.length && !files.length;
     box.append(el("button", { class: "linkchip addlink", onclick: () => { addingLink = p.id; delLink = null; render() } }, empty ? "+ Add a link" : "+ Link"));
     box.append(el("button", { class: "linkchip addlink", onclick: () => pickProjectFiles(p) }, empty ? "+ Add a file or PDF" : "+ File"));
-    if (uploadingTo === p.id) box.append(el("span", { class: "label", id: "projupload" }, uploadMsg));
+    if (uploadingTo === p.id) box.append(upChips("proj:" + p.id));
   }
   return links.length || files.length || canAdd ? box : null;
 }
 
 /* ----- project files (PDFs, docs, photos…), stored like chat files ----- */
 
-let uploadingTo = null, uploadMsg = "", delFile = null;
+let uploadingTo = null, delFile = null;
 const filesOf = p => Object.values(p.files || {}).filter(f => f && f.id && f.parts).sort((a, b) => (a.at || 0) - (b.at || 0));
 function pickProjectFiles(p) {
   const inp = el("input", { type: "file", multiple: true, hidden: true });
@@ -1892,21 +1892,20 @@ async function addProjectFiles(p, list) {
   if (!list.length || uploadingTo) return;
   await fbReady;
   uploadingTo = p.id;
-  let added = 0;
+  let added = 0; const uk = "proj:" + p.id;
+  upJobs[uk] = list.map(f => ({ f, pct: 0 })); render();
   for (const f of list) {
     const isImg = /^image\/(jpeg|png|webp|heic|heif|bmp)$/.test(f.type);
     if (f.size > (isImg ? MAX_IMAGE_IN : MAX_FILE)) { toast(`${f.name} is too big. The limit is 10 MB per file.`); continue }
-    const msg = t => { uploadMsg = t; const n = document.getElementById("projupload"); if (n) n.textContent = t; else render() };
     try {
-      msg(`Uploading ${f.name}\u2026`);
-      const file = await uploadFile(await prepareFile(f), pct => msg(`Uploading ${f.name}\u2026 ${pct}%`));
+      const file = await uploadFile(await prepareFile(f), pct => upStep(uk, f, pct));
       await upd(p.id, { ["files." + file.id]: { ...file, by: me, at: Date.now() } });
-      added++;
+      upStep(uk, f, null); added++;
     } catch (e) {
       toast(e.code === "permission-denied" ? "Uploading isn't allowed yet. Ask Mohammed to update the database rules." : e.message === "too big" ? `${f.name} is too big, even after shrinking it.` : `${f.name} didn't upload. Check your connection and try again.`);
     }
   }
-  uploadingTo = null; uploadMsg = ""; render();
+  uploadingTo = null; delete upJobs[uk]; render();
   if (added) toast(added > 1 ? `${added} files added` : "File added");
 }
 function fileChip(p, f, editable) {
@@ -2835,7 +2834,7 @@ function taskFoot(p, t, key, can) {
 
 /* ----- files on a task (PDFs, docs, photos…), stored in pieces like project and chat files ----- */
 const taskFilesOf = t => Object.values((t && t.files) || {}).filter(f => f && f.id && f.parts).sort((a, b) => (a.at || 0) - (b.at || 0));
-let taskUpKey = null, taskUpMsg = "", delTaskFile = null;
+let taskUpKey = null, delTaskFile = null;
 function pickFiles(onPick) {
   const inp = el("input", { type: "file", multiple: true, hidden: true });
   inp.addEventListener("change", () => { onPick([...inp.files]); inp.remove() });
@@ -2849,20 +2848,19 @@ async function uploadFilesTo(key, list, save, where = "the task") {
   await fbReady;
   taskUpKey = key;
   let added = 0;
-  const msg = s => { taskUpMsg = s; const n = document.getElementById("tup-" + key); if (n) n.textContent = s; else render() };
+  upJobs[key] = list.map(f => ({ f, pct: 0 })); render();   // each file shows as a chip at once, filling as it goes
   for (const f of list) {
     const isImg = /^image\/(jpeg|png|webp|heic|heif|bmp)$/.test(f.type);
     if (f.size > (isImg ? MAX_IMAGE_IN : MAX_FILE)) { toast(`${f.name} is too big. The limit is 10 MB per file.`); continue }
     try {
-      msg(`Uploading ${f.name}…`);
-      const file = await uploadFile(await prepareFile(f), pct => msg(`Uploading ${f.name}… ${pct}%`));
+      const file = await uploadFile(await prepareFile(f), pct => upStep(key, f, pct));
       await save({ ...file, by: me, at: Date.now() });
-      added++;
+      upStep(key, f, null); added++;
     } catch (e) {
       toast(e.code === "permission-denied" ? `Uploading isn't allowed yet. Ask ${ADMIN_NAME} to update the database rules.` : e.message === "too big" ? `${f.name} is too big, even after shrinking it.` : `${f.name} didn't upload. Check your connection and try again.`);
     }
   }
-  taskUpKey = null; taskUpMsg = ""; render();
+  taskUpKey = null; delete upJobs[key]; render();
   if (added) toast(added > 1 ? `${added} files added to ${where}` : `File added to ${where}`);
 }
 const dropFileParts = f => { if (f.by === me || isAdmin) for (let n = 0; n < f.parts; n++) deleteDoc(doc(db, "fileparts", `${f.id}_${n}`)).catch(() => {}) };
@@ -2880,7 +2878,7 @@ function fileRow(files, key, canRemove, onRemove, onAdd) {
         : el("button", { class: "linkdel", "aria-label": "Remove " + f.name, onclick: () => { delTaskFile = dk; render() } }, "✕")));
   }
   if (onAdd) row.append(taskUpKey === key
-    ? el("span", { class: "label", id: "tup-" + key, style: "text-transform:none;letter-spacing:0" }, taskUpMsg)
+    ? upChips(key)
     : el("button", { class: "linkchip addlink", title: "PDFs, documents, photos, anything up to 10 MB", onclick: () => pickFiles(onAdd) }, files.length ? "+ File" : "+ Add a file or PDF"));
   return row;
 }
@@ -3054,80 +3052,7 @@ function suggestPanel(p) {
 
 /* ----- skills ----- */
 
-/* ----- skills & roles: the quiz (questions and scoring are in quiz.js) ----- */
-const mainRoleOf = u => { const q = (people[u] || {}).quiz2; return q && q.main ? ROLE[q.main] : null };
-const rolesOf = u => { const q = (people[u] || {}).quiz2; return q && q.roles ? q.roles.map(r => ROLE[r]).filter(Boolean) : [] };
-function renderSkills() {
-  const box = $("#skills"); box.replaceChildren();
-  const mine = people[me] || {};
-  // on a computer, as in the laptop sample: a back link, the page title and a line on where you stand
-  { const q2 = mine.quiz2, mr = q2 && ROLES.find(r => r.id === q2.main), ids0 = teamIds(), took0 = ids0.filter(u => (people[u] || {}).quiz2).length;
-    box.append(el("div", { class: "sp-top" }, el("a", { class: "pp-back", href: "#me" }, nIc("back"), "Today")),
-      el("header", { class: "cg-head mt-head" }, el("div", {}, el("h1", {}, "Profile and skills"), el("p", {}, `${mr ? `You're a ${mr.name.toLowerCase()}.` : "Take the quiz to find the work that fits you."} ${took0} of ${ids0.length} on the team took the quiz.`)),
-        mine.skills && !quiz ? el("button", { class: "btn sh-add", onclick: () => { quiz = { i: 0, ans: { like: [], scene: [], test: [], done: [], talent: "", grow: (mine.grow || []).slice() } }; render() } }, nIc("refresh"), "Retake the quiz") : null)) }
-  if (quiz || !mine.skills) box.append(quizCard());
-  else box.append(myResults(mine));
-
-  // who does what: every role and the people it fits
-  const ids = teamIds(), took = ids.filter(u => (people[u] || {}).quiz2);
-  box.append(el("div", { class: "row", style: "margin:26px 0 10px" }, el("h2", {}, "Who does what"), el("span", { class: "spacer" }), el("span", { class: "label" }, `${took.length} of ${ids.length} took the quiz`)));
-  if (took.length) box.append(el("section", { class: "idea rolegrid" }, ROLES.map(r => {
-    const main = took.filter(u => people[u].quiz2.main === r.id), also = took.filter(u => people[u].quiz2.main !== r.id && (people[u].quiz2.roles || []).includes(r.id));
-    return el("div", { class: "rolecell" + (main.length || also.length ? "" : " empty") }, el("b", {}, r.name),
-      el("div", { class: "rolepeople" }, main.map(u => el("span", { class: "planner" }, av(u), u === me ? "You" : name(u).split(" ")[0])),
-        also.map(u => el("span", { class: "planner soft" }, av(u), (u === me ? "You" : name(u).split(" ")[0]) + " (also)")),
-        !main.length && !also.length ? el("span", { class: "label" }, "nobody yet") : null));
-  })));
-  const grid = el("div", { class: "members" });
-  for (const u of ids) {
-    const prof = people[u] || {}, q = prof.quiz2, rs = rolesOf(u);
-    grid.append(el("article", { class: "idea" + (u === me ? " member me" : "") },
-      el("div", { class: "by", style: "color:var(--ink);font-weight:600;font-size:15px" }, av(u), name(u)),
-      q ? el("div", { class: "row", style: "gap:6px" }, rs.map((r, i) => el("span", { class: "chip" + (i === 0 ? " rolechip" : "") }, r.name))) : el("p", { style: "margin:0" }, prof.skills ? "Took the old quiz. The new one finds their roles." : "Hasn't taken the quiz yet."),
-      q && q.hidden ? el("p", { style: "margin:0;font-size:13.5px" }, "✨ Hidden skill: ", el("b", {}, cap1(SKILL_WORD[q.hidden]))) : null,
-      q && q.talent ? el("p", { style: "margin:0;font-size:13.5px;color:var(--muted)" }, "In their words: “" + q.talent + "”") : null,
-      prof.skills ? bars(prof.skills, 3) : null,
-      prof.grow && prof.grow.length ? el("p", { style: "font-size:13px;margin:0" }, "Wants to get better at: " + prof.grow.map(s => SKILLS[s].name).join(", ")) : null));
-  }
-  box.append(grid);
-}
-
-function quizCard() {
-  const steps = quizSteps();
-  if (!quiz) quiz = { i: 0, ans: { like: [], scene: [], test: [], done: [], talent: "", grow: ((people[me] || {}).grow || []).slice() } };
-  const st = steps[Math.min(quiz.i, steps.length - 1)], A = quiz.ans, [partName, partSub] = QUIZ_PARTS[st.part];
-  const card = el("section", { class: "idea quiz", style: "gap:14px" });
-  const go = d => { quiz.i = Math.max(0, Math.min(steps.length - 1, quiz.i + d)); render(); scrollTo(0, 0) };
-  card.append(
-    el("div", { class: "qparts" }, [1, 2, 3, 4, 5].map(n => el("span", { class: n < st.part ? "done" : n === st.part ? "now" : "" }, QUIZ_PARTS[n][0]))),
-    el("div", { class: "track" }, el("div", { class: "fill", style: `width:${pctOf(quiz.i, steps.length)}%` })),
-    el("div", { class: "qprog" }, el("span", {}, `Part ${st.part} of 5 · ${partName}`), el("span", {}, `${quiz.i + 1} / ${steps.length}`)));
-  if (quiz.i === 0) card.append(el("p", { class: "label", style: "margin:0;text-transform:none;letter-spacing:0" }, "About 6 minutes. It looks at what you enjoy, what you'd do, what you can show and what you've done, then finds your roles and the skill you might not know you have."));
-  if (st.kind === "like" || st.kind === "scene" || st.kind === "test") {
-    const list = A[st.kind];
-    card.append(el("h2", {}, st.q), el("p", { style: "margin:0" }, partSub),
-      el("div", { class: "opts" }, st.a.map((o, n) => el("button", { class: "opt", "aria-pressed": String(list[st.i] === n), onclick: () => { list[st.i] = n; go(1) } }, Array.isArray(o) ? o[0] : o))));
-  } else if (st.kind === "done") {
-    card.append(el("h2", {}, "Which of these have you really done?"), el("p", { style: "margin:0" }, partSub),
-      el("div", { class: "opts" }, QZ_DONE.map(([, text], n) => el("button", { class: "opt check", "aria-pressed": String(A.done.includes(n)), onclick: () => { A.done = A.done.includes(n) ? A.done.filter(x => x !== n) : [...A.done, n]; render() } }, el("span", { class: "tick" }, A.done.includes(n) ? "✓" : ""), text))),
-      el("div", { class: "row" }, el("span", { class: "label" }, A.done.length ? `${A.done.length} ticked` : "None of these? That's fine too."), el("span", { class: "spacer" }), el("button", { class: "btn primary", onclick: () => go(1) }, "Next")));
-  } else {
-    const ta = el("textarea", { id: "quiz-talent", class: "noteinput", rows: "3", maxlength: "300", placeholder: "e.g. I can make anyone laugh on a call, I always find the cheapest flights, I can fix any phone, I remember every detail people tell me…", oninput: e => { A.talent = e.target.value } });
-    if (!ta.value) ta.value = A.talent || "";
-    card.append(el("h2", {}, "What's something you're good at that nobody ever asks you about?"),
-      el("p", { style: "margin:0" }, "Everyone has one. It can be small or random: it often turns into a role. The team will see it on your profile."), ta,
-      el("h3", { style: "margin-top:6px" }, "What do you want to get better at?"),
-      el("p", { style: "margin:0" }, "Pick up to 2. The helper will sometimes give you tasks in these so you can level up."),
-      el("div", { class: "opts two" }, SKILL_IDS.map(s => el("button", { class: "opt", "aria-pressed": String(A.grow.includes(s)), onclick: () => {
-        if (A.grow.includes(s)) A.grow = A.grow.filter(x => x !== s); else if (A.grow.length < 2) A.grow.push(s); render();
-      } }, el("strong", {}, SKILLS[s].name), " · ", SKILLS[s].about))),
-      el("div", { class: "row" }, el("span", { class: "spacer" }), el("button", { class: "btn primary", onclick: saveQuiz }, "See my roles")));
-  }
-  card.append(el("div", { class: "row" },
-    quiz.i > 0 ? el("button", { class: "btn quiet", onclick: () => go(-1) }, "← Back") : null, el("span", { class: "spacer" }),
-    (people[me] || {}).skills ? el("button", { class: "btn quiet", onclick: () => { quiz = null; render() } }, "Cancel") : null));
-  return card;
-}
+/* ----- skills & roles: the page is in skills.js, the questions and scoring in quiz.js ----- */
 
 function saveQuiz() {
   const missing = quizSteps().findIndex(st => (st.kind === "like" || st.kind === "scene" || st.kind === "test") && quiz.ans[st.kind][st.i] == null);
@@ -3137,50 +3062,8 @@ function saveQuiz() {
   quiz = null;
   people[me] = { ...(people[me] || {}), skills: res.skills, grow, quiz2 };
   write(() => setDoc(doc(db, "users", me), { skills: res.skills, grow, quizAt: Date.now(), quiz2 }, { merge: true }), "Your roles are ready");
-  scrollTo(0, 0);
-}
-
-function myResults(prof) {
-  const q = prof.quiz2;
-  if (!q) {
-    const tops = topSkills(me);
-    return el("section", { class: "focus" },
-      el("div", { class: "label" }, "Your strengths (old quiz)"), el("div", { class: "role" }, tops.map(s => SKILLS[s].name).join(" + ")), bars(prof.skills),
-      el("div", { class: "notice teamnote", style: "margin:0" }, el("span", { style: "flex:1 1 220px" }, "The skills quiz got a big upgrade: real situations, quick tests and what you've done. It finds your roles and your hidden skill. About 6 minutes."),
-        el("button", { class: "btn primary small", onclick: () => { quiz = null; quiz = { i: 0, ans: { like: [], scene: [], test: [], done: [], talent: "", grow: (prof.grow || []).slice() } }; render() } }, "Take the new quiz")));
-  }
-  const res = { parts: q.parts }, main = ROLE[q.main], others = (q.roles || []).slice(1).map(r => ROLE[r]).filter(Boolean);
-  const nextUp = (q.fit || []).filter(x => !(q.roles || []).includes(x.id) && x.score >= .4).slice(0, 2).map(x => ROLE[x.id]).filter(Boolean);
-  const sec = el("section", { class: "focus quizres" },
-    el("div", { class: "label" }, "Your main role"),
-    el("div", { class: "role" }, main ? main.name : "—"),
-    main ? el("p", { style: "margin:0;opacity:.9;max-width:60ch" }, main.about) : null,
-    main ? el("p", { style: "margin:0;opacity:.8;font-size:14px" }, roleWhy(res, main.id)) : null,
-    others.length ? el("div", { style: "display:grid;gap:4px" }, el("div", { class: "label" }, "You also fit"), el("div", { class: "row", style: "gap:6px" }, others.map(r => el("span", { class: "chip", title: r.about }, r.name)))) : null,
-    nextUp.length ? el("p", { style: "margin:0;font-size:13.5px;opacity:.8" }, "Close behind: " + nextUp.map(r => r.name).join(", ") + ". A few tasks there and they could be yours too.") : null);
-  if (q.hidden) {
-    const P = q.parts, s = q.hidden, bits = [];
-    if (P.test[s] >= 1) bits.push("got both tests right"); else if (P.test[s] >= .5) bits.push("got a test right");
-    if (P.done[s] >= .5) bits.push("you've already done it for real");
-    sec.append(el("div", { class: "hiddenskill" }, el("b", {}, "✨ Your hidden skill: " + cap1(SKILL_WORD[s])),
-      el("span", {}, `You didn't pick it much when talking about yourself, but you ${bits.join(" and ")}. You're better at ${SKILL_WORD[s]} than you think. Ask a planner for a task in it.`)));
-  }
-  if (q.talent) sec.append(el("p", { style: "margin:0;font-size:14px" }, el("b", {}, "In your words: "), "“" + q.talent + "”"));
-  sec.append(bars(prof.skills),
-    prof.grow && prof.grow.length ? el("p", { style: "margin:0;opacity:.85" }, "You want to get better at: " + prof.grow.map(s => SKILLS[s].name).join(", ")) : null,
-    el("details", { class: "howscored" }, el("summary", {}, "How this was worked out"),
-      el("p", { style: "margin:6px 0 0;font-size:13.5px;opacity:.85" }, "Each skill mixes four things: what you enjoy (20%), what you'd do in real situations (20%), the quick tests (35%) and what you've really done (25%). Roles are mixes of skills, like Brand designer = mostly design plus some content and words. A hidden skill is one where your tests and real experience are clearly ahead of how you see yourself.")),
-    el("div", { class: "row" }, el("span", { class: "spacer" }), el("button", { class: "btn", onclick: () => { quiz = { i: 0, ans: { like: [], scene: [], test: [], done: [], talent: q.talent || "", grow: (prof.grow || []).slice() } }; render(); scrollTo(0, 0) } }, "Retake the quiz")));
-  return sec;
-}
-
-function bars(skills, limit) {
-  const order = SKILL_IDS.slice().sort((a, b) => (skills[b] || 0) - (skills[a] || 0)).slice(0, limit || SKILL_IDS.length);
-  return el("div", { class: "bars" }, order.map((s, n) => {
-    const v = Math.round((skills[s] || 0) * 100);
-    return el("div", { class: "bar" + (n < 2 ? " top" : "") }, el("span", {}, SKILLS[s].name),
-      el("div", { class: "track" }, el("div", { class: "fill", style: `width:${v}%` })), el("span", { class: "pct" }, v + "%"));
-  }));
+  if (document.activeElement) document.activeElement.blur();   // the page waits while someone types; they're done typing
+  render(); scrollTo(0, 0);
 }
 
 /* ----- task notes ----- */
@@ -3280,7 +3163,8 @@ const chatKey = () => { const r = route(); return r.view !== "chat" ? null : r.c
 const chatWith = () => { const k = chatKey(); return k && k.startsWith("dm:") ? k.slice(3) : null };
 const projOfKey = k => k && k.startsWith("p:") ? ideas.find(i => i.id === k.slice(2)) || null : null;
 const chatHash = k => k === "team" ? "chat-team" : k === "ideas" ? "chat-ideas" : k.startsWith("dm:") ? "dm-" + k.slice(3) : "pc-" + k.slice(2);
-const listOf = k => !k ? [] : k === "team" ? teamMsgs() : k === "ideas" ? ideasTimeline() : k.startsWith("dm:") ? (dmMsgs[dmId(k.slice(3))] || []) : (pcMsgs[k.slice(2)] || []);
+const listOf = k => withOutbox(k, rawListOf(k));   // what's in the chat plus what you just sent (see send.js)
+const rawListOf = k => !k ? [] : k === "team" ? teamMsgs() : k === "ideas" ? ideasTimeline() : k.startsWith("dm:") ? (dmMsgs[dmId(k.slice(3))] || []) : (pcMsgs[k.slice(2)] || []);
 const curList = () => listOf(chatKey() || "team");
 const chatRef = (k, id) => k === "team" || k === "ideas" ? doc(db, "chat", id) : k.startsWith("dm:") ? doc(db, "dms", dmId(k.slice(3)), "msgs", id) : doc(db, "ideas", k.slice(2), "chat", id);
 const msgRef = id => chatRef(chatKey() || "team", id);
@@ -3502,14 +3386,7 @@ function setPin(k, m) {
 }
 
 /* sending */
-let sending = false;
 const extraFor = k => { const u = k && k.startsWith("dm:") ? k.slice(3) : null, pm = u ? pmByUid(u) : null; return pm ? { gid: pm.gid } : {} };
-async function sendMsg(k, data) {
-  const full = { by: me, at: Date.now(), text: "", ...(k === "ideas" ? { ch: "ideas" } : {}), ...data };
-  const ok = await write(() => setDoc(chatRef(k, uid()), full));
-  if (ok) afterSend(k, full);
-  return ok;
-}
 function afterSend(k, last) {
   stopTyping();
   if (k.startsWith("dm:")) write(() => touchThread(k.slice(3), last));
@@ -3521,7 +3398,7 @@ function afterSend(k, last) {
   }
 }
 async function ncSend() {
-  const k = chatKey(); if (!k || sending || rec) return;
+  const k = chatKey(); if (!k || rec) return;
   const inp = $("#chat-input"); const text = inp.value.trim();
   if (chatEdit) {
     if (!text) return;
@@ -3534,24 +3411,14 @@ async function ncSend() {
   }
   if (!text && !pending.length) { if (addWide()) { inp.focus(); return } startRec(); return }
   inp.value = ""; autoGrow(inp); ncDrafts[k] = ""; closeMentions(); if (chatEmojiOpen) $("#chat-emoji").click();
-  await fbReady;
   let replyTo = chatReply && msgById(chatReply) ? chatReply : null;
   chatReply = null;
   const files = pending.splice(0); renderAttach();
-  if (files.length) {
-    sending = true; updateSendBtn();
-    try {
-      for (let i = 0; i < files.length; i++) {
-        setUploadStatus(`Sending ${files.length > 1 ? `file ${i + 1} of ${files.length}` : files[i].f.name}…`);
-        const file = await uploadFile(await prepareFile(files[i].f), pct => setUploadStatus(`Sending ${files[i].f.name}… ${pct}%`), extraFor(k));
-        await sendMsg(k, { file, ...(replyTo ? { replyTo } : {}) }); replyTo = null;
-      }
-    } catch (e) {
-      status(e && e.code === "permission-denied" ? "Sending files isn't allowed yet. Ask Mohammed to update the database rules." : "A file didn't send. Check your connection and try again.", true);
-    }
-    sending = false; setUploadStatus("");
-  }
-  if (text) { const mentions = findMentions(k, text); sendMsg(k, { text, ...(replyTo ? { replyTo } : {}), ...(mentions.length ? { mentions } : {}) }) }
+  const mentions = text ? findMentions(k, text) : [], words = text ? { text, ...(mentions.length ? { mentions } : {}) } : null;
+  // everything is in the chat right away and goes out behind it (send.js); words written with one photo sit under it
+  const caption = files.length === 1 && words;
+  for (const p of files) { sendFile(k, { blob: p.f, name: p.f.name || "file", type: p.f.type || "application/octet-stream", w: p.w, h: p.h, thumb: p.thumb, url: p.url, prep: p.prep, plain: p.plain }, { ...(replyTo ? { replyTo } : {}), ...(caption || {}) }); replyTo = null }
+  if (words && !caption) sendMsg(k, { ...words, ...(replyTo ? { replyTo } : {}) });
   ncToBottom = true; updateSendBtn(); render();
 }
 function cancelChatMode() {
@@ -3625,18 +3492,15 @@ function stopRec(send) {
     if (r.ac) { try { r.src.disconnect(); r.proc.disconnect(); r.mute.disconnect() } catch { } try { r.ac.close() } catch { } }
     if (!send || !k) { if (!send) toast("Voice message deleted"); return }
     let type, blob, len = secs;
-    setUploadStatus("Sending voice message…");
     if (r.ac) {
-      if (!r.pcm.length) { setUploadStatus(""); toast("No sound was recorded. Check the microphone and try again"); return }
+      if (!r.pcm.length) { toast("No sound was recorded. Check the microphone and try again"); return }
       const w = pcmToWav(r.pcm, r.rate); blob = w.blob; type = "audio/wav"; len = Math.max(1, Math.round(w.secs));
     } else {
       type = (r.type || "audio/webm").split(";")[0]; blob = new Blob(r.chunks, { type });
       try { const w = await voiceToWav(blob); if (w) { blob = w.blob; type = "audio/wav"; len = Math.max(1, Math.round(w.secs)) } } catch { }
     }
-    if (blob.size > MAX_FILE) { setUploadStatus(""); toast("That voice message is too long. Keep it under 5 minutes"); return }
-    try { const file = await uploadFile({ blob, name: "Voice message." + (type === "audio/wav" ? "wav" : /mp4|aac/.test(type) ? "m4a" : /ogg/.test(type) ? "ogg" : "webm"), type }, null, extraFor(k)); file.voice = len; ncToBottom = true; await sendMsg(k, { file }) }
-    catch { toast("The voice message didn't send. Check your connection and try again", 5000) }
-    setUploadStatus("");
+    if (blob.size > MAX_FILE) { toast("That voice message is too long. Keep it under 5 minutes"); return }
+    sendFile(k, { blob, name: "Voice message." + (type === "audio/wav" ? "wav" : /mp4|aac/.test(type) ? "m4a" : /ogg/.test(type) ? "ogg" : "webm"), type, voice: len });
   };
   if (r.mr) { r.mr.onstop = done; try { r.mr.stop() } catch { done() } } else done();
 }
@@ -4030,6 +3894,7 @@ function weeklyCard(m) {
 }
 const NC_RTL = /^[^\p{L}]*[\u0590-\u08FF\uFB1D-\uFDFF\uFE70-\uFEFF]/u;   // a message written right to left (Arabic, Hebrew)
 function renderLog(k, fresh) {
+  outboxTidy(k, rawListOf(k));
   const log = $("#chatlog"), all = listOf(k), u = chatWith(), p = projOfKey(k);
   log.classList.toggle("dm", !!u);   // a private chat has no names or photos beside the bubbles
   // saved bubbles belong to one chat, and names or photos changing means building them all again
@@ -4072,11 +3937,12 @@ function renderLog(k, fresh) {
     // a message that hasn't changed keeps its old bubble: only new or changed messages are built again
     const sig = rich ? null : JSON.stringify([m.text, m.edited || 0, m.reacts || 0, m.file ? m.file.id : 0, m.fwd || 0, m.replyTo ? (orig ? [orig.by, msgSummary(orig)] : 1) : 0, mine, grouped, hit, emo, seenAll, !!u, grouped || u || mine ? 0 : [isOnline(m.by), realName(m.by), photoOf(m.by)], m.at]);
     const kept = sig && ncNodes.get(m.id);
-    if (kept && kept._sig === sig) { put(kept); lastBy = m.by; lastAt = m.at; if (m === lastMine && others.length) ncSeenBy(put, k, u, others, m); continue }
+    if (kept && kept._sig === sig) { put(kept); if (kept.dataset.send || outState(m.id)) ncSendUi(kept, m); lastBy = m.by; lastAt = m.at; if (m === lastMine && others.length) ncSeenBy(put, k, u, others, m); continue }
     const time = timeFmt.format(m.at);
     // a plain text message keeps its time on its last line when there's room, like other chat apps, instead of a line of its own
     const inl = !!m.text && !rich && !emo && !m.edited && !chatLeadCount(m.text), rtl = inl && NC_RTL.test(m.text);
-    const b = el("div", { class: "nc-b" + (rich ? " rich" : "") + (hit ? " hl" : "") + (emo ? " emo" : "") + (inl ? " tm" : "") + (rtl ? " rtl" : ""), tabindex: "0", role: "button", "aria-label": "Message options",
+    const shot = m.file && !voice && (m.file.thumb || localPics[m.file.id]);
+    const b = el("div", { class: "nc-b" + (rich ? " rich" : "") + (shot ? " pic" + (m.text ? "" : " bare") : "") + (hit ? " hl" : "") + (emo ? " emo" : "") + (inl ? " tm" : "") + (rtl ? " rtl" : ""), tabindex: "0", role: "button", "aria-label": "Message options",
       onclick: e => { if (String(getSelection()) || e.target.closest("a, button, audio, video")) return; openSheet(m.id) },
       onkeydown: e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); openSheet(m.id) } } },
       // on a computer the name sits inside the bubble, as in the laptop sample (the phone keeps it above)
@@ -4097,6 +3963,7 @@ function renderLog(k, fresh) {
           el("button", { type: "button", "aria-label": "More", title: "More", onclick: e => { e.stopPropagation(); openSheet(m.id) } }, nIc("more"))),
         b, m.idea ? null : reactRow(m, (e, on) => react(m, e, on))));
     if (sig) { node._sig = sig; ncNodes.set(m.id, node) }
+    if (outState(m.id)) ncSendUi(node, m);
     put(node);
     if (m === lastMine && others.length) ncSeenBy(put, k, u, others, m);
     lastBy = m.by; lastAt = m.at;
@@ -4131,14 +3998,13 @@ function updateSendBtn() {
   const want = chatEdit ? "check" : has || addWide() ? "send" : "mic";
   if (b.dataset.ic !== want) { b.dataset.ic = want; b.replaceChildren(nIc(want)) }
   const lbl = chatEdit ? "Save" : want === "send" ? "Send" : "Record a voice message"; b.setAttribute("aria-label", lbl); b.title = lbl;
-  b.disabled = sending;
 }
 function renderComposer(k) {
   const p = projOfKey(k), canWrite = !p || inTeam(p), u = chatWith();
   $("#chatform").hidden = !canWrite || !!rec; $("#nc-rec").hidden = !rec;
   const ro = $("#nc-readonly"); ro.hidden = canWrite;
   if (!canWrite) ro.replaceChildren(el("span", {}, `Only ${p.title}'s team can write here. You can read along.`), (p.joinReqs || {})[me] ? el("span", { class: "nc-sub" }, "You asked to join") : el("button", { class: "btn small primary", onclick: () => askToJoin(p) }, "Ask to join the team"));
-  $("#chat-input").placeholder = k === "ideas" ? "Talk about the ideas" : u ? "Message " + firstOf(u) : "Message " + keyTitle(k);
+  $("#chat-input").placeholder = pending.length ? (pending.length === 1 ? "Add a caption" : "Add a message") : k === "ideas" ? "Talk about the ideas" : u ? "Message " + firstOf(u) : "Message " + keyTitle(k);
   $("#nc-bulb").hidden = k !== "ideas"; renderTray(k); renderPitch();
   if (chatReply && !msgById(chatReply)) chatReply = null;
   if (chatEdit && !msgById(chatEdit)) chatEdit = null;
@@ -4153,7 +4019,8 @@ function renderPlus() {
   box.hidden = !ncPlusOpen;
   if (!ncPlusOpen) { box.replaceChildren(); return }
   const touch = matchMedia("(hover: none)").matches;
-  const it = (icon, label, sub, fn) => el("button", { type: "button", class: "nc-it", onclick: () => { ncPlusOpen = false; fn(); render() } }, el("span", { class: "ic" }, nIc(icon)), el("span", {}, label, sub ? el("small", {}, sub) : null));
+  const P3 = { bulb: "bulb", image: "image", camera: "camera", file: "folder", mic: "mic", poll: "chart3", task: "check3" };
+  const it = (icon, label, sub, fn) => el("button", { type: "button", class: "nc-it", onclick: () => { ncPlusOpen = false; fn(); render() } }, el("span", { class: "ic g" }, i3(P3[icon], 34)), el("span", {}, label, sub ? el("small", {}, sub) : null));
   box.replaceChildren(...[
     k === "ideas" ? it("bulb", "Pitch an idea", "The team votes on it here", () => openPitch(true)) : null,
     it("image", "Photos and videos", "Send several at once", () => $("#chat-photo").click()),
@@ -4213,7 +4080,10 @@ function insertMention(word) {
 }
 
 /* tap a message: reactions on top, then what you can do with it */
-function openSheet(id) { ncSheet = id; chatDel = null; ncFwd = null; chatReactPick = null; ncPlusOpen = false; render() }
+function openSheet(id) {
+  // a message still on its way has nothing to react to yet; one that didn't go tries again on a tap
+  const o = outState(id); if (o && o.state === "fail") { outRetry(id); return } if (o && o.state !== "ok") return;
+  ncSheet = id; chatDel = null; ncFwd = null; chatReactPick = null; ncPlusOpen = false; render() }
 function closeSheet() { ncSheet = null; chatDel = null; ncFwd = null; chatReactPick = null; render() }
 function renderSheet(k) {
   const sh = $("#nc-sheet"), sc = $("#nc-scrim"), m = ncSheet ? listOf(k).find(x => x.id === ncSheet) : null;
@@ -4273,11 +4143,11 @@ function renderInfo(k) {
     : u ? `Only you and ${firstOf(u)} see this chat.` : "The whole team. Partners and clients never see it.";
   const levels = u ? [["all", "Every message", "Your phone rings for each new message"], ["off", "Off", "Still shows the unread count"]]
     : [["all", "Every message", "Your phone rings for each new message"], ["mentions", "Only when someone @mentions me", "And private messages, always"], ["off", "Off", "Still shows the unread count"]];
-  const photos = list.filter(m => m.file && m.file.thumb), files = list.filter(m => m.file && !m.file.thumb && !m.file.voice);
+  const shotOf = f => localPics[f.id] || f.thumb, photos = list.filter(m => m.file && shotOf(m.file)), files = list.filter(m => m.file && !shotOf(m.file) && !m.file.voice);
   const links = []; for (const m of list) for (const url of String(m.text || "").match(/https?:\/\/[^\s<>"']+[^\s<>"'.,;:!?)\]]/g) || []) links.push({ url, m });
   const role = x => p ? (plannerIds(p).includes(x) ? ["Planner", " proj"] : ["Team", ""]) : isPartnerUid(x) ? ["Partner", ""] : ["Team", ""];
   let shared;
-  if (ncInfoTab === "photos") shared = photos.length ? el("div", { class: "nc-grid3" }, photos.slice(-30).reverse().map(m => el("button", { type: "button", class: "ph", onclick: () => openViewer(m.file) }, el("img", { src: m.file.thumb, alt: m.file.name })))) : el("p", { class: "nc-sub" }, "No photos yet.");
+  if (ncInfoTab === "photos") shared = photos.length ? el("div", { class: "nc-grid3" }, photos.slice(-30).reverse().map(m => el("button", { type: "button", class: "ph", onclick: () => openViewer(m.file) }, el("img", { src: shotOf(m.file), alt: m.file.name })))) : el("p", { class: "nc-sub" }, "No photos yet.");
   else if (ncInfoTab === "files") shared = files.length ? el("div", { class: "nc-flist" }, files.slice(-30).reverse().map(m => attachmentEl(m.file))) : el("p", { class: "nc-sub" }, "No files yet.");
   else shared = links.length ? el("div", { class: "nc-flist" }, links.slice(-30).reverse().map(({ url, m }) => el("a", { class: "nc-filecard", href: url, target: "_blank", rel: "noopener noreferrer", onclick: previewClick(url, hostOf(url)) }, el("span", { class: "fileic" }, "URL"), el("span", { class: "fmain" }, el("span", { class: "fn" }, url.replace(/^https?:\/\/(www\.)?/, "")), el("span", { class: "fs" }, `${firstOf(m.by)} · ${whenShort(m.at)}`))))) : el("p", { class: "nc-sub" }, "No links yet.");
   box.replaceChildren(
@@ -4519,9 +4389,10 @@ $("#nc-rec-send").onclick = () => stopRec(true);
    phone's pop-up menu. */
 let micG = null, micQuietUntil = 0;
 const micBtn = $("#chat-send");
+micBtn.addEventListener("mousedown", e => e.preventDefault());   // sending keeps the keyboard open, so you can go on writing
 micBtn.addEventListener("contextmenu", e => { if (micBtn.dataset.ic === "mic" || rec) e.preventDefault() });
 micBtn.addEventListener("pointerdown", e => {
-  if (micBtn.dataset.ic !== "mic" || rec || recStarting || sending || e.button > 0) return;
+  if (micBtn.dataset.ic !== "mic" || rec || recStarting || e.button > 0) return;
   e.preventDefault();   // keeps the message box from losing focus and stops long-press selection
   const root = document.documentElement, g = micG = { x: e.clientX, id: e.pointerId, at: Date.now(), hold: false, cancel: false };
   micQuietUntil = Date.now() + 2000;
@@ -4582,7 +4453,7 @@ function msgSummary(m) {
   if (m.task) return "Task: " + m.task.text;
   if (m.file && m.file.voice) return "Voice message " + fmtSecs(m.file.voice);
   if (m.text) return snippet(m.text);
-  if (m.file) return m.file.thumb ? "Photo" : "File: " + m.file.name;
+  if (m.file) return /^video\//.test(m.file.type) ? "Video" : m.file.thumb || localPics[m.file.id] ? "Photo" : "File: " + m.file.name;
   return "";
 }
 
@@ -4591,23 +4462,29 @@ function addFiles(fs) {
   for (const f of fs) {
     const isImg = /^image\/(jpeg|png|webp|heic|heif|bmp)$/.test(f.type);
     if (f.size > (isImg ? MAX_IMAGE_IN : MAX_FILE)) { toast(`${f.name} is too big. The limit is 10 MB per file.`); continue }
-    pending.push({ f, key: uid(), url: f.type.startsWith("image/") ? URL.createObjectURL(f) : null });
+    const p = { f, key: uid(), url: f.type.startsWith("image/") ? URL.createObjectURL(f) : null };
+    pending.push(p); pickPrep(p);
   }
-  renderAttach(); $("#chat-input").focus();
+  renderAttach();
+  // on a phone the photo stays in full view until you choose to write under it; on a computer you can type or press Enter at once
+  if (matchMedia("(hover: hover)").matches) $("#chat-input").focus();
 }
+// what you picked, before you send it: photos as pictures, other files as small cards, each with its own ✕
 function renderAttach() {
-  const box = $("#attach-list"); box.replaceChildren(); box.hidden = !pending.length;
-  for (const p of pending) box.append(el("div", { class: "att-chip" },
-    p.url ? el("img", { src: p.url, alt: "" }) : el("span", { class: "att-ext" }, extOf(p.f.name)),
-    el("span", { class: "att-chip-name" }, p.f.name), el("span", { class: "att-size" }, fmtSize(p.f.size)),
-    el("button", { type: "button", class: "x", "aria-label": "Remove " + p.f.name, onclick: () => { if (p.url) URL.revokeObjectURL(p.url); pending = pending.filter(x => x !== p); renderAttach() } }, "\u2715")));
+  const box = $("#attach-list"), have = new Map([...box.children].map(n => [n._p, n])); box.hidden = !pending.length;
+  const drop = p => { if (p.url) URL.revokeObjectURL(p.url); pending = pending.filter(x => x !== p); renderAttach(); updateSendBtn() };
+  box.replaceChildren(...pending.map(p => { if (have.has(p)) return have.get(p);
+    const n = el("div", { class: "att-chip" + (p.url ? " shot" : "") }, p.url ? el("img", { src: p.url, alt: p.f.name }) : el("span", { class: "att-ext" }, extOf(p.f.name)),
+      p.url ? null : el("span", { class: "att-info" }, el("span", { class: "att-chip-name" }, p.f.name), el("span", { class: "att-size" }, fmtSize(p.f.size))),
+      el("button", { type: "button", class: "x", "aria-label": "Remove " + p.f.name, title: "Remove", onclick: () => drop(p) }, nIc("x")));
+    n._p = p; return n }));
+  const inp = $("#chat-input"); if (pending.length) inp.placeholder = pending.length === 1 ? "Add a caption" : "Add a message";
 }
-function setUploadStatus(t) { const n = $("#upload-status"); n.textContent = t; n.hidden = !t }
 
 function canvasJpeg(img, max, q) {
   const r = Math.min(1, max / Math.max(img.width, img.height));
   const c = document.createElement("canvas"); c.width = Math.round(img.width * r); c.height = Math.round(img.height * r);
-  c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+  c.getContext("2d").drawImage(img.el || img, 0, 0, c.width, c.height);
   return new Promise(res => c.toBlob(b => res({ blob: b, w: c.width, h: c.height, canvas: c }), "image/jpeg", q));
 }
 async function prepareFile(f) {
@@ -4625,6 +4502,7 @@ async function prepareFile(f) {
       out.thumb = small.canvas.toDataURL("image/jpeg", 0.6);
     } catch { /* not a picture the browser can read: send it as a normal file */ }
   }
+  if (f.type.startsWith("video/")) Object.assign(out, await videoThumb(f) || {});
   if (out.blob.size > MAX_FILE) throw new Error("too big");
   return out;
 }
@@ -4729,7 +4607,7 @@ const playable = f => /^(video|audio)\//.test(f.type);
 // What the viewer can show inside the site, without downloading first
 const isPdf = f => f.type === "application/pdf" || /\.pdf$/i.test(f.name || "");
 const isText = f => /^text\//.test(f.type) || /^application\/(json|xml)$/.test(f.type) || /\.(txt|csv|md|json|log|xml|html?|css|js)$/i.test(f.name || "");
-const isPic = f => !!f.thumb || /^image\//.test(f.type);
+const isPic = f => !playable(f) && (!!f.thumb || /^image\//.test(f.type));
 const viewable = f => isPic(f) || playable(f) || isPdf(f) || isText(f);
 let pdfjsLib = null;
 async function showPdf(url, body, lb) {
@@ -4753,8 +4631,19 @@ async function showPdf(url, body, lb) {
   }
 }
 function attachmentEl(f) {
-  if (f.thumb) return el("button", { type: "button", class: "att-img", "aria-label": "Open photo " + f.name, onclick: e => { e.stopPropagation(); openViewer(f) } },
-    el("img", { src: f.thumb, alt: f.name, width: f.w || null, height: f.h || null }));
+  const own = localPics[f.id], vid = /^video\//.test(f.type);
+  if (f.thumb || own) {
+    // the picture's shape is known before it loads, so nothing in the chat jumps. Your own photo is shown from this device
+    const im = el("img", { alt: f.name, width: f.w || null, height: f.h || null, decoding: "async", draggable: false });
+    const b = el("button", { type: "button", class: "att-img" + (vid ? " vid" : ""), "aria-label": (vid ? "Play video " : "Open photo ") + f.name, onclick: e => { e.stopPropagation(); openViewer(f) } }, im, vid ? el("span", { class: "vplay" }, nIc("play")) : null);
+    if (f.w && f.h) { const r = Math.max(.62, Math.min(1.9, f.w / f.h)); b.style.setProperty("--ar", r.toFixed(3)) }
+    else im.addEventListener("load", () => b.style.setProperty("--ar", Math.max(.62, Math.min(1.9, im.naturalWidth / im.naturalHeight)).toFixed(3)), { once: true });
+    im.addEventListener("error", () => { if (own && f.thumb && im.src !== f.thumb) { delete localPics[f.id]; im.src = f.thumb } else { delete localPics[f.id]; const c = fileCardEl(f); b.replaceWith(c); c.closest(".nc-b") && c.closest(".nc-b").classList.remove("pic", "bare") } });
+    im.src = own || f.thumb; return b;
+  }
+  return fileCardEl(f);
+}
+function fileCardEl(f) {
   return el("div", { class: "att-file" + (viewable(f) ? " can-open" : ""), onclick: viewable(f) ? e => { e.stopPropagation(); openViewer(f) } : null },
     el("span", { class: "att-ext" }, extOf(f.name)),
     el("div", { class: "att-info" }, el("div", { class: "att-name" }, f.name), el("div", { class: "att-size" }, fmtSize(f.size))),
@@ -4848,7 +4737,7 @@ function enableZoom(body, lb, close) {
 }
 async function openViewer(f) {
   const lb = $("#lightbox"); lb.hidden = false; lb.style.opacity = "";
-  const body = el("div", { class: "lb-body" }, f.thumb ? el("img", { src: f.thumb, alt: f.name, draggable: false }) : el("p", {}, "Loading\u2026"));
+  const first = localPics[f.id] || f.thumb, body = el("div", { class: "lb-body" }, first ? el("img", { src: first, alt: f.name, draggable: false }) : el("p", {}, "Loading\u2026"));
   const close = () => { lb.hidden = true; lb.style.opacity = ""; lb.replaceChildren(); document.removeEventListener("keydown", esc) };
   const esc = e => { if (e.key === "Escape") close() };
   document.addEventListener("keydown", esc);
@@ -4859,7 +4748,7 @@ async function openViewer(f) {
   lb.onclick = e => { if (e.target === lb) close() };
   if (isPic(f) && !isPdf(f)) enableZoom(body, lb, close);
   // while it comes in: how far along it is (a photo keeps its small preview)
-  const wait = !fileBlobs[f.id] && !f.thumb ? body.querySelector("p") : null;
+  const wait = !fileBlobs[f.id] && !first ? body.querySelector("p") : null;
   if (wait) wait.textContent = "Getting the file…";
   try {
     const url = await loadFile(f, pc => { if (wait && pc < 100) wait.textContent = `Getting the file… ${pc}%` });
@@ -4975,18 +4864,23 @@ function chatView(items, { onDelete, empty } = {}) {
     log.append(el("div", { class: "msg" + (mine ? " mine" : "") + (grouped ? " grouped" : "") },
       mine ? null : (grouped ? el("span", { class: "av-space" }) : postAv(m.photo)),
       el("div", { class: "bubble" + (isEmojiOnly(m.text) && !m.file ? " emoji-only" : "") }, m.file ? attachmentEl(m.file) : null, m.text ? msgBody(m.text) : null,
-        el("span", { class: "msg-time" }, time, m.canDelete && onDelete ? el("button", { type: "button", class: "msg-del", "aria-label": "Delete message", onclick: e => { e.stopPropagation(); onDelete(m) } }, "✕") : null))));
+        el("span", { class: "msg-time" }, time, mine ? el("span", { class: "cv-tick" }, nIc(cvWaiting.some(w => w.text === (m.text || "").trim() && Math.abs(w.at - m.at) < 5000) ? "clock" : "check")) : null, m.canDelete && onDelete ? el("button", { type: "button", class: "msg-del", "aria-label": "Delete message", onclick: e => { e.stopPropagation(); onDelete(m) } }, "✕") : null))));
     lastBy = m.by; lastAt = m.at;
   }
   requestAnimationFrame(() => { log.scrollTop = log.scrollHeight });
   return log;
 }
 // The box at the bottom of a chat: emoji, text, send. Enter sends on a computer; Shift+Enter makes a new line.
-const composerOpen = {};
+const composerOpen = {}; let cvWaiting = [];   // cvWaiting: words pressed Send on that the database hasn't confirmed yet
 function chatComposer(id, placeholder, onSend) {
   const ta = el("textarea", { id, class: "noteinput", rows: "1", maxlength: "6000", placeholder, "aria-label": "Message" });
   ta.addEventListener("input", () => autoGrow(ta));
-  const send = () => { const t = ta.value.trim(); if (!t) return; ta.value = ""; autoGrow(ta); composerOpen[id] = false; onSend(t) };
+  const send = () => {
+    const t = ta.value.trim(); if (!t) return; ta.value = ""; autoGrow(ta); composerOpen[id] = false;
+    // your words show in the chat at once with a clock, then a tick; if they can't go, they're back in the box
+    const w = { text: t, at: Date.now() }; cvWaiting.push(w);
+    Promise.resolve(onSend(t)).then(ok => { cvWaiting = cvWaiting.filter(x => x !== w); if (ok === false) { const n = document.getElementById(id); if (n && !n.value) { n.value = t; autoGrow(n) } } renderSoon() });
+  };
   ta.addEventListener("keydown", e => { if (e.key === "Enter" && !e.shiftKey && !e.isComposing && matchMedia("(min-width:760px)").matches) { e.preventDefault(); send() } });
   const wrap = el("div", { class: "cv-compose" });
   const panelHost = el("div", { class: "cv-emoji" });
@@ -4994,7 +4888,7 @@ function chatComposer(id, placeholder, onSend) {
   if (composerOpen[id]) panelHost.append(emojiPanel(e => insertAtCursor(ta, e)));
   wrap.append(panelHost, el("div", { class: "chatform" },
     el("button", { type: "button", class: "attach", "aria-label": "Emoji", title: "Emoji", onclick: toggle }, "\u{1F642}"),
-    ta, el("button", { type: "button", class: "btn primary", id: id + "-send", onclick: send }, "Send")));
+    ta, el("button", { type: "button", class: "btn primary", id: id + "-send", onmousedown: e => e.preventDefault(), onclick: send }, "Send")));
   setTimeout(() => autoGrow(ta), 0);
   return wrap;
 }
@@ -5113,7 +5007,7 @@ function personalTaskRow(t) {
       el("span", { class: "label" }, "Just for me"),
       t.priority && t.priority !== "medium" && !t.done ? el("span", { class: "prio prio-" + t.priority }, PRIORITIES.find(x => x.id === t.priority).name) : null,
       dueChip(t),
-      taskFilesOf(t).length ? null : taskUpKey === pkey ? el("span", { class: "label", id: "tup-" + pkey, style: "text-transform:none;letter-spacing:0" }, taskUpMsg)
+      taskFilesOf(t).length ? null : taskUpKey === pkey ? upChips(pkey)
         : el("button", { class: "linkbtn", style: "font-size:12.5px", title: "Attach a PDF or file", "aria-label": "Attach a file to " + t.text, onclick: () => pickFiles(addP) }, "Attach")),
     taskFilesOf(t).length ? el("div", { class: "meta" }, fileRow(taskFilesOf(t), pkey, () => true,
       f => setDoc(ref(), { files: { [f.id]: DEL() } }, { merge: true }).then(() => dropFileParts(f)), addP)) : null);
@@ -6114,8 +6008,8 @@ function renderSettings() {
   const ver = rulesNow().version || 1, agreed = ((prof.moneyAgreed || {}).version === ver), perm = "Notification" in window ? Notification.permission : "unsupported";
   const goto = k => () => { location.hash = "settings-" + k };
   // on a computer the rows carry the sample's 3D symbols (gear for the rarely used ones)
-  const S3 = { money: "doc", users: "person", help: "help", info: "help", bulb: "bulb", phone: "install" };
-  const ic = n => true ? el("span", { class: "seticon2 s3", "aria-hidden": "true" }, i3(S3[n] || "gear", 26)) : el("span", { class: "seticon2", "aria-hidden": "true" }, nIc(n));
+  const S3 = { money: "coin3", users: "users", help: "help", info: "search", bulb: "bulb", phone: "install", bell: "bell", star: "star", lock: "lock", globe: "globe", sparkle: "spark", note: "person", edit: "pencil", copy: "doc", file: "folder", eye: "sun" };
+  const ic = n => el("span", { class: "seticon2 s3", "aria-hidden": "true" }, i3(S3[n] || "gear", 32));
   const row = (icon, title, value, go, attn) => el("button", { class: "setrow2", onclick: go }, ic(icon),
     el("span", { class: "setrow2-name" }, title), value ? el("span", { class: "setrow2-val" + (attn ? " attn" : "") }, value) : null, el("span", { class: "chev2", "aria-hidden": "true" }, "›"));
   const group = (title, ...rows) => { rows = rows.filter(Boolean); return rows.length ? el("section", { class: "setgroup" }, title ? el("div", { class: "setgroup-h" }, title) : null, el("div", { class: "setlist2" }, ...rows)) : null };
@@ -6177,7 +6071,7 @@ function renderSettings() {
     // as in the laptop sample (the phone sample stacks the same parts): a line on alerts, the profile row and You on the left (Look on its own card, Alerts with a switch), Team and Help on the right
     const prow = setHead[1];
     const look = el("section", { class: "setgroup" }, el("div", { class: "setgroup-h" }, "You"), el("div", { class: "setlist2 set-look" }, el("div", { class: "setrow2 static set-lk" }, el("span", { class: "set-lab" }, "Look"),
-      el("div", { class: "seg seg-sm setseg", role: "group", "aria-label": "Look" }, [["light", "Light"], ["dark", "Dark"], ["system", "Auto"]].map(([v, l]) => el("button", { "aria-pressed": String(lookNow === v), onclick: () => setLook(v) }, l))))),
+      el("div", { class: "seg seg-sm setseg", role: "group", "aria-label": "Look" }, [["light", "Light"], ["dark", "Dark"], ["system", "Auto"]].map(([v, l]) => el("button", { "aria-pressed": String(lookNow === v), onclick: () => setLook(v) }, l)))), document.documentElement.getAttribute("data-theme") === "light" ? wallRow() : null),
       el("div", { class: "setlist2" },
         el("button", { class: "setrow2 set-al", onclick: goto("alerts") }, el("span", { class: "setrow2-name" }, el("b", {}, "Alerts"), el("small", {}, `Get alerts with a sound · ${alertsOn ? "On" : "Off"} now`)),
           el("span", { class: "set-sw", role: "switch", "aria-checked": String(alertsOn), "aria-label": "Alerts" }, el("i"))),
@@ -6352,19 +6246,19 @@ function renderMore() {
   }
   box.classList.remove("mside");
   // tiles in two groups: the team's things and your own, each with a line saying what's inside
-  const tile = (sym, label, sub, fn) => el("button", { class: "moretile", onclick: fn }, el("span", { class: "moreico" }, sym), el("b", {}, label), el("span", {}, sub));
+  const tile = (sym, label, sub, fn) => el("button", { class: "moretile", onclick: fn }, el("span", { class: "moreico g" }, i3(sym, 36)), el("b", {}, label), el("span", {}, sub));
   box.append(
     el("button", { class: "morehead", onclick: go("skills") }, el("img", { class: "av", src: prof.pic || (myProfile && myProfile.photo) || prof.photo || initialsAv(me), alt: "", referrerpolicy: "no-referrer" }),
       el("span", { class: "who-n" }, el("b", {}, realName(me) || (myProfile && myProfile.name) || ""), el("span", { class: "label" }, "Your profile and skills"))),
     el("div", { class: "more-k" }, "The team"),
     el("div", { class: "moregrid" },
-      tile(nIc("brief"), "Company", "Profile, quotes and invoices", go("company")),
-      tile(nIc("sparkle"), "Agent", "Ask it to plan or update work", go("agent"))),
+      tile("building", "Company", "Profile, quotes and invoices", go("company")),
+      tile("spark", "Agent", "Ask it to plan or update work", go("agent"))),
     el("div", { class: "more-k" }, "You"),
     el("div", { class: "moregrid" },
-      tile(nIc("gear"), "Settings", "Look, alerts and the team", go("settings")),
-      isHomeScreenApp() ? null : tile(nIc("phone"), "Install the app", "Pitch Room on your home screen", go("settings-install")),
-      tile(nIc("help"), "Help", "How Pitch Room works", go("settings-help"))),
+      tile("gear", "Settings", "Look, alerts and the team", go("settings")),
+      isHomeScreenApp() ? null : tile("install", "Install the app", "Pitch Room on your home screen", go("settings-install")),
+      tile("help", "Help", "How Pitch Room works", go("settings-help"))),
     el("div", { class: "morediv" }),
     item(nIc("refresh"), "Refresh this device", () => { moreOpen = false; clearCache(); location.replace(location.pathname + "?v=" + Date.now() + location.hash) }),
     item(nIc("out"), "Sign out", () => { moreOpen = false; doSignOut() }, true));
