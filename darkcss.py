@@ -46,19 +46,18 @@ def turn(c, part):
     if light < .2 and g < r + 40: return out(15, 106, 98, a)     # near-black pills
     return c
 
-def blue(c):
-    """The light look is blue and white: a pale green fill, or a thin teal tint, becomes the same strength of blue."""
-    r, g, b, a = read(c); d = g - r
-    if r > 195 and d >= 2 and g >= b: return out(r - 1, g - d * .27, min(255, g + d * .5 + 2), a)
-    if a < .45 and r < 40 and 50 < g < 125 and g >= b: return out(18, 84, 156, a)
-    return c
+CALM = ["inset 0 1px 0 rgba(255,255,255,.95),0 0 0 1px rgba(13,74,69,.06),0 1px 2px rgba(8,60,56,.05),0 10px 22px -16px rgba(8,60,56,.2)"]
+RIM = "inset 0 1px 0 rgba(255,255,255,.95),inset 0 0 0 1px rgba(255,255,255,.55),0 1px 1px rgba(8,60,56,.05),0 4px 8px -3px rgba(8,60,56,.07),0 18px 28px -16px rgba(8,60,56,.2)"
 
 def light(body):
-    res = []
-    for d in split(body, ";"):
-        k, c, v = d.partition(":")
-        res.append(k + c + (COLOUR.sub(lambda m: blue(m[0]), v) if PAINT.match(k.strip()) and part(k.strip()) == "back" and "url(" not in v else v))
-    return ";".join(res)
+    """The light look follows the laptop sample: panes let the mint through and sit a little higher. The dark keeps its own."""
+    for c in CALM: body = body.replace(c, RIM)
+    return body.replace("rgba(255,255,255,.86)", "rgba(255,255,255,.62)")
+
+def rounder(s, body):
+    """The sample's panes have rounder corners than the dark look's."""
+    m = re.search(r"border-radius:20px(!important)?(?=;|$)", body)
+    return s + "{border-radius:24px" + (m[1] or "") + "}" if m and LIGHT in s else ""
 
 def part(prop):
     if prop.endswith("shadow"): return "shadow"
@@ -87,7 +86,7 @@ def css(text):
         frame = re.fullmatch(r"(from|to|[\d.%,\s]+)", s)
         if frame or s.startswith(("@", ":root")) or DARK in s:   # dark rules written by hand pass through
             res.append(lead + s + "{" + light(body) + "}" if s.startswith(":root" + LIGHT) and DARK not in s else m[0]); continue
-        res.append(lead + s.replace(LIGHT, "[data-theme]") + "{" + light(body) + "}")
+        res.append(lead + s.replace(LIGHT, "[data-theme]") + "{" + light(body) + "}" + rounder(s, body))
         d = dark(body)
         if d: res.append(",".join(scoped(x) for x in split(s)) + "{" + d + "}")
     return "".join(res) + text[i:]

@@ -2,19 +2,19 @@
    A light teal room with daylight from the top left. Glass panes hold things, raised keys are what you press,
    sunk wells are where something goes. The open tab shows its name. Same pages and features underneath. */
 :root[data-theme="light"]{
-  --bg:transparent; --surface:rgba(255,255,255,.86); --solid:rgba(250,253,252,.96); --hero:rgba(255,255,255,.86);
-  --ink:#13292A; --muted:#3E5856; --line:rgba(20,78,130,.14); --accent:#0B5751; --fill:#0B5751; --accent-soft:#D5E6F8; --tone:#0B5751;
-  --keep:#0B5751; --keep-soft:#D5E6F8; --warn:#0B5751; --warn-soft:#D5E6F8; --drop:#213E3C; --drop-soft:#DCE8F5;
-  --topbar:transparent; --notch:#E3EFFC; --chatbg:rgba(255,255,255,.5); --field:rgba(224,236,249,.92); --sky:#E3EFFC;
-  --gl-pane:rgba(255,255,255,.86);
-  --gl-rim:inset 0 1px 0 rgba(255,255,255,.95),0 0 0 1px rgba(13,74,69,.06),0 1px 2px rgba(8,60,56,.05),0 10px 22px -16px rgba(8,60,56,.2);
-  --gl-key:linear-gradient(180deg,#FFFFFF 0%,#F4F8FC 62%,#E9F1F8 100%);
-  --gl-lift:0 0 0 1px rgba(13,74,69,.1),0 1px 2px rgba(8,60,56,.08);
+  --bg:transparent; --surface:rgba(255,255,255,.62); --solid:rgba(244,250,249,.86); --hero:rgba(255,255,255,.62);
+  --ink:#13292A; --muted:#3E5856; --line:rgba(15,94,88,.13); --accent:#0B5751; --fill:#0B5751; --accent-soft:#D6ECE8; --tone:#0B5751;
+  --keep:#0B5751; --keep-soft:#D6ECE8; --warn:#0B5751; --warn-soft:#D6ECE8; --drop:#213E3C; --drop-soft:#DCEAE7;
+  --topbar:transparent; --notch:#DDF2EE; --chatbg:rgba(255,255,255,.5); --field:rgba(232,244,242,.9); --sky:#DDF2EE;
+  --gl-pane:rgba(255,255,255,.62);
+  --gl-rim:inset 0 1px 0 rgba(255,255,255,.95),inset 0 0 0 1px rgba(255,255,255,.55),0 1px 1px rgba(8,60,56,.05),0 4px 8px -3px rgba(8,60,56,.07),0 18px 28px -16px rgba(8,60,56,.2);
+  --gl-key:linear-gradient(180deg,#FFFFFF 0%,#F3F9F8 62%,#E9F3F1 100%);
+  --gl-lift:inset 0 1px 0 #fff,0 1px 1px rgba(8,60,56,.12),0 3px 5px -1px rgba(8,60,56,.1),0 9px 14px -7px rgba(8,60,56,.22);
   --gl-down:inset 0 1px 0 #fff,0 1px 2px rgba(8,60,56,.2);
-  --gl-tkey:linear-gradient(180deg,#11665E,#0B5751);
-  --gl-tlift:inset 0 1px 0 rgba(255,255,255,.14),0 1px 2px rgba(8,60,56,.2),0 8px 16px -10px rgba(8,60,56,.45);
+  --gl-tkey:linear-gradient(180deg,#1D7D73 0%,#0F6A62 48%,#0D5C55 100%);
+  --gl-tlift:inset 0 1px 0 rgba(255,255,255,.38),0 1px 1px rgba(8,60,56,.28),0 4px 7px -2px rgba(8,60,56,.24),0 12px 18px -9px rgba(8,60,56,.42);
   --gl-well:inset 0 1px 3px rgba(8,60,56,.2);
-  --gl-r:20px;
+  --gl-r:26px;
 }
 html[data-theme="light"]{background:#E8F2F0;color-scheme:light}
 html[data-theme="light"] body{background:
@@ -1572,7 +1572,7 @@ html[data-theme="light"] :is(.phub,.ld) :is(.ph-tabs,.ph-viewseg,.ph-chips,.ph-c
 html[data-theme][data-theme][data-theme] .nc-m.mine .nc-b :is(.itag,.icat,.nc-vb,.nc-av.xs),html[data-theme][data-theme][data-theme] .nc-m.mine .nc-b :is(.itag,.icat,.nc-vb) *{color:var(--own-chip-t)!important}
 html[data-theme][data-theme][data-theme] .nc-m.mine .nc-b :is(.itag,.icat,.nc-vb,.nc-av.xs){background:var(--own-chip)!important;box-shadow:none!important;border-color:transparent!important}
 :root{--own-chip:#E3F3F0;--own-chip-t:var(--own-t);--on-ink:#fff}
-:root[data-theme="light"]{--own-chip:#DCEAF9}
+:root[data-theme="light"]{--own-chip:#E3F3F0}
 :root,:root[data-theme]{--own-t:#0A4F49}
 html .bubble .msg-time{opacity:.85!important}html .msg-del{opacity:.9!important}
 .nc-av.xs{width:24px!important;height:24px!important;font-size:10px!important}
@@ -1596,9 +1596,16 @@ html[data-theme="light"] #partner .ph-next .btn:not(.primary){background:rgba(25
 .tsheet .ts-back{display:block!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:40px}
 .tsheet .ts-back .nic{display:inline-grid;vertical-align:middle;margin-inline-end:4px}
 
-/* ===== The light look's air: white with a little blue, and a paper behind it. Only the light look has it (these start with :root, so darkcss.py leaves them alone) ===== */
-:root[data-theme="light"]{background:#CBE0F7}
-:root[data-theme="light"] body::after{background:radial-gradient(70% 46% at 12% 0,rgba(255,255,255,.75) 0,rgba(255,255,255,0) 100%),linear-gradient(176deg,#E2EFFD 0%,#CBE0F7 50%,#AECFF0 100%)}
+/* ===== The light look's air: the laptop sample's soft mint (Jan 1, Hamo). Only the light look has it (these start with :root, so darkcss.py leaves them alone) ===== */
+:root[data-theme="light"]{background:#BAE1DA}
+:root[data-theme="light"] body::after{background:radial-gradient(95% 44% at 8% 0,#FFFFFF 0,rgba(246,253,251,.72) 42%,rgba(214,240,235,0) 100%),radial-gradient(80% 34% at 104% 60%,rgba(255,255,255,.5) 0,rgba(255,255,255,0) 100%),radial-gradient(90% 40% at -10% 88%,rgba(20,110,102,.2) 0,rgba(20,110,102,0) 100%),linear-gradient(172deg,#DDF2EE 0%,#BAE1DA 46%,#98D0C6 100%)}
+@media (min-width:1024px){:root[data-theme="light"] body::after{background:radial-gradient(70% 60% at 14% 0,#FFFFFF 0,rgba(246,253,251,.72) 42%,rgba(214,240,235,0) 100%),radial-gradient(55% 45% at 102% 58%,rgba(255,255,255,.5) 0,rgba(255,255,255,0) 100%),radial-gradient(50% 50% at 0 100%,rgba(20,110,102,.14) 0,rgba(20,110,102,0) 100%),linear-gradient(168deg,#E1F4F0 0%,#C2E5DE 50%,#A2D5CB 100%)}}
+
+/* the side bar as in the sample: a glossy New, and the open page on a raised white pill */
+@media (min-width:1024px){
+  :root:root[data-theme="light"] #add-fab{border-radius:999px!important;background:linear-gradient(180deg,#32786E 0%,#1E675E 48%,#15594F 100%)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.34),0 1px 1px rgba(8,60,56,.28),0 4px 7px -2px rgba(8,60,56,.24),0 12px 18px -9px rgba(8,60,56,.42)!important}
+  :root:root[data-theme="light"] #app>.nav .lens{background:linear-gradient(180deg,#FFFFFF,#F1F8F6)!important;box-shadow:0 1px 1px rgba(8,60,56,.1),0 3px 6px -1px rgba(8,60,56,.14),0 12px 18px -12px rgba(8,60,56,.24)!important}
+}
 
 /* ===== Glass symbols: each where it was, a little larger because they carry more detail ===== */
 #app>.nav .tab .g3{opacity:.9;transition:opacity .2s,transform .35s cubic-bezier(.2,.8,.2,1)}
@@ -1639,6 +1646,7 @@ html[data-theme="light"] .gl-tile .gl-tic svg{width:38px!important;height:38px!i
 .sk-track{display:block;height:8px;border-radius:4px;background:var(--accent-soft);overflow:hidden}
 .sk-list .sk-track{grid-column:2/4}
 .sk-track i{display:block;height:100%;border-radius:4px;background:linear-gradient(90deg,#6FA9DC,#3E86C6)}
+:root[data-theme="light"] .sk-list li:not(.top) .sk-track i{background:linear-gradient(90deg,#86CFC5,#45A89C)}
 .sk-list li.top .sk-track i{background:linear-gradient(90deg,#0F6A62,#2FA093)}
 .sk-bars .howscored{margin-top:18px;padding-top:14px;border-top:1px solid var(--line)}
 .sk-bars .howscored summary{cursor:pointer;font-weight:600;font-size:14.5px;color:var(--accent);min-height:28px}
@@ -1706,9 +1714,9 @@ html[data-theme="light"] .gl-tile .gl-tic svg{width:38px!important;height:38px!i
 .sk-count{color:var(--muted);font-size:14.5px}
 .sk-q textarea{width:100%;box-sizing:border-box;margin-top:8px}
 
-/* the light look again: the places that were tinted green take the same blue */
-:root[data-theme="light"] :is(input:not([type=checkbox]):not([type=radio]):not([type=range]),textarea,select),:root[data-theme="light"] #nc-compose .nc-box,:root[data-theme="light"] .nc-search{background-color:rgba(226,237,250,.95)!important;background-image:none!important}
-@media (max-width:1023px){:root[data-theme="light"] .nc-compose{background:linear-gradient(180deg,rgba(241,247,253,.84),rgba(226,237,247,.94))!important}}
+/* the light look again: fields and bars */
+:root[data-theme="light"] :is(input:not([type=checkbox]):not([type=radio]):not([type=range]),textarea,select),:root[data-theme="light"] #nc-compose .nc-box,:root[data-theme="light"] .nc-search{background-color:rgba(232,244,242,.92)!important;background-image:none!important}
+@media (max-width:1023px){:root[data-theme="light"] .nc-compose{background:linear-gradient(180deg,rgba(244,251,249,.84),rgba(221,241,237,.94))!important}}
 html[data-theme="light"] #app>.nav .tab .ico svg.g3{width:28px!important;height:28px!important}
 @media (min-width:1024px){html[data-theme="light"] #app>.nav .tab .ico svg.g3{width:28px!important;height:28px!important}}
 html[data-theme="light"] #app>.topbar :is(#search-btn,#bell) svg.g3{width:28px!important;height:28px!important}
@@ -1716,19 +1724,18 @@ html[data-theme="light"] #app>.topbar :is(#search-btn,#bell) svg.g3{width:28px!i
 @media (max-width:1023px){#skills .cg-head .sh-add{margin-top:12px}}
 .sk-role.soft{padding-left:0}
 @media (max-width:1023px){html[data-theme="light"] #app>.nav .tab[aria-selected="true"] .ico svg.g3{width:25px!important;height:25px!important}}
-html:root[data-theme="light"] #nc-compose #chat-input,html:root[data-theme="light"] #nc #chat-input{background:rgba(226,237,250,.95)!important}
+html:root[data-theme="light"] #nc-compose #chat-input,html:root[data-theme="light"] #nc #chat-input{background:rgba(232,244,242,.92)!important}
 :root:not([data-theme="light"]) .toast{background:#ECF5F3!important;color:#12211F!important}
 html[data-theme="light"] #nc-compose .nc-send{padding:0!important}
-/* sheets and menus over the page take the same blue, and the chat's + menu is solid so nothing shows through its words */
-:root[data-theme="light"] .morebox{background:linear-gradient(180deg,rgba(243,248,253,.95),rgba(222,234,246,.94))!important}
-:root[data-theme="light"] :is(.add-panel,.alerts:not(.morebox),.asst,.bs-sheet){background:linear-gradient(180deg,rgba(243,248,253,.96),rgba(220,233,245,.95))!important}
+/* sheets and menus over the page take the same mint, and the chat's + menu is solid so nothing shows through its words */
+:root[data-theme="light"] .morebox{background:linear-gradient(180deg,rgba(247,252,251,.96),rgba(224,241,237,.95))!important}
+:root[data-theme="light"] :is(.add-panel,.alerts:not(.morebox),.asst,.bs-sheet){background:linear-gradient(180deg,rgba(247,252,251,.97),rgba(224,241,237,.96))!important}
 :root[data-theme="light"] #add-sheet .add-ng{background:rgba(255,255,255,.72)}:root[data-theme="light"] #add-sheet .add-ng:hover{background:#fff}
-:root[data-theme="light"] dialog.sdlg{background:#F6FAFD}
-:root[data-theme="light"].scrolled #app>.topbar,:root[data-theme="light"] body.scrolled #app>.topbar{background:linear-gradient(180deg,rgba(241,247,253,.96),rgba(228,238,248,.86))!important}
-:root[data-theme="light"] #nc-plusmenu{background:#F8FBFE!important}:root:not([data-theme="light"]) #nc-plusmenu{background:#213735!important}
+:root[data-theme="light"] dialog.sdlg{background:#F7FCFB}
+:root[data-theme="light"].scrolled #app>.topbar,:root[data-theme="light"] body.scrolled #app>.topbar{background:linear-gradient(180deg,rgba(246,253,251,.96),rgba(225,243,239,.88))!important}
+:root[data-theme="light"] #nc-plusmenu{background:#F7FCFB!important}:root:not([data-theme="light"]) #nc-plusmenu{background:#213735!important}
 .moretile .moreico.g{background:none!important;box-shadow:none!important;width:36px;height:36px}
 .pnav .tab[aria-selected="true"] .ico{background:var(--accent-soft)!important;box-shadow:none!important}
-:root[data-theme="light"] :is(.chip,.sp-chip,.pill,.mx-hi,.pt-h):not(.solid):not([aria-pressed="true"]){background:#DCE9F8!important}
 /* a file card inside my own green bubble */
 .nc-m.mine .att-ext{background:rgba(255,255,255,.18)!important;color:#fff!important}
 html[data-theme] .nc-m.mine .nc-b.pic.bare .att-img{border-bottom-right-radius:4px}html[data-theme] .nc-m:not(.mine) .nc-b.pic.bare .att-img{border-bottom-left-radius:4px}
