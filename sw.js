@@ -4,7 +4,7 @@
 const SHELL = "pitchroom-shell-v1";
 const HOME = new URL("./", self.registration.scope).href;
 const FIREBASE = /^https:\/\/www\.gstatic\.com\/firebasejs\/[\d.]+\/firebase-(app|auth|firestore)\.js$/;
-const FOREVER = u => u.pathname.includes("/assets/app-") || /\/assets\/(icons-glass|tex)-[\w-]+\.webp$/.test(u.pathname) || FIREBASE.test(u.href) || u.host === "fonts.gstatic.com" || /\/(torch-[\w-]+\.png|torch-icon\.svg|favicon\.ico)$/.test(u.pathname);
+const FOREVER = u => u.pathname.includes("/assets/app-") || /\/assets\/icons-glass-[\w-]+\.webp$/.test(u.pathname) || FIREBASE.test(u.href) || u.host === "fonts.gstatic.com" || /\/(torch-[\w-]+\.png|torch-icon\.svg|favicon\.ico)$/.test(u.pathname);
 
 // Save a fresh copy of the page, and the app code it points to, so the next visit has everything ready.
 async function refreshHome(res) {

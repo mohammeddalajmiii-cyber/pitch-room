@@ -46,6 +46,20 @@ def turn(c, part):
     if light < .2 and g < r + 40: return out(15, 106, 98, a)     # near-black pills
     return c
 
+def blue(c):
+    """The light look is blue and white: a pale green fill, or a thin teal tint, becomes the same strength of blue."""
+    r, g, b, a = read(c); d = g - r
+    if r > 195 and d >= 2 and g >= b: return out(r - 1, g - d * .27, min(255, g + d * .5 + 2), a)
+    if a < .45 and r < 40 and 50 < g < 125 and g >= b: return out(18, 84, 156, a)
+    return c
+
+def light(body):
+    res = []
+    for d in split(body, ";"):
+        k, c, v = d.partition(":")
+        res.append(k + c + (COLOUR.sub(lambda m: blue(m[0]), v) if PAINT.match(k.strip()) and part(k.strip()) == "back" and "url(" not in v else v))
+    return ";".join(res)
+
 def part(prop):
     if prop.endswith("shadow"): return "shadow"
     if prop.startswith(("border", "outline")): return "line"
@@ -72,8 +86,8 @@ def css(text):
         lead = sel[:len(sel) - len(sel.lstrip())]; s = sel.strip()
         frame = re.fullmatch(r"(from|to|[\d.%,\s]+)", s)
         if frame or s.startswith(("@", ":root")) or DARK in s:   # dark rules written by hand pass through
-            res.append(m[0]); continue
-        res.append(lead + s.replace(LIGHT, "[data-theme]") + "{" + body + "}")
+            res.append(lead + s + "{" + light(body) + "}" if s.startswith(":root" + LIGHT) and DARK not in s else m[0]); continue
+        res.append(lead + s.replace(LIGHT, "[data-theme]") + "{" + light(body) + "}")
         d = dark(body)
         if d: res.append(",".join(scoped(x) for x in split(s)) + "{" + d + "}")
     return "".join(res) + text[i:]

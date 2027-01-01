@@ -3,9 +3,9 @@
    sunk wells are where something goes. The open tab shows its name. Same pages and features underneath. */
 :root[data-theme="light"]{
   --bg:transparent; --surface:rgba(255,255,255,.86); --solid:rgba(250,253,252,.96); --hero:rgba(255,255,255,.86);
-  --ink:#13292A; --muted:#3E5856; --line:rgba(15,94,88,.13); --accent:#0B5751; --fill:#0B5751; --accent-soft:#D6ECE8; --tone:#0B5751;
-  --keep:#0B5751; --keep-soft:#D6ECE8; --warn:#0B5751; --warn-soft:#D6ECE8; --drop:#213E3C; --drop-soft:#DCEAE7;
-  --topbar:transparent; --notch:#F0F6FC; --chatbg:rgba(255,255,255,.5); --field:rgba(232,241,249,.9); --sky:#F0F6FC;
+  --ink:#13292A; --muted:#3E5856; --line:rgba(20,78,130,.14); --accent:#0B5751; --fill:#0B5751; --accent-soft:#D5E6F8; --tone:#0B5751;
+  --keep:#0B5751; --keep-soft:#D5E6F8; --warn:#0B5751; --warn-soft:#D5E6F8; --drop:#213E3C; --drop-soft:#DCE8F5;
+  --topbar:transparent; --notch:#E3EFFC; --chatbg:rgba(255,255,255,.5); --field:rgba(224,236,249,.92); --sky:#E3EFFC;
   --gl-pane:rgba(255,255,255,.86);
   --gl-rim:inset 0 1px 0 rgba(255,255,255,.95),0 0 0 1px rgba(13,74,69,.06),0 1px 2px rgba(8,60,56,.05),0 10px 22px -16px rgba(8,60,56,.2);
   --gl-key:linear-gradient(180deg,#FFFFFF 0%,#F4F8FC 62%,#E9F1F8 100%);
@@ -1572,6 +1572,7 @@ html[data-theme="light"] :is(.phub,.ld) :is(.ph-tabs,.ph-viewseg,.ph-chips,.ph-c
 html[data-theme][data-theme][data-theme] .nc-m.mine .nc-b :is(.itag,.icat,.nc-vb,.nc-av.xs),html[data-theme][data-theme][data-theme] .nc-m.mine .nc-b :is(.itag,.icat,.nc-vb) *{color:var(--own-chip-t)!important}
 html[data-theme][data-theme][data-theme] .nc-m.mine .nc-b :is(.itag,.icat,.nc-vb,.nc-av.xs){background:var(--own-chip)!important;box-shadow:none!important;border-color:transparent!important}
 :root{--own-chip:#E3F3F0;--own-chip-t:var(--own-t);--on-ink:#fff}
+:root[data-theme="light"]{--own-chip:#DCEAF9}
 :root,:root[data-theme]{--own-t:#0A4F49}
 html .bubble .msg-time{opacity:.85!important}html .msg-del{opacity:.9!important}
 .nc-av.xs{width:24px!important;height:24px!important;font-size:10px!important}
@@ -1596,26 +1597,8 @@ html[data-theme="light"] #partner .ph-next .btn:not(.primary){background:rgba(25
 .tsheet .ts-back .nic{display:inline-grid;vertical-align:middle;margin-inline-end:4px}
 
 /* ===== The light look's air: white with a little blue, and a paper behind it. Only the light look has it (these start with :root, so darkcss.py leaves them alone) ===== */
-:root[data-theme="light"]{background:#E3EDF7}
-/* a wall finish: a grey-balanced picture laid over the blue (hard-light), painted once and never moving */
-:root[data-wall="hand"],.wall-b[data-k="hand"]{--wall:url(assets/tex-hand-1.webp)}
-:root[data-wall="knock"],.wall-b[data-k="knock"]{--wall:url(assets/tex-knock-1.webp)}
-:root[data-wall="sand"],.wall-b[data-k="sand"]{--wall:url(assets/tex-sand-1.webp)}
-:root[data-wall="skim"],.wall-b[data-k="skim"]{--wall:url(assets/tex-skim-1.webp)}
-:root[data-wall="venetian"],.wall-b[data-k="venetian"]{--wall:url(assets/tex-venetian-1.webp)}
-:root[data-wall="concrete"],.wall-b[data-k="concrete"]{--wall:url(assets/tex-concrete-1.webp)}
-:root[data-wall="limewash"],.wall-b[data-k="limewash"]{--wall:url(assets/tex-limewash-1.webp)}
-:root[data-wall="brushed"],.wall-b[data-k="brushed"]{--wall:url(assets/tex-brushed-1.webp)}
-:root[data-wall="none"],.wall-b[data-k="none"]{--wall:linear-gradient(#808080,#808080)}
-:root[data-theme="light"] body::after{background:var(--wall) 0 0/640px,radial-gradient(70% 46% at 12% 0,rgba(255,255,255,.7) 0,rgba(255,255,255,0) 100%),linear-gradient(176deg,#EEF5FC 0%,#E1ECF7 52%,#D3E3F1 100%);background-blend-mode:hard-light,normal,normal}
-.wall-row{padding:16px 18px 18px;border-top:1px solid var(--line)}
-.wall-h{display:flex;align-items:baseline;gap:4px 10px;flex-wrap:wrap;margin-bottom:12px}.wall-h small{color:var(--muted);font-size:13px}
-.wall-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px 12px}
-.wall-b{all:unset;box-sizing:border-box;cursor:pointer;display:grid;gap:7px;min-width:0;text-align:center;font-size:13px;font-weight:600;color:var(--muted);-webkit-tap-highlight-color:transparent}
-.wall-b i{display:block;height:84px;border-radius:14px;border:1px solid rgba(20,70,110,.16);background:var(--wall) 0 0/440px,linear-gradient(176deg,#E8F0F9,#CFE0EF);background-blend-mode:hard-light,normal;transition:transform .18s}
-.wall-b:active i{transform:scale(.96)}
-.wall-b[aria-pressed="true"]{color:var(--ink)}.wall-b[aria-pressed="true"] i{border-color:transparent;outline:2.5px solid var(--accent);outline-offset:1px}
-.wall-b:focus-visible i{outline:3px solid var(--accent);outline-offset:3px}
+:root[data-theme="light"]{background:#CBE0F7}
+:root[data-theme="light"] body::after{background:radial-gradient(70% 46% at 12% 0,rgba(255,255,255,.75) 0,rgba(255,255,255,0) 100%),linear-gradient(176deg,#E2EFFD 0%,#CBE0F7 50%,#AECFF0 100%)}
 
 /* ===== Glass symbols: each where it was, a little larger because they carry more detail ===== */
 #app>.nav .tab .g3{opacity:.9;transition:opacity .2s,transform .35s cubic-bezier(.2,.8,.2,1)}
@@ -1724,7 +1707,7 @@ html[data-theme="light"] .gl-tile .gl-tic svg{width:38px!important;height:38px!i
 .sk-q textarea{width:100%;box-sizing:border-box;margin-top:8px}
 
 /* the light look again: the places that were tinted green take the same blue */
-:root[data-theme="light"] :is(input:not([type=checkbox]):not([type=radio]):not([type=range]),textarea,select),:root[data-theme="light"] #nc-compose .nc-box,:root[data-theme="light"] .nc-search{background-color:rgba(233,241,249,.94)!important;background-image:none!important}
+:root[data-theme="light"] :is(input:not([type=checkbox]):not([type=radio]):not([type=range]),textarea,select),:root[data-theme="light"] #nc-compose .nc-box,:root[data-theme="light"] .nc-search{background-color:rgba(226,237,250,.95)!important;background-image:none!important}
 @media (max-width:1023px){:root[data-theme="light"] .nc-compose{background:linear-gradient(180deg,rgba(241,247,253,.84),rgba(226,237,247,.94))!important}}
 html[data-theme="light"] #app>.nav .tab .ico svg.g3{width:28px!important;height:28px!important}
 @media (min-width:1024px){html[data-theme="light"] #app>.nav .tab .ico svg.g3{width:28px!important;height:28px!important}}
@@ -1733,7 +1716,7 @@ html[data-theme="light"] #app>.topbar :is(#search-btn,#bell) svg.g3{width:28px!i
 @media (max-width:1023px){#skills .cg-head .sh-add{margin-top:12px}}
 .sk-role.soft{padding-left:0}
 @media (max-width:1023px){html[data-theme="light"] #app>.nav .tab[aria-selected="true"] .ico svg.g3{width:25px!important;height:25px!important}}
-html:root[data-theme="light"] #nc-compose #chat-input,html:root[data-theme="light"] #nc #chat-input{background:rgba(233,241,249,.94)!important}
+html:root[data-theme="light"] #nc-compose #chat-input,html:root[data-theme="light"] #nc #chat-input{background:rgba(226,237,250,.95)!important}
 :root:not([data-theme="light"]) .toast{background:#ECF5F3!important;color:#12211F!important}
 html[data-theme="light"] #nc-compose .nc-send{padding:0!important}
 /* sheets and menus over the page take the same blue, and the chat's + menu is solid so nothing shows through its words */
@@ -1745,6 +1728,7 @@ html[data-theme="light"] #nc-compose .nc-send{padding:0!important}
 :root[data-theme="light"] #nc-plusmenu{background:#F8FBFE!important}:root:not([data-theme="light"]) #nc-plusmenu{background:#213735!important}
 .moretile .moreico.g{background:none!important;box-shadow:none!important;width:36px;height:36px}
 .pnav .tab[aria-selected="true"] .ico{background:var(--accent-soft)!important;box-shadow:none!important}
+:root[data-theme="light"] :is(.chip,.sp-chip,.pill,.mx-hi,.pt-h):not(.solid):not([aria-pressed="true"]){background:#DCE9F8!important}
 /* a file card inside my own green bubble */
 .nc-m.mine .att-ext{background:rgba(255,255,255,.18)!important;color:#fff!important}
 html[data-theme] .nc-m.mine .nc-b.pic.bare .att-img{border-bottom-right-radius:4px}html[data-theme] .nc-m:not(.mine) .nc-b.pic.bare .att-img{border-bottom-left-radius:4px}

@@ -35,9 +35,7 @@
     var t = "light"; try { t = localStorage.getItem("theme") || "light" } catch (e) {}   // light (Mist) is the Ardent look; dark is a choice in Settings
     if (t === "system") t = matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark";
     document.documentElement.setAttribute("data-theme", t);
-    var w = "skim"; try { w = localStorage.getItem("wall") || w } catch (e) {}   // the wall behind the light look, picked in Settings
-    document.documentElement.setAttribute("data-wall", w);
-    var m = document.querySelector('meta[name="theme-color"]'); if (m) m.content = t === "light" ? "#F0F6FC" : "#12211F";
+    var m = document.querySelector('meta[name="theme-color"]'); if (m) m.content = t === "light" ? "#E3EFFC" : "#12211F";
   };
   applyTheme();
   // The torch owns the first paint, so the page never flashes grey before the room appears.

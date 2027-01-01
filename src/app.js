@@ -6071,7 +6071,7 @@ function renderSettings() {
     // as in the laptop sample (the phone sample stacks the same parts): a line on alerts, the profile row and You on the left (Look on its own card, Alerts with a switch), Team and Help on the right
     const prow = setHead[1];
     const look = el("section", { class: "setgroup" }, el("div", { class: "setgroup-h" }, "You"), el("div", { class: "setlist2 set-look" }, el("div", { class: "setrow2 static set-lk" }, el("span", { class: "set-lab" }, "Look"),
-      el("div", { class: "seg seg-sm setseg", role: "group", "aria-label": "Look" }, [["light", "Light"], ["dark", "Dark"], ["system", "Auto"]].map(([v, l]) => el("button", { "aria-pressed": String(lookNow === v), onclick: () => setLook(v) }, l)))), document.documentElement.getAttribute("data-theme") === "light" ? wallRow() : null),
+      el("div", { class: "seg seg-sm setseg", role: "group", "aria-label": "Look" }, [["light", "Light"], ["dark", "Dark"], ["system", "Auto"]].map(([v, l]) => el("button", { "aria-pressed": String(lookNow === v), onclick: () => setLook(v) }, l))))),
       el("div", { class: "setlist2" },
         el("button", { class: "setrow2 set-al", onclick: goto("alerts") }, el("span", { class: "setrow2-name" }, el("b", {}, "Alerts"), el("small", {}, `Get alerts with a sound · ${alertsOn ? "On" : "Off"} now`)),
           el("span", { class: "set-sw", role: "switch", "aria-checked": String(alertsOn), "aria-label": "Alerts" }, el("i"))),
