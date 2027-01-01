@@ -964,33 +964,9 @@ function projectSettings(p, { planner, joined, done }, only) {
     return set;
   }
 
-  // people: planners shape the plan; the team is who works on it
-  const members = teamOf(p), pls = plannerIds(p);
-  const boss = isAdmin || p.author === me;
-  const inv = invitesOf(p), reqs = joinReqsOf(p);
-  const sending = teamIds().filter(u => invSending.has(p.id + ":" + u) && !inv.some(x => x.u === u) && !members.includes(u));
-  const others = teamIds().filter(u => !members.includes(u) && !inv.some(x => x.u === u) && !sending.includes(u));
-  set.append(group(only ? "Who's on it" : "People", "Planners change the plan and money and say yes to who joins. The team does the tasks and shares the money.",
-    plannersRow(p),
-    el("div", { class: "row", style: "gap:8px;font-size:13px;color:var(--muted)" }, "Team:",
-      members.map(u => el("span", { class: "planner" }, av(u), name(u), pls.includes(u) ? el("span", { class: "label" }, "planner") : null,
-        planner && u !== me && u !== p.author && (!pls.includes(u) || boss) ? el("button", { class: "x", "aria-label": "Take " + name(u) + " off the team", onclick: () => offTeam(p, u, `${name(u)} is off this project's team`) }, "✕") : null)),
-      planner && others.length && invitePick !== p.id ? el("button", { class: "btn small", onclick: () => { invitePick = p.id; render() } }, "+ Invite someone") : null),
-    planner && others.length && invitePick === p.id ? el("div", { class: "row invpick", style: "gap:6px;font-size:13px;color:var(--muted)" }, "Tap who to invite:",
-      others.map(u => el("button", { class: "planner invbtn", onclick: () => inviteToTeam(p, u) }, av(u), name(u), (p.joinReqs || {})[u] ? el("span", { class: "label" }, "asked to join") : null)),
-      el("button", { class: "linkbtn", onclick: () => { invitePick = null; render() } }, "Done")) : null,
-    inv.length || sending.length ? el("div", { class: "row", style: "gap:8px;font-size:13px;color:var(--muted)" }, "Invited, waiting for them to accept:",
-      sending.map(u => el("span", { class: "planner soft" }, av(u), name(u), el("span", { class: "label" }, "sending…"))),
-      inv.map(x => el("span", { class: "planner" }, av(x.u), name(x.u), planner ? el("button", { class: "x", "aria-label": "Take back the invite for " + name(x.u), onclick: () => cancelInvite(p, x.u) }, "✕") : null))) : null,
-    planner && reqs.length ? el("div", { class: "row", style: "gap:8px;font-size:13px;color:var(--muted)" }, "Asked to join:",
-      reqs.map(x => el("span", { class: "planner" }, av(x.u), name(x.u), el("button", { class: "linkbtn", onclick: () => acceptAsk(p, x.u) }, "Accept"), el("button", { class: "x", "aria-label": "Say no to " + name(x.u), onclick: () => declineAsk(p, x.u) }, "✕")))) : null,
-    el("div", { class: "row" }, el("span", { class: "spacer" }), joined
-      ? (p.author === me ? el("span", { class: "label" }, "You pitched it, so you're always on the team") : el("button", { class: "btn quiet small", onclick: () => offTeam(p, me, "You left the team") }, "Leave the team"))
-      : (p.invites || {})[me] ? el("button", { class: "btn small primary", onclick: () => acceptInvite(p) }, "Accept the invite")
-      : (p.joinReqs || {})[me] ? el("button", { class: "btn quiet small", onclick: () => cancelAsk(p) }, "Take back my request")
-      : el("button", { class: "btn small", onclick: () => askToJoin(p) }, "Ask to join the team"))));
-
-  if (only === "people") return set;
+  // people (setup.js): planners shape the plan; the team is who works on it
+  if (only === "people") return teamPeople(p, { planner, joined });
+  set.append(group("People", null, teamPeople(p, { planner, joined })));
   if (planner) set.append(group("Status", done ? "This project is completed." : isPaused(p) ? "Paused: its tasks are on hold and it doesn't count as being built." : "Pause it to put everything on hold, or mark it completed when it's finished.",
     el("div", { class: "row", style: "gap:8px" }, el("span", { class: "spacer" }),
       done ? null : isPaused(p) ? el("button", { class: "btn", onclick: () => resumeProject(p) }, "Resume project") : el("button", { class: "btn", onclick: () => pauseProject(p) }, "Pause project"),
@@ -1297,8 +1273,8 @@ function meetReminders(p, m) {
   if (!mine) return [];
   const start = meetStart(m), now = Date.now(), r = m.remind || { eve: true, hour: true }, out = [];
   const eve = new Date(m.date + "T18:00"); eve.setDate(eve.getDate() - 1);
-  if (r.eve !== false && now >= eve.getTime() && now < start) out.push({ key: "eve", at: eve.getTime(), text: `Tomorrow: ${m.title || "Meeting"} (${p.title}), ${meetWhen(m).replace(/^Tomorrow( · )?/, "") || "time not set"}` });
-  if (r.hour !== false && m.time && now >= start - 36e5 && now < start + 36e5) out.push({ key: "hour", at: start - 36e5, text: `In 1 hour: ${m.title || "Meeting"} (${p.title}), ${time12(m.time)}` });
+  if (r.eve !== false && now >= eve.getTime() && now < start) out.push({ key: "eve", at: eve.getTime(), t: `Meeting tomorrow${m.time ? " at " + time12(m.time) : ""}` });
+  if (r.hour !== false && m.time && now >= start - 36e5 && now < start + 36e5) out.push({ key: "hour", at: start - 36e5, t: `Meeting today at ${time12(m.time)}` });
   return out;
 }
 // The alerts are worked out when something changes: this checks each minute whether a reminder's time has come
@@ -3010,22 +2986,6 @@ function deletePhase(p, ph, list) {
   }, "Phase deleted");
 }
 
-function plannersRow(p) {
-  const ids = plannerIds(p), boss = isAdmin || p.author === me;
-  const row = el("div", { class: "row", style: "gap:8px;font-size:13px;color:var(--muted)" }, "Planners:",
-    ...ids.map(u => el("span", { class: "planner" }, av(u), name(u), u === p.author ? el("span", { class: "label" }, "started it") : null,
-      boss && u !== p.author ? el("button", { class: "x", "aria-label": "Remove " + name(u) + " as planner", onclick: () => write(() => upd(p.id, { ["planners." + u]: DEL() }), "Planner removed") }, "✕") : null)));
-  if (boss) {
-    const others = teamIds().filter(u => !ids.includes(u));
-    if (others.length) {
-      const sel = el("select", { class: "mini", "aria-label": "Add a planner", onchange: e => { const u = e.target.value; if (u) write(() => upd(p.id, { ["planners." + u]: { by: me, at: Date.now() } }), `${name(u)} can now plan this project`) } },
-        el("option", { value: "" }, "+ Add a planner"), others.map(u => el("option", { value: u }, name(u))));
-      row.append(sel);
-    }
-  }
-  return row;
-}
-
 function runSuggest(p) {
   const list = suggest(p);
   if (!list.length) { toast("Everything's already assigned"); return }
@@ -3897,7 +3857,7 @@ function renderLog(k, fresh) {
       !mine && !grouped && !u ? el("span", { class: "nc-bwho" }, chatName(m.by)) : null,
       m.fwd ? el("span", { class: "nc-fwd" }, nIc("fwd"), "Forwarded") : null,
       m.replyTo ? el("button", { type: "button", class: "nc-quote", onclick: e => { e.stopPropagation(); if (orig) ncJump(orig.id) } }, el("b", {}, orig ? (orig.by === me ? "You" : firstOf(orig.by)) : "Message"), el("span", { dir: "auto" }, orig ? msgSummary(orig) : "This message was deleted")) : null,
-      voice ? voiceEl(m.file) : m.file ? attachmentEl(m.file) : null,
+      voice ? voiceEl(m.file) : m.file ? attachmentEl(m.file, m) : null,
       m.idea ? ideaCardEl(m) : null, m.poll ? pollEl(k, m) : null, m.task ? taskCardEl(k, m) : null,
       m.text ? ncText(k, m.text) : null,
       m.text && chatLeadCount(m.text) ? el("button", { type: "button", class: "msg-leads", onclick: e => { e.stopPropagation(); openLeadPicker(m.text) } }, `Put ${chatLeadCount(m.text)} ${chatLeadCount(m.text) === 1 ? "number" : "numbers"} in a group`) : null,
@@ -4093,8 +4053,8 @@ function renderInfo(k) {
   const links = []; for (const m of list) for (const url of String(m.text || "").match(/https?:\/\/[^\s<>"']+[^\s<>"'.,;:!?)\]]/g) || []) links.push({ url, m });
   const role = x => p ? (plannerIds(p).includes(x) ? ["Planner", " proj"] : ["Team", ""]) : isPartnerUid(x) ? ["Partner", ""] : ["Team", ""];
   let shared;
-  if (ncInfoTab === "photos") shared = photos.length ? el("div", { class: "nc-grid3" }, photos.slice(-30).reverse().map(m => el("button", { type: "button", class: "ph", onclick: () => openViewer(m.file) }, el("img", { src: shotOf(m.file), alt: m.file.name })))) : el("p", { class: "nc-sub" }, "No photos yet.");
-  else if (ncInfoTab === "files") shared = files.length ? el("div", { class: "nc-flist" }, files.slice(-30).reverse().map(m => attachmentEl(m.file))) : el("p", { class: "nc-sub" }, "No files yet.");
+  if (ncInfoTab === "photos") shared = photos.length ? el("div", { class: "nc-grid3" }, photos.slice(-30).reverse().map(m => { const b = el("button", { type: "button", class: "ph", "aria-label": "Open photo " + m.file.name, onclick: () => openViewer(m.file, { m, node: b }) }, el("img", { src: shotOf(m.file), alt: "" })); b._f = m.file; b._m = m; return b })) : el("p", { class: "nc-sub" }, "No photos yet.");
+  else if (ncInfoTab === "files") shared = files.length ? el("div", { class: "nc-flist" }, files.slice(-30).reverse().map(m => attachmentEl(m.file, m))) : el("p", { class: "nc-sub" }, "No files yet.");
   else shared = links.length ? el("div", { class: "nc-flist" }, links.slice(-30).reverse().map(({ url, m }) => el("a", { class: "nc-filecard", href: url, target: "_blank", rel: "noopener noreferrer", onclick: previewClick(url, hostOf(url)) }, el("span", { class: "fileic" }, "URL"), el("span", { class: "fmain" }, el("span", { class: "fn" }, url.replace(/^https?:\/\/(www\.)?/, "")), el("span", { class: "fs" }, `${firstOf(m.by)} · ${whenShort(m.at)}`))))) : el("p", { class: "nc-sub" }, "No links yet.");
   box.replaceChildren(
     el("div", { class: "nc-ihead" }, el("button", { type: "button", class: "nc-ib", "aria-label": "Close chat info", onclick: () => { ncInfo = false; render() } }, nIc("back")), el("b", {}, "Chat info")),
@@ -4514,45 +4474,26 @@ const isPdf = f => f.type === "application/pdf" || /\.pdf$/i.test(f.name || "");
 const isText = f => /^text\//.test(f.type) || /^application\/(json|xml)$/.test(f.type) || /\.(txt|csv|md|json|log|xml|html?|css|js)$/i.test(f.name || "");
 const isPic = f => !playable(f) && (!!f.thumb || /^image\//.test(f.type));
 const viewable = f => isPic(f) || playable(f) || isPdf(f) || isText(f);
-let pdfjsLib = null;
-async function showPdf(url, body, lb) {
-  if (!pdfjsLib) {
-    pdfjsLib = await import(new URL("vendor/pdfjs/pdf.min.mjs", location.href).href);
-    pdfjsLib.GlobalWorkerOptions.workerSrc = new URL("vendor/pdfjs/pdf.worker.min.mjs", location.href).href;
-  }
-  // never wait forever on the viewer either: after 30 seconds it offers the download instead
-  const pdf = await Promise.race([pdfjsLib.getDocument({ url }).promise, new Promise((_, no) => setTimeout(() => no(new Error("pdf slow")), 30000))]);
-  const pages = el("div", { class: "lb-pages" }), count = el("div", { class: "lb-count" }, pdf.numPages === 1 ? "1 page" : pdf.numPages + " pages");
-  body.classList.add("lb-doc"); body.replaceChildren(pages, count);
-  const width = Math.min(body.clientWidth - 8, 900), dpr = Math.min(devicePixelRatio || 1, 2);
-  for (let i = 1; i <= pdf.numPages; i++) {
-    if (lb.hidden) return;
-    const page = await pdf.getPage(i), w0 = page.getViewport({ scale: 1 }).width;
-    const vp = page.getViewport({ scale: width / w0 * dpr });
-    const c = el("canvas", { class: "lb-page", "aria-label": `Page ${i} of ${pdf.numPages}` });
-    c.width = Math.floor(vp.width); c.height = Math.floor(vp.height); c.style.width = Math.floor(vp.width / dpr) + "px";
-    pages.append(c);
-    await page.render({ canvasContext: c.getContext("2d"), canvas: c, viewport: vp }).promise;
-  }
-}
-function attachmentEl(f) {
+// m: the message it came with, so the viewer can say who sent it and when
+function attachmentEl(f, m) {
   const own = localPics[f.id], vid = /^video\//.test(f.type);
   if (f.thumb || own) {
     // the picture's shape is known before it loads, so nothing in the chat jumps. Your own photo is shown from this device
     const im = el("img", { alt: f.name, width: f.w || null, height: f.h || null, decoding: "async", draggable: false });
-    const b = el("button", { type: "button", class: "att-img" + (vid ? " vid" : ""), "aria-label": (vid ? "Play video " : "Open photo ") + f.name, onclick: e => { e.stopPropagation(); openViewer(f) } }, im, vid ? el("span", { class: "vplay" }, nIc("play")) : null);
+    const b = el("button", { type: "button", class: "att-img" + (vid ? " vid" : ""), "aria-label": (vid ? "Play video " : "Open photo ") + f.name, onclick: e => { e.stopPropagation(); openViewer(f, { m, node: b }) } }, im, vid ? el("span", { class: "vplay" }, nIc("play")) : null);
+    b._f = f; b._m = m;
     if (f.w && f.h) { const r = Math.max(.62, Math.min(1.9, f.w / f.h)); b.style.setProperty("--ar", r.toFixed(3)) }
     else im.addEventListener("load", () => b.style.setProperty("--ar", Math.max(.62, Math.min(1.9, im.naturalWidth / im.naturalHeight)).toFixed(3)), { once: true });
-    im.addEventListener("error", () => { if (own && f.thumb && im.src !== f.thumb) { delete localPics[f.id]; im.src = f.thumb } else { delete localPics[f.id]; const c = fileCardEl(f); b.replaceWith(c); c.closest(".nc-b") && c.closest(".nc-b").classList.remove("pic", "bare") } });
+    im.addEventListener("error", () => { if (own && f.thumb && im.src !== f.thumb) { delete localPics[f.id]; im.src = f.thumb } else { delete localPics[f.id]; const c = fileCardEl(f, m); b.replaceWith(c); c.closest(".nc-b") && c.closest(".nc-b").classList.remove("pic", "bare") } });
     im.src = own || f.thumb; return b;
   }
-  return fileCardEl(f);
+  return fileCardEl(f, m);
 }
-function fileCardEl(f) {
-  return el("div", { class: "att-file" + (viewable(f) ? " can-open" : ""), onclick: viewable(f) ? e => { e.stopPropagation(); openViewer(f) } : null },
+function fileCardEl(f, m) {
+  return el("div", { class: "att-file" + (viewable(f) ? " can-open" : ""), onclick: viewable(f) ? e => { e.stopPropagation(); openViewer(f, { m }) } : null },
     el("span", { class: "att-ext" }, extOf(f.name)),
     el("div", { class: "att-info" }, el("div", { class: "att-name" }, f.name), el("div", { class: "att-size" }, fmtSize(f.size))),
-    el("button", { type: "button", class: "act", onclick: e => { e.stopPropagation(); viewable(f) ? openViewer(f) : downloadFile(f) } }, playable(f) ? "Play" : viewable(f) ? "Open" : "Download"));
+    el("button", { type: "button", class: "act", onclick: e => { e.stopPropagation(); viewable(f) ? openViewer(f, { m }) : downloadFile(f) } }, playable(f) ? "Play" : viewable(f) ? "Open" : "Download"));
 }
 // Links that can be read inside the site: PDF links, and Google Drive, Docs, Sheets and Slides files
 function linkPreview(url) {
@@ -4574,110 +4515,6 @@ function linkPreview(url) {
 function previewClick(url, label) {
   const pv = linkPreview(url); if (!pv) return null;
   return e => { if (e.metaKey || e.ctrlKey || e.shiftKey || e.button === 1) return; e.preventDefault(); e.stopPropagation(); openLinkViewer(url, label, pv) };
-}
-async function openLinkViewer(url, label, pv) {
-  const lb = $("#lightbox"); lb.hidden = false;
-  const body = el("div", { class: "lb-body" }, waitRing("Opening"));
-  const close = () => { lb.hidden = true; lb.replaceChildren(); document.removeEventListener("keydown", esc) };
-  const esc = e => { if (e.key === "Escape") close() };
-  document.addEventListener("keydown", esc);
-  lb.replaceChildren(el("div", { class: "lb-bar" }, el("span", { class: "lb-name" }, label || hostOf(url)), el("span", { class: "spacer" }),
-    el("a", { class: "btn", href: url, target: "_blank", rel: "noopener noreferrer" }, "Open original"), el("button", { class: "btn", onclick: close }, "Close")), body);
-  lb.onclick = e => { if (e.target === lb) close() };
-  const frame = src => { body.classList.add("lb-fill"); body.replaceChildren(el("iframe", { class: "lb-frame", src, title: label || "Preview", allow: "autoplay; fullscreen", referrerpolicy: "no-referrer" })) };
-  if (pv.frame) return frame(pv.frame);
-  try { await showPdf(pv.pdf, body, lb) }
-  catch { if (!lb.hidden) frame("https://docs.google.com/viewer?embedded=true&url=" + encodeURIComponent(pv.pdf)) }   // the site doesn't let us read it directly
-}
-// Photo viewer gestures, like WhatsApp: pinch or double-tap to zoom, drag to move a zoomed photo, drag a fitted photo down to close
-function enableZoom(body, lb, close) {
-  body.classList.add("lb-img");
-  const pts = new Map(); let s = 1, x = 0, y = 0, base = null, moved = false, downAt = 0, lastTap = 0, dragY = 0;
-  const img = () => body.querySelector("img");
-  const apply = anim => { const i = img(); if (!i) return; i.style.transition = anim ? "transform .2s ease" : "none"; i.style.transform = `translate(${x}px,${y}px) scale(${s})` };
-  const clamp = () => { const i = img(); if (!i) return; const mx = Math.max(0, (i.offsetWidth * s - body.clientWidth) / 2), my = Math.max(0, (i.offsetHeight * s - body.clientHeight) / 2); x = Math.min(mx, Math.max(-mx, x)); y = Math.min(my, Math.max(-my, y)) };
-  const rel = p => { const r = body.getBoundingClientRect(); return { x: p.x - (r.left + r.width / 2), y: p.y - (r.top + r.height / 2) } };
-  const mid = () => { const a = [...pts.values()]; return a.length > 1 ? { x: (a[0].x + a[1].x) / 2, y: (a[0].y + a[1].y) / 2 } : { x: a[0].x, y: a[0].y } };
-  const dist = () => { const a = [...pts.values()]; return a.length > 1 ? Math.hypot(a[0].x - a[1].x, a[0].y - a[1].y) : 0 };
-  const snap = () => { base = { s, x, y, c: mid(), d: dist() } };
-  const zoomAt = (p, ns) => { const r = rel(p); ns = Math.min(5, Math.max(1, ns)); x = r.x - (r.x - x) / s * ns; y = r.y - (r.y - y) / s * ns; s = ns; if (s === 1) { x = 0; y = 0 } clamp() };
-  body.addEventListener("lb-reset", () => { s = 1; x = 0; y = 0; dragY = 0; apply(false) });
-  body.addEventListener("pointerdown", e => {
-    if (e.target.closest("button, a")) return;
-    try { body.setPointerCapture(e.pointerId) } catch { }
-    if (!pts.size) { moved = false; downAt = Date.now(); dragY = 0 }
-    pts.set(e.pointerId, { x: e.clientX, y: e.clientY }); snap();
-    if (pts.size > 1) moved = true;
-  });
-  body.addEventListener("pointermove", e => {
-    if (!pts.has(e.pointerId)) return;
-    pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
-    if (pts.size >= 2 && base.d) {
-      moved = true;
-      const c = rel(mid()), c0 = rel(base.c), ns = Math.min(5, Math.max(1, base.s * dist() / base.d));
-      x = c.x - (c0.x - base.x) / base.s * ns; y = c.y - (c0.y - base.y) / base.s * ns; s = ns; clamp(); apply(false);
-    } else if (pts.size === 1) {
-      const c = mid(), dx = c.x - base.c.x, dy = c.y - base.c.y;
-      if (Math.hypot(dx, dy) > 8) moved = true;
-      if (s > 1) { x = base.x + dx; y = base.y + dy; clamp(); apply(false) }
-      else if (moved) { dragY = dy; y = dy; lb.style.opacity = String(1 - Math.min(.6, Math.abs(dy) / 450)); apply(false) }
-    }
-  });
-  const up = e => {
-    if (!pts.has(e.pointerId)) return;
-    const p = { x: e.clientX, y: e.clientY }; pts.delete(e.pointerId);
-    if (pts.size) { snap(); return }
-    if (s < 1.05) { s = 1; x = 0; y = 0 }
-    if (s === 1 && Math.abs(dragY) > 110) { close(); return }
-    lb.style.opacity = ""; dragY = 0;
-    if (s === 1) y = 0;
-    if (!moved && Date.now() - downAt < 300 && e.type === "pointerup") {
-      if (Date.now() - lastTap < 320) { lastTap = 0; zoomAt(p, s > 1 ? 1 : 2.5); apply(true); return }
-      lastTap = Date.now();
-    }
-    clamp(); apply(true);
-  };
-  body.addEventListener("pointerup", up); body.addEventListener("pointercancel", up);
-  body.addEventListener("wheel", e => { e.preventDefault(); zoomAt({ x: e.clientX, y: e.clientY }, s * (e.deltaY < 0 ? 1.2 : 1 / 1.2)); apply(false) }, { passive: false });
-}
-async function openViewer(f) {
-  const lb = $("#lightbox"); lb.hidden = false; lb.style.opacity = "";
-  const first = localPics[f.id] || f.thumb, body = el("div", { class: "lb-body" }, first ? el("img", { src: first, alt: f.name, draggable: false }) : waitRing("Opening"));
-  const close = () => { lb.hidden = true; lb.style.opacity = ""; lb.replaceChildren(); document.removeEventListener("keydown", esc) };
-  const esc = e => { if (e.key === "Escape") close() };
-  document.addEventListener("keydown", esc);
-  lb.replaceChildren(el("div", { class: "lb-bar" },
-    el("button", { class: "btn lb-x", "aria-label": "Close", title: "Close", onclick: close }, "\u2715"),
-    el("span", { class: "lb-name" }, f.name),
-    el("button", { class: "btn", onclick: () => downloadFile(f) }, "Download")), body);
-  lb.onclick = e => { if (e.target === lb) close() };
-  if (isPic(f) && !isPdf(f)) enableZoom(body, lb, close);
-  // while it comes in: a ring that fills (a photo keeps its small preview, with the ring over it)
-  let wait = null;
-  if (!fileBlobs[f.id]) { wait = first ? waitRing("") : body.querySelector(".wait-ring"); if (first) { wait.classList.add("over"); body.append(wait) } else wait.say("Getting the file") }
-  try {
-    const url = await loadFile(f, pc => { if (wait && pc < 100) wait.pct(pc) });
-    if (lb.hidden || !body.isConnected) return;
-    if (wait) wait.pct(100);
-    if (isPdf(f)) return await showPdf(url, body, lb);
-    if (isText(f) && !isPic(f)) {
-      const t = await (await fetch(url)).text();
-      body.classList.add("lb-doc"); body.replaceChildren(el("pre", { class: "lb-text" }, t.length > 300000 ? t.slice(0, 300000) + "\n\n\u2026 (download the file to see the rest)" : t));
-      return;
-    }
-    const media = f.type.startsWith("video/") ? el("video", { src: url, controls: true, autoplay: true, playsinline: true })
-      : f.type.startsWith("audio/") ? el("audio", { src: url, controls: true, autoplay: true })
-      : el("img", { src: url, alt: f.name, draggable: false });
-    body.replaceChildren(media); body.dispatchEvent(new Event("lb-reset"));
-  } catch (e) {
-    if (lb.hidden) return;
-    // the file never arrived: say so, and offer to try again. It arrived but can't be shown here: offer to download it
-    const got = !!fileBlobs[f.id];
-    body.classList.remove("lb-doc");
-    body.replaceChildren(el("div", { class: "lb-fail" },
-      el("p", {}, got ? "This file can't be shown here. Download it to open it on your device." : fileErr(e)),
-      got ? el("button", { class: "btn primary", onclick: () => downloadFile(f) }, "Download") : e && e.message === "missing" ? null : el("button", { class: "btn primary", onclick: () => openViewer(f) }, "Try again")));
-  }
 }
 // While the viewer is open the page behind it must not move, scroll or zoom
 (() => {
@@ -4768,7 +4605,7 @@ function chatView(items, { onDelete, empty } = {}) {
     const time = dtf({ hour: "numeric", minute: "2-digit" }).format(new Date(m.at));
     log.append(el("div", { class: "msg" + (mine ? " mine" : "") + (grouped ? " grouped" : "") },
       mine ? null : (grouped ? el("span", { class: "av-space" }) : postAv(m.photo)),
-      el("div", { class: "bubble" + (isEmojiOnly(m.text) && !m.file ? " emoji-only" : "") }, m.file ? attachmentEl(m.file) : null, m.text ? msgBody(m.text) : null,
+      el("div", { class: "bubble" + (isEmojiOnly(m.text) && !m.file ? " emoji-only" : "") }, m.file ? attachmentEl(m.file, m) : null, m.text ? msgBody(m.text) : null,
         el("span", { class: "msg-time" }, time, mine ? el("span", { class: "cv-tick" }, nIc(cvWaiting.some(w => w.text === (m.text || "").trim() && Math.abs(w.at - m.at) < 5000) ? "clock" : "check")) : null, m.canDelete && onDelete ? el("button", { type: "button", class: "msg-del", "aria-label": "Delete message", onclick: e => { e.stopPropagation(); onDelete(m) } }, "✕") : null))));
     lastBy = m.by; lastAt = m.at;
   }
@@ -4956,132 +4793,6 @@ function renderNotes(box) {
   }
   box.append(grid);
 }
-
-/* ----- alerts ----- */
-
-const seenAlertsKey = () => "alertsSeen:" + me;
-const getAlertsSeen = () => { try { return +localStorage.getItem(seenAlertsKey()) || 0 } catch { return 0 } };
-let alertsOpen = false, alertBaseline = null;
-const pageOpenedAt = Date.now();
-const dayStart = (offset = 0) => { const d = new Date(); d.setHours(0, 0, 0, 0); return d.getTime() + offset * 864e5 };
-function buildAlerts() {
-  const out = [], today = todayStr();
-  const tomorrow = (() => { const d = new Date(dayStart(1)); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}` })();
-  const add = (key, at, who, text, go) => { if (at) out.push({ key, at, who, text, go }) };
-  partnerAlerts(add);
-  clientAlerts(add);
-  for (const p of ideas) if (p.status === "approved") for (const t of tasksOf(p)) {
-    if (t.done || !isAssignee(t, me)) continue;
-    const w = waitInfo(p, t); if (!w.deps.length || w.open.length) continue;
-    const last = w.deps.reduce((a, d) => (d.doneAt || 0) > (a.doneAt || 0) ? d : a, w.deps[0]);
-    if (last.doneBy === me) continue;
-    add("ready:" + p.id + ":" + t.id + ":" + (last.doneAt || 0), last.doneAt, last.doneBy || null, `You can start "${t.text}": ${last.doneBy ? name(last.doneBy).split(" ")[0] : "someone"} finished "${last.text}"`, taskLink(p, t));
-  }
-  for (const p of ideas) {
-    if (p.status === "voting" && p.author !== me) add("idea:" + p.id, p.createdAt, p.author, `${name(p.author)} pitched a new idea: ${p.title}`, "chat-ideas");
-    if (p.status === "voting" && p.author === me && p.wonAt && ideaState(p).won) add("ideawon:" + p.id + ":" + p.wonAt, p.wonAt, p.wonBy || null, `“${p.title}” won the vote. Confirm it to Projects`, "chat-ideas");
-    if (p.status === "voting" && p.author !== me && !(p.votes || {})[me] && p.createdAt && Date.now() - p.createdAt > 2 * 864e5) add("ideanudge:" + p.id, p.createdAt + 2 * 864e5, p.author, `Still waiting for your vote: ${p.title}`, "chat-ideas");
-    if (p.status === "completed" && p.completedBy !== me) add("done:" + p.id, p.completedAt, p.completedBy, `${p.title} is completed`, "projects-done");
-    const pl = (p.planners || {})[me];
-    if (pl && typeof pl === "object" && pl.by !== me) add("planner:" + p.id, pl.at, pl.by, `${name(pl.by)} made you a planner of ${p.title}`, "plan-" + p.id);
-    if (isProj(p)) {
-      if (plannerIds(p).includes(me) || isAdmin) for (const r of joinReqsOf(p)) add("ask:" + p.id + ":" + r.u + ":" + r.at, r.at, r.u, `${name(r.u)} wants to join the team of ${p.title}`, "project-" + p.id);
-      for (const [u, j] of Object.entries(p.joined || {})) if (j && j.inv === me && u !== me) add("acc:" + p.id + ":" + u + ":" + j.at, j.at, u, `${name(u)} accepted your invite and joined the team of ${p.title}`, "project-" + p.id);
-      const iv = (p.invites || {})[me]; if (iv && iv.by !== me) add("inv:" + p.id + ":" + iv.at, iv.at, iv.by, `${name(iv.by)} invited you to join the team of ${p.title}`, "project-" + p.id);
-      const jn = (p.joined || {})[me]; if (jn && jn.by !== me) add("in:" + p.id + ":" + jn.at, jn.at, jn.by, (jn.vote ? `${name(jn.by)} made ${p.title} a project. You voted Keep, so you're on its team` : `${name(jn.by)} accepted you onto the team of ${p.title}`), "project-" + p.id);
-    }
-    if (p.status !== "approved") continue;
-    for (const t of tasksOf(p)) {
-      const go = taskLink(p, t);
-      // checks: something to check, changes asked on yours, or yours was checked
-      if (inCheck(t) && isMyCheck(p, t) && t.review.by !== me) add("chk:" + t.id + ":" + t.review.at, t.review.at, t.review.by, `${name(t.review.by)} finished "${t.text}". Please check it (${p.title})`, go);
-      if (isAssignee(t, me) && !t.done && !inCheck(t) && t.changes && t.changes.by !== me) add("chg:" + t.id + ":" + t.changes.at, t.changes.at, t.changes.by, `${name(t.changes.by)} asked for changes on "${t.text}": ${t.changes.text}`, go);
-      if (isAssignee(t, me) && t.done && t.checked && t.checked.by !== me) add("ok:" + t.id + ":" + t.checked.at, t.checked.at, t.checked.by, `${name(t.checked.by)} checked "${t.text}" ✓ (${p.title})`, go);
-      // a size the team is asked to agree on, and suggestions for the planner who sized it
-      if (needsMySize(p, t) && t.sizeBy) add("size:" + t.id + ":" + t.sizeAt, t.sizeAt, t.sizeBy, `${name(t.sizeBy)} sized "${t.text}" ${t.size} (${ptsText(sizePts(t.size))}). Do you agree? (${p.title})`, go);
-      if (t.sizeBy === me) for (const [u, v] of Object.entries(t.sizeVotes || {})) if (v !== "ok" && sizeOf(v) && v !== t.size) add("sizeask:" + t.id + ":" + u + ":" + v + ":" + t.sizeAt, t.sizeAt, u, `${name(u)} suggests "${t.text}" should be ${v}, not ${t.size} (${p.title})`, go);
-      if (!isAssignee(t, me)) {
-        // tasks you gave someone else: hear when they finish it or leave a note
-        if (t.assignedBy !== me) continue;
-        if (t.done && t.doneBy && t.doneBy !== me) add("fin:" + t.id + ":" + (t.doneAt || 0), t.doneAt, t.doneBy, `${name(t.doneBy)} finished "${t.text}" (${p.title})`, go);
-        for (const [nid, n] of Object.entries(t.notes || {})) if (n && n.by !== me) add("note:" + nid, n.at, n.by, `${name(n.by)} left a note on a task you gave out: ${t.text}`, go);
-        continue;
-      }
-      if (t.assignedBy && t.assignedBy !== me) add("task:" + t.id + ":" + t.assignedAt, t.assignedAt, t.assignedBy, `${name(t.assignedBy)} gave you a task: ${t.text} (${p.title})`, go);
-      const h = (t.helpers || {})[me];
-      if (h && h.by !== me) add("help:" + t.id, h.at, h.by, `${name(h.by)} added you to a task: ${t.text} (${p.title})`, go);
-      for (const [nid, n] of Object.entries(t.notes || {})) if (n && n.by !== me) add("note:" + nid, n.at, n.by, `${name(n.by)} left a note on your task: ${t.text}`, go);
-      if (!t.done && t.due && t.due <= tomorrow && !taskHeld(p, t)) add("due:" + t.id + ":" + today, dayStart(), null, t.due < today ? `Overdue: ${t.text} (${p.title})` : t.due === today ? `Due today: ${t.text} (${p.title})` : `Due tomorrow: ${t.text} (${p.title})`, go);
-    }
-  }
-  for (const t of personal) if (!t.done && t.due && t.due <= tomorrow) add("due:" + t.id + ":" + today, dayStart(), null, t.due < today ? `Overdue: ${t.text}` : t.due === today ? `Due today: ${t.text}` : `Due tomorrow: ${t.text}`, "me");
-  const wk = weekKey();
-  for (const p of ideas.filter(i => i.status === "approved")) {
-    const mineHere = canPlan(p) || !!(p.members || {})[me] || tasksOf(p).some(t => isAssignee(t, me));
-    if (!mineHere) continue;
-    const g = (p.goals || {})[wk];
-    if (g && g.text && g.by !== me) add("goal:" + p.id + ":" + wk + ":" + g.at, g.at, g.by, `New goal this week in ${p.title}: ${g.text}`, "build-" + p.id);
-    for (const [u, c] of Object.entries((p.checkins || {})[wk] || {})) if (u !== me && c && c.blockers) add("blk:" + p.id + ":" + u + ":" + c.at, c.at, u, `${name(u)} is blocked in ${p.title}: ${c.blockers}`, "build-" + p.id);
-    for (const f of filesOf(p)) if (f.by !== me) add("file:" + f.id, f.at, f.by, `${name(f.by)} added a file to ${p.title}: ${f.name}`, "project-" + p.id);
-    for (const [lid, l] of Object.entries(p.links || {})) if (l && l.by !== me) add("link:" + lid, l.at, l.by, `${name(l.by)} added a link to ${p.title}: ${l.label || hostOf(l.url)}`, "project-" + p.id);
-    for (const [lid, e] of Object.entries(p.moneyLog || {})) if (e && e.kind === "deal" && e.by !== me) add("mlog:" + lid, e.at, e.by, `${name(e.by)} changed the deal for ${p.title}: ${e.what}`, "project-" + p.id);
-    for (const m of meetsOf(p)) {
-      const go = "part-notes-" + p.id;
-      if (m.by !== me) add("meet:" + m.id, m.at, m.by, m.text && !m.notedAt ? `${name(m.by)} added meeting notes in ${p.title}${m.title ? ": " + m.title : ""}` : `${name(m.by)} set a meeting in ${p.title}: ${m.title || "Meeting"}${m.date ? ", " + meetWhenShort(m) : ""}`, go);
-      if (m.notedAt && m.notedBy && m.notedBy !== me) add("meetn:" + m.id + ":" + m.notedAt, m.notedAt, m.notedBy, `${name(m.notedBy)} wrote the notes of ${m.title || "a meeting"} in ${p.title}`, go);
-    }
-  }
-  // meeting reminders: the evening before and 1 hour before, for the people in the meeting
-  for (const p of ideas) if (p.status === "approved") for (const m of meetsOf(p)) for (const x of meetReminders(p, m)) add("meetrem:" + m.id + ":" + x.key + ":" + m.date + (m.time || ""), x.at, null, x.text, "part-notes-" + p.id);
-  for (const p of dealProjects()) {
-    if (!canPlan(p) || p.status !== "approved") continue;
-    for (const s of moneyOf(p).late) add("late:" + p.id + ":" + s.label + ":" + today, dayStart(), null, `Late payment: ${p.title}${p.money.client ? " (" + p.money.client + ")" : ""}, ${s.label.match(/^\d{4}-\d{2}$/) ? monthLabel(s.label) : s.label}`, "project-" + p.id);
-  }
-  if (isAdmin && moneyRules && moneyRules.reviewAt && moneyRules.reviewAt <= today) add("review:" + moneyRules.reviewAt, dayStart(), null, `Time to review the team fund: it's ${rulesNow().fundPct}% since ${fmtDate(ymd(new Date(moneyRules.setAt || Date.now())))}. Keep it or change it on the Money page.`, "money-rules");
-  if (isAdmin && fundDoc) for (const [sid, sb] of Object.entries(fundDoc.subs || {})) if (sb && !sb.paused && sb.nextDue && sb.nextDue <= tomorrow) add("sub:" + sid + ":" + sb.nextDue, dayStart(), null, `${sb.name} subscription is due ${sb.nextDue < today ? "(overdue)" : sb.nextDue === today ? "today" : "tomorrow"}`, "money-fund");
-  for (const x of upgradeList()) {
-    if (amCreator() && x.by !== me && x.at) add("up:" + x.id, x.at, x.by, `${name(x.by)} ${x.kind === "fix" ? "reported a bug" : "has an idea"}: ${(x.text || "").slice(0, 80)}`, "settings-feedback");
-    if (x.by === me && x.status === "doing" && x.doer && x.doer !== me) add("updo:" + x.id, x.startedAt || x.at, x.doer, `${name(x.doer)} is working on your request: ${(x.text || "").slice(0, 60)}`, "settings-feedback");
-    if (x.by === me && x.status === "done" && x.doneBy !== me) add("updone:" + x.id, x.doneAt || x.at, x.doneBy || null, `Your request is live: ${(x.text || "").slice(0, 60)}`, "settings-feedback");
-  }
-  for (const n of unseenNews()) add("news:" + n.id, n.at || new Date(n.date + "T09:00").getTime(), n.by || null, (n.by ? `${firstName(n.by)} posted: ` : "New in Pitch Room: ") + n.title, "me");
-  { const v = rulesNow().version || 1; if (dealProjects().length && ((people[me] || {}).moneyAgreed || {}).version !== v) add("rules:" + v, (moneyRules || {}).updatedAt || dayStart(), null, rulesChanges(rulesNow()).length ? "The money rules changed: " + rulesChanges(rulesNow()).join(", ") + ". Please read and agree" : "Please read and agree to the team's money rules", "money-rules") }
-  for (const [pid, a] of Object.entries(activeMap)) { const p = ideas.find(i => i.id === pid); if (p && a && a.by !== me && p.status === "approved") add("start:" + pid + ":" + a.at, a.at, a.by, `We started building ${p.title}`, "build-" + pid) }
-  if (isAdmin && !TEST_COPY && (people[me] || {}).rulesPublished !== RULES_VERSION) add("rulesdb:" + RULES_VERSION, dayStart(), null, "New database rules are ready. Copy and publish them in Settings \u203a Database rules", "settings-rules");
-  if (isAdmin && live && Date.now() - ((people[me] || {}).lastBackup || 0) > 30 * 864e5) add("backup:" + thisMonth(), dayStart(), null, "Time for this month's backup: Settings \u203a Backup", "settings-backup");
-  for (const t of dmThreads) if (dmUnread(t)) add("dm:" + t.id + ":" + t.lastAt, t.lastAt, people[t.lastBy] ? t.lastBy : null, `${chatName(t.lastBy)}${isPartnerUid(t.lastBy) ? " (partner)" : ""} sent you a private message: ${(t.lastText || "").slice(0, 60)}`, "dm-" + t.lastBy);
-  for (const m of chat) { if (m.by === me || !m.replyTo) continue; const o = chat.find(x => x.id === m.replyTo); if (o && o.by === me) add("reply:" + m.id, m.at, m.by, `${name(m.by)} replied to you: ${msgSummary(m)}`, m.ch === "ideas" ? "chat-ideas" : "chat-team") }
-  for (const m of chat) if (mentionsMe(m)) add("chat:" + m.id, m.at, m.by, `${name(m.by)} mentioned you in ${m.ch === "ideas" ? "Ideas" : "the team chat"}: ${msgSummary(m)}`, m.ch === "ideas" ? "chat-ideas" : "chat-team");
-  for (const p of ideas) { const l = p.status === "approved" && pchat(p).last; if (l && l.by !== me && Array.isArray(l.mentions) && (l.mentions.includes(me) || l.mentions.includes("all"))) add("pc:" + p.id + ":" + l.at, l.at, l.by, `${name(l.by)} mentioned you in ${p.title}: ${l.text || ""}`, "pc-" + p.id) }
-  return out.sort((a, b) => b.at - a.at).slice(0, 50);
-}
-// Speed: moving between pages changes no data, so the alerts worked out on the last data change are reused then.
-let alertsCache = null, navRender = false;
-function renderAlerts() {
-  const list = navRender && alertsCache && alertsCache.day === todayStr() && alertsCache.me === me ? alertsCache.list : (alertsCache = { list: buildAlerts(), day: todayStr(), me }).list, seen = getAlertsSeen();
-  const unread = list.filter(a => a.at > seen).length;
-  const c = $("#c-alerts"); c.hidden = !unread; c.textContent = unread > 9 ? "9+" : unread;
-  notifyDevice(list);
-  const panel = $("#alerts"); panel.hidden = !alertsOpen;
-  if (!alertsOpen) return;
-  panel.replaceChildren();
-  const perm = "Notification" in window ? Notification.permission : "unsupported";
-  panel.append(el("div", { class: "row", style: "padding:4px 4px 8px" }, el("h3", {}, "Alerts"), el("span", { class: "spacer" }),
-    el("button", { class: "x", "aria-label": "Close alerts", onclick: () => { alertsOpen = false; render() } }, "\u2715")));
-  if (perm === "default" || (perm === "granted" && pushBase() && pushSupported() && !pushOn)) panel.append(el("div", { class: "alert-tip" }, el("span", {}, pushBase() && pushSupported() ? "Get these with a sound on this phone or computer, even when the site is closed." : "Get these as pop-ups on this phone or computer while the site is open."),
-    el("button", { class: "btn primary", onclick: () => pushBase() && pushSupported() ? pushEnable() : enableDeviceAlerts() }, "Turn on")));
-  if (!list.length) panel.append(el("p", { class: "alert-empty" }, "Nothing yet. You'll see new tasks, notes, replies and deadlines here."));
-  for (const a of list) panel.append(el("button", { class: "alert" + (a.at > alertsSeenAtOpen ? " new" : ""), onclick: () => { alertsOpen = false; location.hash = a.go; render() } },
-    a.who ? av(a.who) : el("span", { class: "alert-dot" }, "!"),
-    el("span", { class: "alert-body" }, el("span", {}, a.text), el("span", { class: "alert-time" }, a.key.startsWith("due:") ? "Today" : ago(a.at)))));
-}
-let alertsSeenAtOpen = 0;
-function toggleAlerts() {
-  alertsOpen = !alertsOpen;
-  if (alertsOpen) { alertsSeenAtOpen = getAlertsSeen(); try { localStorage.setItem(seenAlertsKey(), String(Date.now())) } catch { } }
-  render();
-}
-document.addEventListener("click", e => { if (alertsOpen && !e.target.closest("#alerts") && !e.target.closest("#bell")) { alertsOpen = false; render() } });
 
 // Pop-up alerts on this device. They work while the site is open (a tab or the home-screen app).
 let swReg = null;
@@ -5768,111 +5479,6 @@ function buildPage() {
   return wrap;
 }
 
-/* ----- the guide: how Pitch Room works, for members, planners and creators ----- */
-let guideTab = null;
-function guidePage() {
-  const planner = ideas.some(i => isProj(i) && canPlan(i)), creator = amCreator();
-  // the creators' part is only for creators (and the admin)
-  const tab = guideTab && (guideTab !== "creators" || creator) ? guideTab : (creator && !isAdmin ? "creators" : planner ? "planners" : "everyone");
-  const wrap = el("div", { class: "guide" });
-  // on a computer, as in the laptop sample: the short version first, from an idea to a payment, and the keys
-  if (addWide()) { const R0 = rulesNow(); wrap.append(el("div", { class: "gd-top" },
-    el("section", {}, el("h2", { class: "gd-h" }, "From an idea to a payment"), el("div", { class: "gd-list" }, [
-      ["An idea starts in Chat", "Anyone can pitch one. Two votes decide it, and the person who pitched it confirms it."],
-      ["A planner turns it into a project", "They split it into stages, and stages into tasks."],
-      ["You tick, a planner checks", "A finished task goes to a planner before it counts. Nobody checks their own work."],
-      ["The money is split by points", `After costs, the finder's fee and the team fund (${R0.fundPct}%), bigger tasks earn more.`]].map(([a, b], i) =>
-        el("div", { class: "gd-row" }, el("span", { class: "gd-n" }, String(i + 1)), el("span", {}, el("b", {}, a), el("small", {}, b)))))),
-    el("section", {}, el("h2", { class: "gd-h" }, "Keyboard"), el("div", { class: "gd-keys" }, [["N", "Add something new"], ["Ctrl K or S", "Search everything"], ["1 to 5", "Today, Projects, Sales, Chat, Money"], ["Esc", "Close what is open"]].map(([k, t]) =>
-      el("div", { class: "gd-kv" }, el("span", {}, t), el("kbd", {}, k))))))) }
-  wrap.append(el("p", { class: "lede", style: "margin:0" }, "The small things that make work on Pitch Room faster. Read your part once; come back when you need it."),
-    el("div", { class: "seg seg-wide", role: "group", "aria-label": "Guide for" }, [["everyone", "Everyone"], ["planners", "Planners"], ...(creator ? [["creators", "Creators"]] : [])].map(([k, l]) =>
-      el("button", { "aria-pressed": String(tab === k), onclick: () => { guideTab = k; render() } }, l))));
-  const card = (icon, title, items) => el("section", { class: "idea" }, el("h3", {}, icon + "  " + title), el("ul", {}, items.map(x => el("li", {}, ...(Array.isArray(x) ? [el("b", {}, x[0]), " " + x[1]] : [x])))));
-  const R = rulesNow();
-  if (tab === "everyone") wrap.append(
-    card("\u{1F465}", "Project teams", [
-      ["Every project has its own team.", "Only the team takes tasks, ticks them, checks in, adds files and gets paid from the project."],
-      ["Not on the team?", "You can still open the project, read everything and leave notes on tasks. Tap Ask to join the team at the top; a planner accepts you."],
-      ["Invited?", "You'll get an alert and a Join the team button on the project. You're only on the team once you accept."],
-      ["Leaving", "is in the project's Settings › People. Your open tasks are freed for someone else; what you already earned stays yours."]]),
-    card("✅", "Tasks: the fast way", [
-      ["Tick the first step", "of a task and it starts by itself (In progress). When every step is ticked, you get a Mark done button."],
-      ["Leave a note when you finish:", "a link, where the files are, what's left. The person who gave you the task, and whoever is next, get an alert."],
-      ["Waiting for…", "on a task means it needs another task done first. You get an alert the moment you can start."],
-      ["Drop files", "straight onto an open task to attach them (PDFs, designs, photos, up to 10 MB)."],
-      ["Today › All my tasks", "shows everything that's yours: what's late, today, this week and waiting on others. Private to-dos and notes there are only for you."],
-      ["Tap someone's photo", "above a project's tasks to see only their tasks."],
-      ["Take the skills quiz", "(Me › Skills and team, about 6 minutes). It finds your main role, other roles you fit and your hidden skill, so the right tasks come to you."],
-      ["Done tasks fold away", "at the bottom of their phase under ✓ done. Tap it to review them; untick one to bring it back."],
-      ["Checks instead of review tasks:", "open a task and pick a planner to check it, or Any planner. Ticking it sends it to them; it only counts as done when a planner taps Looks good. Needs changes sends it back with a note. Things to check show in Me under To check. Planners see a tidy-up box that turns old review tasks into checks."]]),
-    card("\u{1F3AF}", "Task sizes and points", [
-      ["Every task has a size:", "S (up to 2 hours) 1 point · M (up to 1 day) 3 · L (1 to 3 days) 8 · XL (3 days to a week) 15. Longer than a week gets split into smaller tasks."],
-      ["Planners pick the size, the team agrees:", "open the task and tap Agree, or Suggest another size. Most of the team agreeing settles it. If nobody objects within a day, it counts as agreed."],
-      ["You earn the points", "once the task is done and a planner has checked it. People on the same task share its points."],
-      ["Money by points:", `after costs, the finder's fee (by how the client came: 8%, 18%, 4% or 8%) and the team fund (${R.fundPct}%), the rest is shared by points. Everything that came in is split by the points done so far, so everyone always has their fair part.`]]),
-    card("\u{1F4B5}", "Your money", [
-      ["Task prices:", "when a project shares money by task prices, a task shows 💵 and what you get (≈). You earn it once the task is ticked done and the client has paid for it."],
-      ["Not every task has a price.", "The part that isn't priced is shared by the team, by % or equally."],
-      ["Order of the money:", `costs you paid are paid back first, then a partner's commission, then the team fund (${R.fundPct}%), then the finder's fee (${R.findPct}%), then the team.`],
-      ["The Money tab", "shows what you're owed, what was handed to you, and every deal. Read and agree to the money rules there once."],
-      ["Paid for something yourself?", "Ask a planner to add it as a cost with your name: it's paid back before anything is split."],
-      ["Kept in the fund:", "some projects keep their money in the team fund until the team decides how to split it. It's written as that project's money, so nothing gets lost; you'll see it under Money › Fund & goals."]]),
-    card("⚡", "Shortcuts", [
-      ["S", "searches everything: tasks, projects, chat, notes. Press it anywhere you're not typing."],
-      ["Help:", "ask it how anything in Pitch Room works, in English, Arabic or Franco. It's the question mark at the top on a phone, and Help in the side bar on a computer. Stuck on a page? Send it a picture."],
-      ["Stuck on a task?", "open it and tap Stuck? Ask Help."],
-      ["Weekly check-in", "(Week tab) takes a minute: what you did, what's next, what's blocking you. Blockers alert the team."],
-      ["Alerts on your phone:", "Settings › Alerts. Install the site as an app from Settings › Install the app."],
-      ["Something looks old?", "Settings › Help and fixes › Reload."],
-      ["Found a bug, or an idea to make work easier?", "Settings › Bugs and ideas. Write what happened and the creators get an alert; you hear back when it's fixed."],
-      ["Your idea won the vote?", "Only the person who pitched it confirms it to Projects. Everyone who voted Keep joins its team, no invite needed."]]));
-  if (tab === "planners") wrap.append(
-    card("\u{1F9ED}", "Your job as a planner", [
-      "You're always on the project's team. You shape the plan, the tasks and the money, and you decide who joins.",
-      ["Join requests", "show at the top of the project and in your alerts. Accept or say no."],
-      ["Invite people:", "Settings › People › + Invite someone. They join once they accept. Only the team can be given tasks."],
-      ["Taking someone off the team", "frees their open tasks so they can go to someone else."]]),
-    card("\u{1F5C2}️", "Planning fast", [
-      ["Import plan:", "plan with Claude, paste the text, and every phase and task is added at once."],
-      ["Suggest who does what", "gives open tasks to people by their skills and how busy they are. You check it before it saves."],
-      ["Meetings › Make tasks from these notes", "turns the lines of your meeting notes into tasks, guessing who from the names."],
-      ["Waiting for:", "link tasks that need another one first, so people know what they can start now."],
-      ["Pause a phase:", "Edit phases › ⏸ Pause puts that phase's tasks on hold (no reminders, out of people's to-do lists). Tap Resume on the phase whenever you're ready to continue."],
-      ["Set a weekly goal", "on the Week tab: one clear thing everyone pushes for."]]),
-    card("\u{1F4B0}", "Setting up the money", [
-      ["1. Set up the money:", "on a project's Money tab, answer three questions: what the client agreed to pay, how they'll pay it, and how we share it. Everything else (currency, who brought the client, a partner, the team fund %) is in Edit deal › More options."],
-      ["2. How the team's money is shared:", "By points (our way now: every task has a size and the money follows the points), by task prices or by % shares. With points, set How the client came in Edit deal › More options, so the finder's fee is right."],
-      ["Sizing tasks:", "give every task a size when you add it, or open it and pick S, M, L or XL. The team is asked to agree. When someone suggests another size, you see it on the task with a Change button."],
-      ["3. Payment plan:", "split the price into a deposit and the rest, and link the tasks each payment pays for. The plan tells you when it's time to ask the client for the next payment."],
-      ["Which tasks finish which money?", "When a deal is in phases, tap Edit phases on the Tasks tab and pick the money phase each task phase finishes. The Tasks tab then shows each money phase with its task phases, and the Money tab knows when to ask for the final payment."],
-      ["Client working step by step?", "Split the deal into phases (Money tab › Payment plan). Each money phase has its own price, deposit and final payment. Money phases are separate from task phases: tick the task phases a money phase pays for (one, several or none). When a phase is done and paid, tap + Add the next phase. A phase that's only offered stays Not agreed yet until you tap The client agreed."],
-      ["4. Task prices (Money tab, open Task prices):", "give tasks their part of the price. You don't need to price everything: Spread over the rest fills the tasks without a price for you, then fix any by hand. What isn't priced is shared by the team."],
-      ["Not sure yet?", "choose Keep it in the fund, decide later. Record payments as they come (say how you got them and pick The team fund under Who has it). When the team agrees, tap Decide the split: it shows what each way would give before you choose."],
-      ["5. When money comes in, tap + Money in:", "type the amount, tap what it's for, how they paid and who has it, and attach our quotation and the signed one, or a receipt (each has its own slot). Use + We spent money for costs. You can add files to a payment later from the History list. Mark paid when you hand someone their money, so their balance is right."],
-      ["Every change is logged", "on the Money tab, and the team gets an alert when the deal changes."],
-      ["Made a test deal, or it fell through?", "Edit deal › Delete the deal, at the bottom. The tasks stay."]]),
-    card("\u{1F91D}", "Client and partners", [
-      ["Client tab › Client page:", "three steps at the top (add the client's email, check what they see, send the link on WhatsApp), then one line per part of their page with an on/off switch and Change. The live preview next to it is exactly what the client sees. It follows the project by itself: name, progress, stages, payments. Pick which parts of the work they see, and use \u201cUse our next task\u201d to fill the next step."],
-      ["Partner tasks:", "give partners on this project their own small tasks; they tick them in their portal."]]));
-  if (tab === "creators" && creator) wrap.append(
-    card("\u{1F6E0}️", "What creators do", [
-      `Creators change Pitch Room itself: new features, fixes and design. The team asks in Settings › Build Pitch Room; tap I'll build it so nobody does it twice, then It's live when it's out.`,
-      ["Get the code:", `accept the GitHub invite, then open Claude Code on the ${REPO.split("/")[1]} repository and describe the change in plain words.`],
-      ["Ship it:", "ask Claude to run build.py and push to main. The live site updates in a couple of minutes."]]),
-    card("\u{1F4C1}", "Where things live", [
-      ["src/app.js", "is most of the site; src/page.html is the layout and styles."],
-      ["src/money-engine.js", "is all the money maths (costs, partner, fund, finder, shares, task prices). Test changes to it with a few sample deals: the numbers must always add up to what came in."],
-      ["partners.js, clients.js, push.js", "are the partner portal, the client portal and phone alerts."],
-      ["Never edit index.html by hand:", "build.py makes it from the src folder."]]),
-    card("\u{1F6E1}️", "The rules that keep things safe", [
-      ["firestore.rules", `decides who can change what in the database: money only by planners, project work only by the project's team, partners and clients only their own things. build.py copies it into the site, so edit only that file.`],
-      ["New rules need publishing:", `tell ${ADMIN_NAME} after changing firestore.rules; only he can publish them in Firebase.`],
-      ["Project teams:", "when you add a new way to change a project, check it with inTeam(p) (on the team) and canPlan(p) (planner), and say why in plain words when someone can't."],
-      ["Keep the words simple.", "Short sentences, no jargon, and say what happens next. Add a What's new entry for anything people should know about."]]));
-  return wrap;
-}
-
 // Where someone was before opening Bugs and ideas, so a bug report says which page it's about
 function upWhere() {
   const h = (prevHash || "").replace(/^#/, ""); if (!h || h.startsWith("settings")) return "";
@@ -6027,7 +5633,7 @@ function renderSettingsClassic() {
     group("Preferences",
       row("\u{1F3A8}", "#7C5CD6", "Appearance", themeName + (getMeteors() ? "" : " · still"), goto("appearance"), "theme dark light pine animation look"),
       row("\u{1F514}", "#E2574C", "Alerts", pushOn && perm === "granted" ? "On" : "Off", goto("alerts"), "notifications push sound phone"),
-      row("\u{1F310}", "#2F80ED", "Help language", (ASST_LANGS.find(l => l[0] === asstLang()) || [])[1], goto("language"), "assistant ai english arabic franco language"),
+      row("\u{1F310}", "#2F80ED", "Help language", (ASST_LANGS.find(l => l[0] === asstLang()) || [])[1], goto("language"), "assistant ai english arabic language"),
       row("✳", "#0D5E63", "Claude", claudeOn() ? "Connected" : "Connect", goto("claude"), "claude ai connector mcp link account phone app"),
       row("✦", "#0D5E63", "What's new", (prof.newsOff ? "Off" : "On"), goto("news"), "updates news post")),
     group("Team",
@@ -6058,7 +5664,7 @@ function renderSettingsClassic() {
 }
 function settingsPage(box, sub, prof) {
   // as the laptop sample's pages: a way back, a big title and one line
-  const SET_LEDE = { guide: "From an idea to a payment, and the shortcuts that save time.", help: "Quick fixes when something looks wrong.", feedback: "About Pitch Room itself. The creators get an alert and pick it up.",
+  const SET_LEDE = { guide: "Four steps, then pick what you want to know.", help: "Quick fixes when something looks wrong.", feedback: "About Pitch Room itself. The creators get an alert and pick it up.",
     install: "Pitch Room opens in its own window, with its own icon.", alerts: "Turn them on once, on each phone and computer you use.", server: "Set up once, for the whole team. Only you see this.", profile: "How the team sees you." };
   box.append(el("a", { class: "mw-back", href: sub === "server" ? "#settings-more" : "#settings" }, nIc("back"), sub === "server" ? "More settings" : "Settings"),
     el("header", { class: "mw-head" }, el("div", {}, el("h1", { tabindex: "-1" }, SET_PAGES[sub]), SET_LEDE[sub] ? el("p", { class: "mw-lede" }, SET_LEDE[sub]) : null)));
@@ -6085,7 +5691,7 @@ function settingsPage(box, sub, prof) {
       item("Background animation", "The slow moving map behind the page.", el("div", { class: "seg seg-sm", role: "group", "aria-label": "Background animation" },
         el("button", { "aria-pressed": String(meteors), onclick: () => setLook(theme, true) }, "On"), el("button", { "aria-pressed": String(!meteors), onclick: () => setLook(theme, false) }, "Off")))));
   }
-  if (sub === "language") box.append(card(item("Help answers in", "Saved to your account, so every device matches. It understands English, Arabic and Franco whichever you pick."),
+  if (sub === "language") box.append(card(item("Help answers in", "Saved to your account, so every device matches."),
     el("div", { class: "langlist" }, ASST_LANGS.map(([v, l, d]) => el("button", { class: "langopt", "aria-pressed": String(asstLang() === v), onclick: () => setAsstLang(v) }, el("b", {}, l), el("span", { class: "label", style: "text-transform:none;letter-spacing:0" }, d))))));
   if (sub === "alerts") box.append(pushSettings());
   if (sub === "server") box.append(isAdmin ? pushServerSettings() : el("div", { class: "empty" }, `Only ${ADMIN_NAME} sets this up.`));
@@ -6399,7 +6005,7 @@ function isFrancoArabic(text) {
 }
 
 // The language the assistant talks to you in. Saved to your account, so every device matches.
-const ASST_LANGS = [["auto", "Same as I write", "Matches each message: English, Arabic or Franco"], ["en", "English", "Always English"], ["ar", "عربي", "Always Egyptian Arabic, in Arabic letters"], ["franco", "Franco", "Always Egyptian Arabic in English letters and numbers (3, 7, 2…)"]];
+const ASST_LANGS = [["auto", "Same as I write", "Matches the language you write in"], ["en", "English", "Always English"], ["ar", "عربي", "Always Egyptian Arabic"]];
 const asstLang = () => { const v = (people[me] || {}).asstLang; return ASST_LANGS.some(l => l[0] === v) ? v : "auto" };
 function setAsstLang(v) {
   if (v === asstLang()) return;
@@ -6411,7 +6017,6 @@ function languageLine(userText) {
   const keep = " Keep ACTION:, PHASE: and IDEA: lines in their exact English format.\n\n", l = asstLang();
   if (l === "en") return "LANGUAGE FOR THIS TURN: The user chose ENGLISH. Reply only in English, even if they write in Arabic or Franco (you still understand those)." + keep;
   if (l === "ar") return "LANGUAGE FOR THIS TURN: The user chose ARABIC. Reply only in spoken Egyptian Arabic (3ammeya) in Arabic letters, as described in HOW EGYPTIANS TALK AND TYPE, even if they write in English or Franco. Names of people, projects and tasks can stay as they are on the board." + keep;
-  if (l === "franco") return "LANGUAGE FOR THIS TURN: The user chose FRANCO. Reply only in real Egyptian Franco, exactly as described in HOW EGYPTIANS TALK AND TYPE, even if they write in English or Arabic letters." + keep;
   return (isFrancoArabic(userText) ? "LANGUAGE FOR THIS TURN: The user wrote in Egyptian Franco. Reply in real Egyptian Franco, as described in HOW EGYPTIANS TALK AND TYPE."
     : /[\u0600-\u06ff]/.test(userText) ? "LANGUAGE FOR THIS TURN: The user wrote in Arabic letters. Reply in spoken Egyptian Arabic (3ammeya), as described in HOW EGYPTIANS TALK AND TYPE."
     : "LANGUAGE FOR THIS TURN: Reply in the user's language and style.") + keep;
@@ -6847,7 +6452,7 @@ let moneyRules = null, fundDoc = null;       // meta/money and meta/fund
 // Built-in notes for new features, newest first. The admin can also post team updates (saved in meta/news).
 const WHATS_NEW = [
   { id: "f-help-1", date: "2027-01-01", icon: "?", title: "Help is here",
-    text: "Stuck, or not sure how something works? Ask Help: the question mark at the top on a phone, Help in the side bar on a computer. Write in English, Arabic or Franco, or send a picture of the page. It took the place of the Agent.", go: "settings-help" },
+    text: "Stuck, or not sure how something works? Ask Help: the question mark at the top on a phone, Help in the side bar on a computer. Write in English or Arabic, or send a picture of the page. It took the place of the Agent.", go: "settings-help" },
   { id: "f-phase-pause-1", date: "2026-11-16", icon: "⏸", title: "Pause a phase, continue when you're ready",
     text: "Planners can now pause one phase of a project instead of the whole project: Tasks › Edit phases › ⏸ Pause. Its tasks go on hold (no reminders, and they leave My tasks) until a planner taps Resume.", go: "projects" },
   { id: "f-rules-v3", date: "2026-11-16", icon: "\u{1F4DC}", title: "New money rules: please read and agree",
@@ -7154,70 +6759,6 @@ function fold(key, title, sub, content, forceOpen) {
     el("summary", {}, el("b", {}, title), sub ? el("span", { class: "label" }, sub) : null));
   if (content.tagName === "SECTION") content.classList.add("infold");
   d.append(content); return d;
-}
-
-/* ----- setting up the money: three questions, everything else later ----- */
-const PAY_WAYS = [
-  ["50", "Half now, half at the end", "A 50% deposit before we start, the rest when it's done"],
-  ["30", "30% deposit, the rest at the end", "A smaller deposit first"],
-  ["100", "All at once", "One payment"],
-  ["months", "The same amount every month", "The price split over a few months"]];
-let setupDraft = {};
-function moneySetup(p) {
-  const d = setupDraft[p.id] || (setupDraft[p.id] = { kind: "one", scope: "all", how: "50", split: "tasks", months: 3, cur: "EGP", client: p.client || "", proposal: false });
-  if (d.scope === "part" && d.how === "months") d.how = "50";
-  const team = teamOf(p), cur = d.cur;
-  const box = el("section", { class: "idea mform setup" }, el("h3", {}, "Set up the money"),
-    el("p", { style: "margin:0;font-size:14px" }, "Three quick questions. You can change anything later in Edit deal."));
-  const q = (n, title, ...kids) => el("div", { class: "setq" }, el("div", { class: "setq-h" }, el("span", { class: "pstep-n" }, String(n)), el("b", {}, title)), ...kids);
-  const opt = (on, title, sub, onclick) => el("button", { type: "button", role: "radio", class: "way", "aria-checked": String(on), onclick }, el("span", { class: "waydot" }), el("span", {}, el("b", {}, title), sub ? el("span", { class: "label" }, sub) : null));
-  const num = (id, val, ph, set) => el("input", { id, class: "noteinput bigamt", type: "number", inputmode: "decimal", min: "0", step: "any", placeholder: ph, value: val || "", oninput: e => set(Number(e.target.value) || 0) });
-  // 1. what did the client agree to?
-  const one = d.kind === "one";
-  box.append(q(1, "What did the client agree to pay?",
-    el("div", { class: "seg seg-wide", role: "group" }, [["one", "A price for the work"], ["monthly", "A fee every month"]].map(([v, l]) => el("button", { type: "button", "aria-pressed": String(d.kind === v), onclick: () => { d.kind = v; if (v === "monthly" && d.split === "tasks") d.split = "shares"; render() } }, l))),
-    one ? el("div", { class: "tlabel", style: "margin-top:2px" }, "Is this price for the whole project?") : null,
-    one ? el("div", { class: "waylist", role: "radiogroup" },
-      opt(d.scope === "all", "Yes, the whole project", "One price for all the work", () => { d.scope = "all"; render() }),
-      opt(d.scope === "part", "No, just part of it", "The client pays phase by phase. This is the first phase; add the next ones when he agrees to them", () => { d.scope = "part"; render() })) : null,
-    one && d.scope === "part" ? el("input", { id: "su-phname", class: "noteinput", maxlength: "50", placeholder: "What's this part? e.g. Company profile", value: d.phName || "", oninput: e => { d.phName = e.target.value } }) : null,
-    el("div", { class: "row", style: "gap:8px;flex-wrap:nowrap" }, one ? num("su-price", d.price, d.scope === "part" ? "Price of this part" : "Price", x => { d.price = x }) : num("su-fee", d.fee, "Every month", x => { d.fee = x }),
-      el("select", { class: "mini", style: "min-width:76px", "aria-label": "Currency", onchange: e => { d.cur = e.target.value; render() } }, CURRENCIES.map(c => el("option", { value: c, selected: c === cur }, c)))),
-    cur !== "EGP" ? el("div", { class: "row", style: "gap:8px" }, el("span", { class: "label" }, `1 ${cur} =`), el("input", { id: "su-rate", class: "mini", type: "number", min: "0", step: "any", value: d.rate || "", placeholder: "today", oninput: e => { d.rate = Number(e.target.value) || 0 } }), el("span", { class: "label" }, "EGP today")) : null,
-    !one ? el("div", { class: "row", style: "gap:8px" }, el("span", { class: "label" }, "Setup fee (optional)"), el("input", { id: "su-setup", class: "mini", type: "number", min: "0", step: "any", value: d.setup || "", oninput: e => { d.setup = Number(e.target.value) || 0 } })) : null,
-    el("input", { id: "su-client", class: "noteinput", maxlength: "80", placeholder: "Client name (optional)", value: d.client, oninput: e => { d.client = e.target.value } })));
-  // 2. how will they pay it?
-  if (one) box.append(q(2, d.scope === "part" ? "How will they pay for this part?" : "How will they pay it?",
-    el("div", { class: "waylist", role: "radiogroup" }, PAY_WAYS.filter(w => d.scope !== "part" || w[0] !== "months").map(([v, l, sub]) => opt(d.how === v, l, sub, () => { d.how = v; render() }))),
-    d.how === "months" ? el("div", { class: "row", style: "gap:8px" }, el("span", { class: "label" }, "Over"), el("input", { id: "su-months", class: "mini", type: "number", min: "2", max: "36", value: d.months, oninput: e => { d.months = Number(e.target.value) || 3 } }), el("span", { class: "label" }, "months, starting this month")) : null,
-    null));
-  else box.append(q(2, "When do they pay?", el("p", { class: "label", style: "margin:0;text-transform:none;letter-spacing:0" }, "Every month, starting this month, by the 5th. You can change the day and the start in Edit deal.")));
-  // 3. how do we share it?
-  const ways = SPLIT_WAYS.filter(w => one || w[0] !== "tasks");
-  box.append(q(3, "How do we share the money?",
-    el("div", { class: "waylist", role: "radiogroup" }, ways.map(([v, l, sub]) => opt(d.split === v, l + (v === "tasks" ? " (recommended)" : ""), sub, () => { d.split = v; render() })))));
-  let shares = null;
-  if (d.split === "shares") { shares = sharesEditor("su-sh-" + p.id, p, d.shares || Object.fromEntries(team.map((u, i) => [u, Math.floor(100 / team.length) + (i === 0 ? 100 - Math.floor(100 / team.length) * team.length : 0)])), true); box.append(shares) }
-  box.append(el("label", { class: "row", style: "gap:8px;font-size:14px;flex-wrap:nowrap;align-items:flex-start" }, el("input", { type: "checkbox", id: "su-prop", checked: d.proposal, onchange: e => { d.proposal = e.target.checked } }), "It's only an offer for now (nothing is due until the client says yes)"));
-  const save = () => {
-    const price = one ? Math.round((d.price || 0) * 100) / 100 : 0, fee = one ? 0 : Math.round((d.fee || 0) * 100) / 100;
-    if (one && !(price > 0)) { toast(d.scope === "part" ? "Enter the price of this part" : "Enter the price"); document.getElementById("su-price").focus(); return }
-    if (!one && !(fee > 0)) { toast("Enter the monthly fee"); document.getElementById("su-fee").focus(); return }
-    if (cur !== "EGP" && !(d.rate > 0)) { toast(`Enter how many EGP 1 ${cur} is today`); return }
-    let sh = {}; if (shares) { const x = shares.read(); if (x.total !== 100) { toast("The shares need to add up to 100%"); return } sh = x.shares; d.shares = sh }
-    const R = rulesNow(), now = Date.now();
-    const data = { type: one ? (d.how === "months" ? "installments" : "one") : "monthly", currency: cur, rate: cur === "EGP" ? 1 : d.rate, partner: null, client: d.client.trim(), stage: d.proposal ? "proposal" : "agreed",
-      shares: sh, finder: null, finders: [], finderTeam: false, fundCustom: false, fundPct: null, findCustom: false, findPct: null, monthShares: {}, plan: [], prices: {},
-      split: d.split === "hold" ? (one ? "tasks" : "shares") : d.split, hold: d.split === "hold" ? { by: me, at: now } : null, setAt: now, setBy: me, editedAt: now };
-    if (!one) Object.assign(data, { monthlyFee: fee, setupFee: Math.round((d.setup || 0) * 100) / 100, startMonth: thisMonth(), endMonth: "", dueDay: 5, adBudget: false, monthlyShares: sh });
-    else if (d.how === "months") Object.assign(data, { price, installments: Math.max(2, Math.round(d.months || 3)), startMonth: thisMonth(), dueDay: 5 });
-    else if (d.scope === "part") Object.assign(data, { price, phases: [{ id: uid(), name: (d.phName || "").trim() || "Phase 1", phases: [], price, agreed: true, steps: presetSteps(price, d.how === "30" ? [30, 70] : d.how === "100" ? [100] : [50, 50]).map(x => ({ ...x, tasks: [] })) }] });
-    else Object.assign(data, { price, plan: presetSteps(price, d.how === "30" ? [30, 70] : d.how === "100" ? [100] : [50, 50]).map(x => ({ ...x, tasks: [] })) });
-    delete setupDraft[p.id];
-    moneyUpd(p, { money: data }, "Deal set up: " + (one ? (d.scope === "part" ? `${(d.phName || "").trim() || "Phase 1"} (first part) ` : "") + fmtCur(toP(price), cur) + " · " + PAY_WAYS.find(w => w[0] === d.how)[1] : fmtCur(toP(fee), cur) + " a month") + " · " + SPLIT_WAYS.find(w => w[0] === d.split)[1], "deal", "Saved. Tap + Money in when the client pays");
-  };
-  box.append(el("div", { class: "row" }, el("button", { class: "linkbtn", type: "button", onclick: () => { editDeal = p.id; render() } }, "Use the full form instead"), el("span", { class: "spacer" }), el("button", { class: "btn primary", onclick: save }, "Save")));
-  return box;
 }
 
 /* ----- money in: what came in, what it's for, how, and who has it. Taps, not forms ----- */
@@ -8204,21 +7745,11 @@ function renderMoneyPage() {
   const agreed = ((people[me] || {}).moneyAgreed || {}).version === ver;
   // one part on its own page, with a way back
   if (MONEY_PARTS[moneyTab]) {
-    if (addWide() && ["month", "flow", "phases", "everyone"].includes(moneyTab)) return moneySubWide(box, moneyTab, all);
-    if (addWide()) {
-      const lede = moneyTab === "fund" ? `${fmtEGP(F.balance)} in the fund. ${F.goals.filter(g => goalState(g) === "saving").length} goals are saving and ${F.goals.filter(g => goalState(g) === "research").length} need research.`
-        : agreed ? "Everyone agreed to these." : "Please read them and agree.";
-      box.append(el("a", { class: "mw-back", href: "#money" }, nIc("back"), "Money"),
-        el("header", { class: "mw-head" }, el("div", {}, el("h1", { tabindex: "-1" }, MONEY_PARTS[moneyTab]), el("p", { class: "mw-lede" }, lede))));
-      const body = el("div", { class: "sp-part mw-body" }); box.append(body);
-      if (moneyTab === "fund") return renderFundTab(body, all, F);
-      return renderRulesTab(body, all, F, R, ver, agreed);
-    }
-    box.append(el("div", { class: "sp-top" }, el("a", { class: "pp-back", href: "#money" }, nIc("back"), "Money")),
-      el("header", { class: "sp-head" }, el("h1", {}, MONEY_PARTS[moneyTab])));
+    if (moneyTab === "fund") return fundPage(box, all, F);
+    if (moneyTab === "rules") return rulesPage(box, all, F, R, ver, agreed);
+    if (addWide()) return moneySubWide(box, moneyTab, all);
+    mpHead(box, MONEY_PARTS[moneyTab]);
     const body = el("div", { class: "sp-part" }); box.append(body);
-    if (moneyTab === "fund") return renderFundTab(body, all, F);
-    if (moneyTab === "rules") return renderRulesTab(body, all, F, R, ver, agreed);
     return renderMoneyClassic(body, moneyTab);
   }
   // a one-line summary under the title, like the rest of the app
@@ -8229,59 +7760,7 @@ function renderMoneyPage() {
     el("p", { class: "td-lede" }, lede));
   if (!agreed) box.append(el("div", { class: "sp-line" }, el("span", {}, rulesChanges(R).length ? "The money rules changed. Please read them and agree." : "Please read the money rules and agree."),
     el("a", { class: "btn small primary", href: "#money-rules" }, "Read")));
-  // on a computer, as in the laptop sample: balance, team fund and deals side by side, then the tiles in two columns
-  if (addWide()) return moneyWide(box, all, F, agreed);
-  // what you're owed: the big teal card
-  const meBits = [all.me.earned ? `you earned ${fmtEGP(all.me.earned)}` : "", all.me.back ? `${fmtEGP(all.me.back)} of costs paid back` : "", all.me.paid ? `${fmtEGP(all.me.paid)} already handed to you` : ""].filter(Boolean);
-  box.append(el("section", { class: "mx-card mo-hero" }, el("span", { class: "mo-k" }, all.me.balance > 0 ? "You're owed" : "Your balance"), el("b", { class: "mo-big" }, fmtEGP(all.me.balance)),
-    el("span", { class: "mo-sub" }, meBits.length ? cap(meBits.join(" · ")) : "Nothing earned yet. Your share shows here once a project you work on gets paid.")));
-  const secH = (t, meta) => el("div", { class: "gl-sech" }, el("h2", {}, t), meta != null && meta !== "" ? el("span", {}, String(meta)) : null);
-  // late payments first
-  if (lateN) {
-    box.append(secH("Late payments", lateN));
-    box.append(el("div", { class: "setlist2" }, all.late.map(({ p, s }) => el("button", { class: "setrow2", onclick: () => moneyGo(p) },
-      // which payment it is (a month, or a step like "Deposit"), so three late months don't look like one line three times
-      el("span", { class: "setrow2-name" }, p.title, el("small", { style: "display:block;opacity:.7;font-size:12.5px" }, [/^\d{4}-\d{2}$/.test(s.label) ? monthLabel(s.label) : s.label, p.money.client].filter(Boolean).join(" · "))),
-      el("span", { class: "setrow2-val attn" }, fmtCur(s.expected - s.received, p.money.currency)), el("span", { class: "chev2", "aria-hidden": "true" }, "›")))));
-  }
-  // your deals
-  box.append(secH("Deals", all.projects.length || ""));
-  if (!all.projects.length) box.append(el("div", { class: "mx-card mx-empty" }, el("b", {}, "No deals yet"), el("span", {}, "Open a project, then Money, to set one up.")));
-  else box.append(el("div", { class: "setlist2" }, all.projects.slice().sort((a, b) => (b.r.late.length - a.r.late.length) || (a.r.proposal - b.r.proposal)).map(({ p, r }) => {
-    const [stx] = moneyStatus(p, r), mine = r.people[me];
-    return el("button", { class: "setrow2", onclick: () => moneyGo(p) }, el("span", { class: "setrow2-name" }, el("b", { class: "mo-name" }, p.title), el("span", { class: "mo-st" }, stx)),
-      mine && mine.balance > 0 ? el("span", { class: "setrow2-val" }, "you're owed " + fmtEGP(mine.balance)) : null, el("span", { class: "chev2", "aria-hidden": "true" }, "›"));
-  })));
-  // everything else, as tiles two to a row
-  box.append(secH("More about money"), moneyRows(all, agreed, true));
-}
-// the rest of Money as one short list. On a computer the team fund has its own card above, so it isn't said twice.
-function moneyRows(all, agreed, fund) {
-  const row = (icon, k, val, attn) => el("a", { class: "setrow2", href: "#money-" + k }, el("span", { class: "seticon2 s3", "aria-hidden": "true" }, i3(icon, 26)),
-    el("span", { class: "setrow2-name" }, MONEY_PARTS[k]), el("span", { class: "setrow2-val" + (attn ? " attn" : "") }, val), el("span", { class: "chev2", "aria-hidden": "true" }, "›"));
-  return el("div", { class: "setlist2 mw-rows" },
-    row("cal3", "month", all.month.expected ? `${fmtEGP(all.month.received)} of ${fmtEGP(all.month.expected)}` : "Nothing due"),
-    row("chart3", "flow", all.flow.received > 0 ? fmtEGP(all.flow.received) + " in" : "No money in yet"),
-    row("receipt3", "phases", all.projects.length ? `${all.projects.length} ${all.projects.length === 1 ? "deal" : "deals"}` : "No deals yet"),
-    row("users", "everyone", "Everyone can see it"),
-    fund ? row("target3", "fund", "40% of what's left") : null,
-    row("sheet", "rules", agreed ? "Agreed" : "Please agree", !agreed));
-}
-function moneyWide(box, all, F, agreed) {
-  const meBits = [all.me.earned ? `you earned ${fmtEGP(all.me.earned)}` : "", all.me.back ? `${fmtEGP(all.me.back)} of costs paid back` : "", all.me.paid ? `${fmtEGP(all.me.paid)} already handed to you` : ""].filter(Boolean);
-  const hero = el("section", { class: "mx-card mo-hero mw-card" }, el("span", { class: "mo-k" }, all.me.balance > 0 ? "You're owed" : "Your balance"), el("b", { class: "mo-big" }, fmtEGP(all.me.balance)),
-    el("span", { class: "mo-sub" }, meBits.length ? cap(meBits.join(" · ")) : "Nothing earned yet. Your share shows here once a project you work on gets paid."));
-  const months = F.perMonth > 0 ? Math.floor(F.balance / F.perMonth) : 0;
-  const fund = el("section", { class: "mx-card mw-card mw-fund" }, el("span", { class: "mw-lab" }, "Team fund"), el("b", { class: "mw-num" }, fmtEGP(F.balance)),
-    el("span", { class: "mw-sub" }, F.perMonth > 0 ? `Covers ${months} ${months === 1 ? "month" : "months"} of subscriptions.` : "40% of what's left after costs and finder's fees."),
-    el("a", { class: "mw-link", href: "#money-fund" }, "Team fund and goals"));
-  const deals = all.projects.slice().sort((a, b) => (b.r.late.length - a.r.late.length) || (a.r.proposal - b.r.proposal));
-  const dealCard = el("section", { class: "mx-card mw-card mw-deals" }, el("div", { class: "mw-dh" }, el("h2", {}, "Deals"), el("button", { class: "btn small", onclick: () => openAdd({ kind: "money" }) }, nIc("plus"), "Money in")),
-    deals.length ? deals.slice(0, 5).map(({ p, r }) => { const [stx] = moneyStatus(p, r);
-      return el("a", { class: "mw-kv", href: "#part-money-" + p.id }, el("span", {}, el("b", {}, p.title), el("small", {}, stx)), r.late.length ? el("span", { class: "mw-chip late" }, "Late") : null) })
-      : el("p", { class: "mw-sub" }, "No deals yet. Open a project, then Money, to set one up."));
-  box.append(el("div", { class: "mw-g3" }, hero, fund, dealCard));
-  box.append(el("section", { class: "mw-more" }, el("div", { class: "gl-sech" }, el("h2", {}, "More about money")), moneyRows(all, agreed, false)));
+  moneyHome(box, all, F, agreed);
 }
 // Money's own pages on a computer, as the laptop sample lays them out: a way back, the title and one line, then the numbers
 function moneySubWide(box, k, all) {
@@ -8394,8 +7873,8 @@ function renderMoneyClassic(box, only) {
   }
   box.append(el("div", { class: "seg seg-wide", role: "group", "aria-label": "Money", style: "margin-bottom:14px" },
     [["overview", "Overview"], ["fund", "Fund & goals"], ["rules", "Rules" + (agreed ? "" : " •")]].map(([k, l]) => el("button", { "aria-pressed": String(moneyTab === k), onclick: () => { moneyTab = k; render() } }, l))));
-  if (moneyTab === "fund") return renderFundTab(box, all, F);
-  if (moneyTab === "rules") return renderRulesTab(box, all, F, R, ver, agreed);
+  if (moneyTab === "fund") return fundPage(box, all, F);
+  if (moneyTab === "rules") return rulesPage(box, all, F, R, ver, agreed);
 
   /* my money */
   box.append(el("section", { class: "profile money-hero" },
@@ -8457,120 +7936,6 @@ function renderMoneyClassic(box, only) {
     owed.map(([u, v]) => el("div", { class: "mrow4" }, el("span", { class: "by" }, av(u), el("span", { class: "mname" }, name(u))), el("span", { class: "mval" }, fmtN(v.earned + v.back)), el("span", { class: "mval" }, fmtN(v.paid)), el("span", { class: "mval owed" }, fmtN(v.balance))))));
 }
 
-function renderFundTab(box, all, F) {
-  const today = todayStr();
-  /* the fund */
-  const runway = F.perMonth > 0 ? Math.floor(Math.max(0, F.balance) / F.perMonth) : null;
-  box.append(el("section", { class: "idea fundcard" },
-    el("div", { class: "row", style: "align-items:flex-start" },
-      el("div", {}, el("div", { class: "label" }, "Team fund"), el("div", { class: "bignum" }, fmtEGP(F.balance)), el("div", { class: "label" }, `Held by ${F.holder ? name(F.holder) : ADMIN_NAME}`)),
-      el("span", { class: "spacer" }), isAdmin ? el("button", { class: "btn small", onclick: () => { fundForm = "spend"; render() } }, "Record money in or out") : null),
-    el("div", { class: "adgrid" },
-      el("div", {}, el("b", {}, fmtEGP(all.fundIn)), el("span", {}, "from projects")),
-      el("div", {}, el("b", {}, fmtEGP(F.spent)), el("span", {}, "spent" + (F.extra ? ` \u00b7 ${fmtEGP(F.extra)} added by hand` : ""))),
-      el("div", { class: runway != null && runway < 2 ? "late" : "" }, el("b", {}, runway == null ? "–" : runway > 24 ? "24+" : String(runway)), el("span", {}, runway == null ? "no subscriptions" : "months of subscriptions covered")))));
-  if (isAdmin && fundForm === "spend") box.append(fundEntryForm(F));
-  // money in hand = the fund's own money + money it keeps for projects. Spending should only use the fund's own.
-  if (all.kept.length || F.balance < 0) box.append(el("div", { class: "notice" + (F.balance < 0 ? "" : " teamnote soft"), style: "margin:12px 0 0" },
-    el("div", {}, `In the fund's hands: ${fmtEGP(Math.max(0, F.balance) + all.flow.kept + Math.min(0, F.balance))}. The fund's own money: ${fmtEGP(F.balance)}. Kept for projects: ${fmtEGP(all.flow.kept)}.`),
-    F.balance < 0 ? el("div", {}, `The fund spent ${fmtEGP(-F.balance)} more than its own money, so that came out of money kept for projects. It's paid back automatically as projects are split and their share reaches the fund.`) : null));
-  { const src = all.projects.filter(({ r }) => r.fund > 0);
-    if (src.length) box.append(el("details", { class: "removed", style: "margin-top:12px" }, el("summary", {}, `Where the fund's money came from (${src.length} project${src.length > 1 ? "s" : ""})`),
-      el("section", { class: "idea", style: "gap:0;margin-top:8px" }, src.flatMap(({ p, r }) => [
-        el("button", { class: "mlink", onclick: () => moneyGo(p) }, el("span", { class: "mname" }, p.title), el("span", {}, fmtEGP(r.fund))),
-        ...Object.values(r.parts || {}).filter(pt => pt.fund).map(pt => el("button", { class: "mlink sub", onclick: () => moneyGo(p) }, el("span", { class: "mname" }, "↳ " + pt.name), el("span", { class: "label" }, fmtEGP(pt.fund))))])))) }
-  if (all.kept.length) box.append(el("section", { class: "idea", style: "margin-top:12px;gap:0" },
-    el("div", { class: "row", style: "margin-bottom:4px" }, el("h3", {}, "Kept for projects"), el("span", { class: "spacer" }), el("span", { class: "label" }, fmtEGP(all.flow.kept))),
-    el("p", { class: "label", style: "margin:0 0 6px;text-transform:none;letter-spacing:0" }, "Money the fund is holding for a project until its team decides the split. It's not in the fund's balance above and can't be spent on goals."),
-    all.kept.flatMap(({ p, amt }) => { const r = moneyOf(p); return [el("button", { class: "mlink", onclick: () => moneyGo(p) }, el("span", { class: "mname" }, p.title + (p.money.client ? " · " + p.money.client : "")), el("span", {}, fmtEGP(amt))),
-      ...Object.values(r.parts || {}).filter(pt => pt.receivedEGP).map(pt => el("button", { class: "mlink sub", onclick: () => moneyGo(p) }, el("span", { class: "mname" }, "↳ " + pt.name), el("span", { class: "label" }, fmtEGP(pt.receivedEGP))))] })));
-
-  /* the fund owes people who paid from their own pocket */
-  if (F.owes.length) box.append(el("section", { class: "idea", style: "margin-top:12px;gap:0" }, el("div", { class: "row", style: "margin-bottom:6px" }, el("h3", {}, "The fund owes"), el("span", { class: "spacer" }), el("span", { class: "label" }, fmtEGP(F.owed))),
-    F.owes.map(s => el("div", { class: "hrow" }, av(s.paidBy), el("div", { class: "hmain" }, el("div", {}, `${name(s.paidBy)} paid for ${s.what || "something"}`), el("div", { class: "label" }, fmtDate(s.date))),
-      el("span", { class: "hamt" }, fmtEGP(toP(s.amount))),
-      isAdmin ? el("button", { class: "btn small", onclick: () => fundWrite({ spends: { [s.id]: { repaidAt: Date.now(), repaidBy: me } } }, `Marked as paid back to ${firstName(s.paidBy)}`) }, "Paid back") : null))));
-
-  /* goals */
-  const goals = F.goals.filter(g => goalState(g) !== "done"), done = F.goals.filter(g => goalState(g) === "done");
-  const saving = goals.filter(g => goalState(g) === "saving"), research = goals.filter(g => goalState(g) === "research");
-  let left = Math.max(0, F.balance);
-  const gsec = el("section", { class: "idea", style: "margin-top:12px" }, el("div", { class: "row" }, el("h3", {}, "Goals"), el("span", { class: "spacer" }),
-    el("button", { class: "btn small", onclick: () => { goalEdit = "new"; render() } }, "+ Goal")),
-    el("p", { class: "label", style: "margin:0" }, "Big things we want. Add one even if you don't know the price yet, research it, write what you find, then add the price and the fund starts saving for it."));
-  if (goalEdit === "new") gsec.append(goalForm(null));
-  if (!F.goals.length && goalEdit !== "new") gsec.append(el("p", { style: "margin:0" }, "No goals yet. Office, equipment, a course, a car for client visits: anything big."));
-  if (saving.length) {
-    gsec.append(el("div", { class: "mgroup" }, el("b", {}, "Saving for"), el("span", { class: "pcount" }, saving.length), el("span", { class: "mhint" }, "The fund fills these in order, top first")));
-    saving.forEach((g, k) => { const t = toP(g.target), have = Math.min(left, t); left -= have; gsec.append(goalRow(g, { have, t, k, list: saving })) });
-  }
-  if (research.length) {
-    gsec.append(el("div", { class: "mgroup" }, el("b", {}, "Needs research"), el("span", { class: "pcount" }, research.length), el("span", { class: "mhint" }, "No price yet. Find out what it costs")));
-    research.forEach(g => gsec.append(goalRow(g, {})));
-  }
-  if (done.length) gsec.append(el("details", { class: "removed", style: "margin-top:4px" }, el("summary", {}, `Reached (${done.length})`), done.map(g => goalRow(g, {}))));
-  box.append(gsec);
-
-  /* subscriptions */
-  const soon = ymd(new Date(Date.now() + 30 * 864e5));
-  const active = F.subs.filter(s => !s.paused), dueSoon = active.filter(s => s.nextDue && s.nextDue <= soon).reduce((s, x) => s + toP(x.amount), 0);
-  const ssec = el("section", { class: "idea", style: "margin-top:12px" }, el("div", { class: "row" }, el("h3", {}, "Subscriptions"), el("span", { class: "spacer" }),
-    isAdmin ? el("button", { class: "btn small", onclick: () => { subEdit = "new"; render() } }, "+ Subscription") : null),
-    active.length ? el("p", { class: "label", style: "margin:0" }, `About ${fmtEGP(F.perMonth)} a month (yearly ones spread out)` + (dueSoon ? ` · ${fmtEGP(dueSoon)} due in the next 30 days` : "")) : null);
-  if (subEdit === "new") ssec.append(subForm(null));
-  if (!F.subs.length && subEdit !== "new") ssec.append(el("p", { style: "margin:0" }, isAdmin ? "Add the tools the team pays for. The fund tracks when each one is due and who paid it." : "No subscriptions yet."));
-  for (const s of F.subs) {
-    if (subEdit === s.id) { ssec.append(subForm(s)); continue }
-    const late = !s.paused && s.nextDue && s.nextDue < today, near = !s.paused && s.nextDue && s.nextDue <= ymd(new Date(Date.now() + 3 * 864e5));
-    ssec.append(el("div", { class: "hrow" + (s.paused ? " ad" : "") },
-      el("div", { class: "hmain" }, el("div", { class: "mname" }, s.name, s.note ? el("span", { class: "label", style: "font-weight:500" }, " · " + s.note) : null),
-        el("div", { class: "due" + (late ? " late" : near ? " soon" : "") }, s.paused ? "Paused" : (late ? "Overdue · " : "Next: ") + fmtDate(s.nextDue))),
-      el("span", { class: "hamt" }, fmtEGP(toP(s.amount)) + (s.cycle === "year" ? "/yr" : "/mo")),
-      isAdmin && !s.paused ? el("button", { class: "btn small" + (late || near ? " primary" : ""), onclick: () => { subPay = subPay === s.id ? null : s.id; render() } }, "Paid") : null,
-      isAdmin ? el("button", { class: "linkdel", "aria-label": "Edit " + s.name, title: "Edit", onclick: () => { subEdit = s.id; render() } }, "✎") : null));
-    if (subPay === s.id) ssec.append(subPayChooser(s, today));
-  }
-  if (dueSoon && dueSoon > F.balance) ssec.append(el("div", { class: "notice" }, `Next 30 days of subscriptions: ${fmtEGP(dueSoon)}. The fund only has ${fmtEGP(F.balance)}.`));
-  box.append(ssec);
-
-  /* fund history */
-  const hist = [...all.projects.filter(x => x.r.fund).map(({ p, r }) => ({ sign: r.fund < 0 ? "−" : "+", text: (r.fund < 0 ? "Covered a loss on " : "From ") + p.title, amount: Math.abs(r.fund), date: "" })),
-    ...F.adj.map(a => ({ sign: toP(a.amount) < 0 ? "−" : "+", text: a.note || "Added to the fund", amount: Math.abs(toP(a.amount)), date: a.date, id: a.id, coll: "adjust" })),
-    ...F.spends.map(s => ({ sign: "−", text: (s.what || "Spent") + (s.paidBy ? ` · paid by ${firstName(s.paidBy)}` + (s.repaidAt ? ", paid back" : ", not paid back yet") : ""), amount: toP(s.amount), date: s.date, id: s.id, coll: "spends" }))];
-  if (hist.length) box.append(el("details", { class: "removed" }, el("summary", {}, `Fund history (${hist.length})`),
-    el("div", { class: "idea", style: "gap:0;margin-top:10px" }, hist.map(h => el("div", { class: "hrow" }, el("span", { class: "hsign" }, h.sign),
-      el("div", { class: "hmain" }, el("div", {}, h.text), h.date ? el("div", { class: "label" }, fmtDate(h.date)) : null), el("span", { class: "hamt" }, fmtEGP(h.amount)),
-      isAdmin && h.id ? (delFund === h.id ? el("button", { class: "linkdel sure", onclick: () => { delFund = null; fundWrite({ [h.coll]: { [h.id]: DEL() } }, "Removed") } }, "Remove?") : el("button", { class: "linkdel", "aria-label": "Remove", onclick: () => { delFund = h.id; render() } }, "✕")) : null)))));
-}
-
-function goalRow(g, { have, t, k, list }) {
-  const st = goalState(g), open = goalOpen[g.id] || goalEdit === g.id;
-  if (goalEdit === g.id) return goalForm(g);
-  const move = d => { const other = list[k + d]; if (!other) return; fundWrite({ goals: { [g.id]: { order: other.order || 0 }, [other.id]: { order: g.order || 0 } } }) };
-  const row = el("div", { class: "goalrow" + (st === "done" ? " reached" : "") },
-    el("div", { class: "row", style: "gap:8px" },
-      el("button", { class: "goalname", "aria-expanded": String(!!open), onclick: () => { goalOpen[g.id] = !goalOpen[g.id]; render() } }, g.name),
-      st === "research" ? el("span", { class: "mstat due" }, "Needs research") : st === "done" ? el("span", { class: "mstat paid" }, "✓ Reached " + (g.doneAt ? fmtDay(g.doneAt) : "")) : null,
-      el("span", { class: "spacer" }),
-      st === "saving" ? el("span", { class: "label" }, `${fmtEGP(have)} of ${fmtEGP(t)}`) : null,
-      st === "saving" && isAdmin && list.length > 1 ? el("span", { class: "row", style: "gap:2px" },
-        k > 0 ? el("button", { class: "linkdel", "aria-label": "Move up", onclick: () => move(-1) }, "↑") : null,
-        k < list.length - 1 ? el("button", { class: "linkdel", "aria-label": "Move down", onclick: () => move(1) }, "↓") : null) : null));
-  if (st === "saving") { const tr = line({ total: 100, done: 0, pct: t ? Math.round(have / t * 100) : 0 }, "x"); tr.querySelectorAll(".pmeta").forEach(n => n.remove()); row.append(tr) }
-  if (open) {
-    row.append(el("div", { class: "goaldetail" },
-      g.details ? el("div", { class: "pre" }, linkify(g.details)) : el("p", { class: "label", style: "margin:0" }, "No research written yet."),
-      el("div", { class: "label" }, [g.by ? "Added by " + name(g.by) : null, g.editedBy ? "edited by " + name(g.editedBy) + " " + ago(g.editedAt) : null].filter(Boolean).join(" · ")),
-      el("div", { class: "row", style: "gap:6px" },
-        el("span", { class: "spacer" }),
-        el("button", { class: "btn small quiet", onclick: () => { goalEdit = g.id; render() } }, "Edit"),
-        isAdmin && st === "saving" && have >= t ? el("button", { class: "btn small primary", onclick: () => fundWrite({ goals: { [g.id]: { doneAt: Date.now() } }, spends: { [uid()]: { amount: t / 100, what: g.name, date: todayStr(), goal: g.id, by: me, at: Date.now() } } }, `${g.name}: reached and paid from the fund`) }, "Buy it from the fund") : null,
-        isAdmin && st !== "done" ? el("button", { class: "btn small quiet", onclick: () => fundWrite({ goals: { [g.id]: { doneAt: Date.now() } } }, "Marked as reached") }, "Mark reached") : null,
-        isAdmin && st === "done" ? el("button", { class: "btn small quiet", onclick: () => fundWrite({ goals: { [g.id]: { doneAt: DEL() } } }, "Back in the goals") }, "Not reached") : null,
-        isAdmin ? (delFund === g.id ? el("button", { class: "linkdel sure", onclick: () => { delFund = null; fundWrite({ goals: { [g.id]: DEL() } }, "Goal removed") } }, "Remove?") : el("button", { class: "linkdel", "aria-label": "Remove goal", onclick: () => { delFund = g.id; render() } }, "✕")) : null)));
-  }
-  return row;
-}
 function goalForm(g) {
   const nm = el("input", { id: "gf-name", class: "noteinput", maxlength: "60", placeholder: "e.g. Office in Cairo" });
   const tg = moneyInput("gf-target", g && g.target ? g.target : "", "Price in EGP (leave empty if you don't know yet)");
@@ -8583,7 +7948,7 @@ function goalForm(g) {
     const data = { name: n, target: t > 0 ? Math.round(t * 100) / 100 : null, details: dt.value.trim() };
     if (g) Object.assign(data, { editedBy: me, editedAt: Date.now() }); else Object.assign(data, { order: Date.now(), by: me, at: Date.now() });
     goalEdit = null; if (g) goalOpen[g.id] = true;
-    fundWrite({ goals: { [g ? g.id : uid()]: data } }, g ? "Goal saved" : t > 0 ? "Goal added. The fund is saving for it" : "Goal added. Research it and add the price when you know it");
+    fundWrite({ goals: { [g ? g.id : uid()]: data } }, g ? "Goal saved" : t > 0 ? "Goal added. The fund is saving for it" : "Goal added. Research it and add the price when you know it"); render();
   };
   return el("div", { class: "mform goalform" }, el("h3", { style: "font-size:16px" }, g ? "Edit goal" : "New goal"),
     fieldRow("Goal", nm), fieldRow("Price", tg), fieldRow("Details", dt),
@@ -8619,54 +7984,6 @@ function subForm(s) {
       s ? el("button", { class: "btn small quiet", onclick: () => { subEdit = null; fundWrite({ subs: { [s.id]: { paused: !s.paused } } }, s.paused ? "Resumed" : "Paused. It's not counted until you resume it") } }, s.paused ? "Resume" : "Pause") : null,
       s ? (delFund === s.id ? el("button", { class: "linkdel sure", onclick: () => { delFund = null; subEdit = null; fundWrite({ subs: { [s.id]: DEL() } }, "Removed") } }, "Remove?") : el("button", { class: "btn small quiet danger-quiet", onclick: () => { delFund = s.id; render() } }, "Remove")) : null,
       el("span", { class: "spacer" }), el("button", { class: "btn quiet", onclick: close }, "Cancel"), el("button", { class: "btn primary", onclick: save }, "Save")));
-}
-
-function renderRulesTab(box, all, F, R, ver, agreed) {
-  const ch = rulesChanges(R);
-  const rules = el("section", { class: "idea", id: "rules" }, el("div", { class: "row" }, el("h3", {}, "Our money rules"), el("span", { class: "spacer" }), el("span", { class: "label" }, "Version " + ver + ((moneyRules || {}).reviewAt ? " · next review " + fmtDate(moneyRules.reviewAt) : ""))),
-    ch.length ? el("div", { class: "notice", style: "margin:0" }, el("b", {}, "What changed in this version: "), ch.join(" · ")) : null,
-    el("div", { class: "adgrid" },
-      el("div", {}, el("b", {}, R.fundPct + "%"), el("span", {}, "team fund")),
-      el("div", {}, el("b", {}, R.findPct + "%"), el("span", {}, "finder's fee")),
-      el("div", {}, el("b", {}, R.reviewMonths + " mo"), el("span", {}, "review cycle"))),
-    ...moneyRulesText(R).map(([h, list]) => { const steps = list.every(t => /^\d+\. /.test(t));
-      return el("div", { class: "rulegroup" }, el("h4", {}, h), el(steps ? "ol" : "ul", { class: "rules" }, list.map(t => el("li", {}, steps ? t.replace(/^\d+\. /, "") : t)))) }));
-  const signed = teamIds().map(u => ({ u, a: (people[u] || {}).moneyAgreed || {} })).map(x => ({ ...x, ok: x.a.version === ver }));
-  rules.append(el("div", { class: "tlabel" }, `Agreed ${signed.filter(x => x.ok).length} of ${signed.length}`),
-    el("div", { class: "row", style: "gap:6px" }, signed.map(({ u, ok, a }) => el("span", { class: "planner" + (ok ? " agreed" : ""), title: ok && a.at ? "Agreed " + fmtDay(a.at) : "Not yet" }, av(u), name(u), ok ? " ✓" : " …"))));
-  if (!agreed) rules.append(el("button", { class: "btn primary", id: "agree-btn", onclick: () => {
-    // show it straight away; undo if the save is refused
-    const before = (people[me] || {}).moneyAgreed, val = { version: ver, at: Date.now() };
-    people[me] = { ...(people[me] || {}), moneyAgreed: val }; toast("Thanks, you agreed to the money rules"); render();
-    write(() => setDoc(doc(db, "users", me), { moneyAgreed: val }, { merge: true })).then(ok => { if (!ok) { people[me] = { ...(people[me] || {}), moneyAgreed: before }; render() } });
-  } }, "I agree"));
-  if (isAdmin) {
-    const due = (moneyRules || {}).reviewAt && moneyRules.reviewAt <= todayStr();
-    const nextReview = n => { const d = new Date(); d.setMonth(d.getMonth() + n); return ymd(d) };
-    if (!editRules) rules.append(el("div", { class: "row", style: "gap:8px" }, due ? el("span", { class: "label", style: "color:var(--warn)" }, "Review is due") : null, el("span", { class: "spacer" }),
-      due ? el("button", { class: "btn small", onclick: () => write(() => setDoc(doc(db, "meta", "money"), { reviewAt: nextReview(R.reviewMonths || 2), reviewedAt: Date.now() }, { merge: true }), "Kept the same. Next review in " + (R.reviewMonths || 2) + " months") }, "Keep the same numbers") : null,
-      el("button", { class: "btn quiet small", onclick: () => { editRules = true; render() } }, "Change the numbers")));
-    else {
-      const fp = el("input", { id: "r-fund", class: "mini pct", type: "number", min: "0", max: "70", value: R.fundPct }), fd = el("input", { id: "r-find", class: "mini pct", type: "number", min: "0", max: "30", value: R.findPct });
-      const fm = el("input", { id: "r-fm", class: "mini pct", type: "number", min: "0", max: "24", value: R.finderMonths }), pa = el("input", { id: "r-pause", class: "mini pct", type: "number", min: "1", max: "6", value: R.pauseAfterLate });
-      const rv = el("input", { id: "r-review", class: "mini pct", type: "number", min: "1", max: "12", value: R.reviewMonths || 2 });
-      const holder = personSelect("r-holder", F.holder || me, { members: {} }, null);
-      const save = () => {
-        const v = { fundPct: Number(fp.value) || 0, findPct: Number(fd.value) || 0, finderMonths: Number(fm.value) || 0, pauseAfterLate: Number(pa.value) || 2, reviewMonths: Math.max(1, Number(rv.value) || 2) };
-        if (v.fundPct + v.findPct > 80) { toast("Fund and finder together can't be more than 80%: the people doing the work need a share"); return }
-        const changed = ["fundPct", "findPct", "finderMonths", "pauseAfterLate", "reviewMonths"].some(k => v[k] !== R[k]);
-        editRules = false;
-        // only a change to the numbers needs everyone to agree again; changing who holds the fund doesn't
-        write(() => setDoc(doc(db, "meta", "money"), { ...v, holder: holder.value || me, updatedAt: Date.now(),
-          ...(changed ? { version: ver + 1, setAt: Date.now(), reviewAt: nextReview(v.reviewMonths), prev: { fundPct: R.fundPct, findPct: R.findPct, finderMonths: R.finderMonths, pauseAfterLate: R.pauseAfterLate, reviewMonths: R.reviewMonths, version: ver, note: null } } : {}) }, { merge: true }),
-          changed ? "Rules updated. Everyone will be asked to agree again" : "Saved");
-      };
-      rules.append(el("div", { class: "mform", style: "display:grid;gap:8px" }, fieldRow("Team fund %", fp), fieldRow("Finder %", fd), fieldRow("Finder months (monthly deals)", fm), fieldRow("Pause after months late", pa), fieldRow("Review every (months)", rv), fieldRow("Who holds the fund", holder),
-        el("p", { class: "label", style: "margin:0" }, "Changing a number makes a new version, and everyone is asked to agree again. Deals already set up keep their own %."),
-        el("div", { class: "row" }, el("span", { class: "spacer" }), el("button", { class: "btn quiet", onclick: () => { editRules = false; render() } }, "Cancel"), el("button", { class: "btn primary", onclick: save }, "Save rules"))));
-    }
-  }
-  box.append(rules);
 }
 
 function fundEntryForm(F) {

@@ -224,9 +224,9 @@ function partnerUnread(gid) {
 }
 function partnerAlerts(add) {
   if (partnerMode) return;
-  for (const p of pPosts) if (!p.team) add("ppost:" + p.id, p.at, null, `${p.name || "A partner"} (${groupName(p.gid)}): ${(p.text || "").slice(0, 80)}`, "pg-" + p.gid);
+  for (const p of pPosts) if (!p.team) add("ppost:" + p.id, p.at, null, `Message from ${(p.name || "a partner").split(" ")[0]}, ${groupName(p.gid)}`, p.text, "pg-" + p.gid);
   for (const l of pLeads) for (const h of historyOf(l)) if (h.by !== me && (HOT.includes(h.s) || h.s === "won"))
-    add("plead:" + l.id + ":" + h.id, h.at, null, `${h.name || "A partner"} (${groupName(l.gid)}): ${leadTitle(l)} is ${LEAD_NAME[h.s].toLowerCase()}`, "pg-" + l.gid);
+    add("plead:" + l.id + ":" + h.id, h.at, null, `${LEAD_NAME[h.s]}: ${leadTitle(l)}`, `${(h.name || "A partner").split(" ")[0]}, ${groupName(l.gid)}`, "pg-" + l.gid);
 }
 function teamName() { return realName(me) || (myProfile && myProfile.name) || "Ardent Creative Studios" }
 
@@ -514,7 +514,7 @@ function renderPortalNow() {
 
 /* ---------- Partners page (team): one sales board for every country ----------
    Leads from every country in one place (To call, Interested, Meeting set, Client), what we owe partners,
-   what needs you, the partners as people, and the countries (each keeps its group chat, info and files). */
+   the partners as people, and the countries (each keeps its group chat, info and files). */
 const PH_STAGES = [["call", "To call", "var(--ph-call)"], ["hot", "Interested", "var(--ph-hot)"], ["meet", "Meeting set", "var(--fill)"], ["won", "Client", "var(--ph-gr)"]];
 const STAGE_TAG = { call: "To call", hot: "Interested", meet: "Meeting set", won: "Client", lost: "Not interested" };
 const stageOf = l => { const s = l.status || "new"; return TO_CALL.includes(s) ? "call" : s === "interested" ? "hot" : s === "meeting" ? "meet" : s === "won" ? "won" : "lost" };
@@ -538,14 +538,16 @@ function leadDueText(t) {
   return diff === 0 ? "Today " + hm : diff === 1 ? "Tomorrow " + hm : diff === -1 ? "Yesterday " + hm : diff > 1 && diff < 7 ? d.toLocaleDateString([], { weekday: "short" }) + " " + hm : fmtDay(t);
 }
 // late first, then the soonest call-back, then the newest change
-const leadOrder = (a, b) => (isLate(b) - isLate(a)) || ((leadDueOf(a) || 9e15) - (leadDueOf(b) || 9e15)) || ((b.updatedAt || b.createdAt || 0) - (a.updatedAt || a.createdAt || 0));
+// a new client nobody has started a project for yet
+const leadWaits = l => !partnerMode && l.status === "won" && !(l.projectId && ideas.find(i => i.id === l.projectId));
+const leadOrder = (a, b) => (leadWaits(b) - leadWaits(a)) || (isLate(b) - isLate(a)) || ((leadDueOf(a) || 9e15) - (leadDueOf(b) || 9e15)) || ((b.updatedAt || b.createdAt || 0) - (a.updatedAt || a.createdAt || 0));
 function leadMatch(l, q) {
   const qq = q.trim().toLowerCase(), qd = leadDigits(q); if (!qq) return true;
   return [l.name, l.biz, l.city, l.note, l.extra, leadOwner(l), groupName(l.gid)].join(" ").toLowerCase().includes(qq) || (qd.length > 2 && leadDigits(l.phone).includes(qd));
 }
 function phAv(name, photo, cls = "") { return photo ? el("img", { class: "ph-av " + cls, src: photo, alt: "", referrerpolicy: "no-referrer" }) : el("span", { class: "ph-av " + cls }, initials(name)) }
 
-let phTab = "need", phView = "board", phGid = "", phSt = "", phQ = "", phDelM = null, phMore = {};
+let phTab = "", phView = "board", phGid = "", phSt = "", phQ = "", phDelM = null, phMore = {};
 
 const WIDE = () => matchMedia("(min-width: 1024px)").matches;
 let phViewSet = false;
@@ -571,7 +573,7 @@ function renderPartnersHub(box) {
   const leads = phGid ? pLeads.filter(l => l.gid === phGid) : pLeads;
   const byStage = { call: [], hot: [], meet: [], won: [], lost: [] };
   for (const l of leads) byStage[stageOf(l)].push(l);
-  const needsProj = pLeads.filter(l => l.status === "won" && !(l.projectId && ideas.find(i => i.id === l.projectId)));
+  const needsProj = pLeads.filter(leadWaits);
   const late = pLeads.filter(isLate).sort((a, b) => leadDueOf(a) - leadDueOf(b));
   const lateHere = phGid ? late.filter(l => l.gid === phGid) : late;
   const meetWeek = byStage.meet.filter(l => { const d = leadDueOf(l); return d && d > now - 864e5 && d < now + wk }).length;
@@ -579,40 +581,25 @@ function renderPartnersHub(box) {
   const owed = pMembers.reduce((s, m) => s + Math.max(0, ((m.earnings || {}).earned || 0) - ((m.earnings || {}).paid || 0)), 0);
   const hint = { call: lateHere.length ? `${lateHere.length} call-back${lateHere.length > 1 ? "s are" : " is"} late` : "", hot: hotWeek ? `${hotWeek} new this week` : "", meet: meetWeek ? `${meetWeek} this week` : "",
     won: (phGid ? needsProj.filter(l => l.gid === phGid) : needsProj).length ? `${(phGid ? needsProj.filter(l => l.gid === phGid) : needsProj).length} need${needsProj.length > 1 ? "" : "s"} a project` : "" };
-  const funnel = () => box.append(el("div", { class: "ph-funnel" }, PH_STAGES.map(([s, label]) => el("button", { "aria-pressed": String(phSt === s), onclick: () => { phSt = phSt === s ? "" : s; phTab = "leads"; render() } },
-      el("span", { class: "n" }, byStage[s].length), el("span", { class: "l" }, label), el("span", { class: "h" }, hint[s] || " ")))));
-
-  // Needs you: new clients without a project, late call-backs, partners who went quiet
-  const rows = [];
-  for (const l of needsProj) rows.push(["star", [el("b", {}, leadTitle(l)), ` became a client (${[fName(leadOwner(l)), groupName(l.gid)].filter(Boolean).join(", ")})`], "Start a project", () => startProjectFromLead(l)]);
-  for (const l of late) rows.push(["clock", [el("b", {}, leadTitle(l)), ` ${l.status === "meeting" ? "meeting" : "call-back"} was due ${leadDueText(leadDueOf(l)).toLowerCase()} (${[fName(leadOwner(l)), groupName(l.gid)].filter(Boolean).join(", ")})`], "Open", () => openLead(l.id)]);
-  const lastCall = {}, toCall = {};
-  for (const l of pLeads) { if (TO_CALL.includes(l.status || "new")) toCall[l.gid] = (toCall[l.gid] || 0) + 1; for (const [, h] of Object.entries(l.history || {})) if (h && h.by && (h.at || 0) > (lastCall[h.by] || 0)) lastCall[h.by] = h.at }
-  for (const m of pMembers) {
-    if (!m.uid || m.active === false || !toCall[m.gid]) continue;
-    const since = lastCall[m.uid] || m.addedAt || 0, days = Math.floor((now - since) / 864e5);
-    if (since && days >= 3) rows.push(["users", [el("b", {}, fName(m.name || m.id)), lastCall[m.uid] ? ` hasn't called anyone in ${days} days (${groupName(m.gid)})` : ` hasn't made a call yet (${groupName(m.gid)})`], "Message", () => { location.hash = "dm-" + m.uid }]);
-  }
-  if (canMakeDocs()) for (const d of coDocList().filter(d => d.status === "Draft" || !d.status)) rows.push(["file", [el("b", {}, d.client.company || d.client.name || "No client yet"), ` has ${d.type === "invoice" ? "an invoice" : "a quotation"} still in draft`], "Open", () => { location.hash = "company-doc-" + d.id }]);
-  const needBox = () => box.append(!rows.length ? el("div", { class: "ph-card ph-first" }, el("h3", {}, "Nothing needs you"), el("p", { class: "ph-sub" }, "Late call-backs, new clients without a project, quiet partners and draft quotations show up here."))
-    : el("div", { class: "ph-attn" }, rows.slice(0, phMore.attn ? 60 : 8).map(([ic, tx, label, go]) => el("div", { class: "row" }, el("span", { class: "ic" }, nIc(ic)), el("span", { class: "tx" }, tx), el("button", { class: "btn small", onclick: go }, label))),
-    rows.length > 8 ? el("button", { class: "more", onclick: () => { phMore.attn = !phMore.attn; render() } }, phMore.attn ? "Show less" : `Show ${rows.length - 8} more`) : null));
+  // where every number stands, always on top. Tapping one shows just those leads
+  const stats = () => box.append(el("div", { class: "sl-stats" }, PH_STAGES.map(([s, label]) => el("button", { class: "mp-stat", "aria-pressed": String(phTab === "leads" && phSt === s), onclick: () => { phSt = phTab === "leads" && phSt === s ? "" : s; phTab = "leads"; render() } },
+      el("b", {}, byStage[s].length), el("span", {}, s === "meet" && !WIDE() ? "Meeting" : label), hint[s] ? el("small", {}, hint[s]) : null)),
+    el("button", { class: "mp-stat soft", "aria-pressed": "false", onclick: () => { phTab = "people"; render() } }, el("b", {}, fmtEGP(owed)), el("span", {}, "Owed to partners"), owed ? el("small", {}, "Pay it from Money") : null)));
 
   // on a computer, as in the sample: the head says what waits (drafts, numbers to call), and Quotations and invoices comes first
   if (DOCS || PDOCS) { const qd = coDocList().filter(d => d.type !== "invoice" && (d.status === "Draft" || !d.status)).length, c = byStage.call.length;
-    sub.textContent = [qd ? `${qd} ${qd === 1 ? "quotation is" : "quotations are"} still a draft.` : "", c ? `${c} ${c === 1 ? "number" : "numbers"} to call.` : "No numbers to call yet."].filter(Boolean).join(" ") }
-  // four rooms: what waits for you, the leads, the paperwork, and the partners with their countries
-  if (phTab === "docs" && !canMakeDocs()) phTab = "need";
-  const W = WIDE();
-  box.append(el("div", { class: "ph-tabs", role: "group", "aria-label": "Show" }, [["need", "Needs you", rows.length], ["leads", "Leads", pLeads.length], ...(canMakeDocs() ? [["docs", W ? "Quotations and invoices" : "Quotations", coDocList().length]] : []), ["people", "Partners", pMembers.length]]
-    .map(([k, label, n]) => el("button", { "aria-pressed": String(phTab === k), onclick: () => { phTab = k; render() } }, label, W ? el("span", { class: "n" }, n) : null))));
-  if (phTab === "need") needBox();
-  if (phTab === "leads") { funnel(); phLeads(box, leads) }
+    sub.textContent = [late.length ? `${late.length} ${late.length === 1 ? "call-back is" : "call-backs are"} late.` : "", needsProj.length ? `${needsProj.length} new ${needsProj.length === 1 ? "client needs" : "clients need"} a project.` : "", qd ? `${qd} ${qd === 1 ? "quotation is" : "quotations are"} still a draft.` : "", c ? `${c} ${c === 1 ? "number" : "numbers"} to call.` : "No numbers to call yet."].filter(Boolean).join(" ") }
+  // three rooms: the leads (what is late or waiting comes first), the paperwork, and the partners with their countries
+  if (!phTab) phTab = !pLeads.length && canMakeDocs() && coDocList().length ? "docs" : "leads";
+  if (phTab === "docs" && !canMakeDocs()) phTab = "leads";
+  const W = WIDE(); stats();
+  box.append(el("div", { class: "ph-tabs", role: "group", "aria-label": "Show" }, [["leads", "Leads", pLeads.length], ...(canMakeDocs() ? [["docs", W ? "Quotations and invoices" : "Quotations", coDocList().length]] : []), ["people", "Partners", pMembers.length]]
+    .map(([k, label, n]) => el("button", { "aria-pressed": String(phTab === k), onclick: () => { phTab = k; phSt = ""; render() } }, label, W ? el("span", { class: "n" }, n) : null))));
+  if (phTab === "leads") phLeads(box, leads)
   if (phTab === "docs") { if (W) phDocs(box); else { const b = el("div", { class: "co-part ph-alld" }); box.append(b); coAllDocs(b) } }
   if (phTab === "people") {
     const sec = (t, n, btn) => box.append(el("div", { class: "ph-dsec" }, el("h2", {}, t), el("span", { class: "n" }, String(n)), btn || null));
     sec("Partners", pMembers.length, isAdmin && canMakeDocs() && pMembers.length ? el("button", { class: "btn small ph-secb", onclick: () => phSheetPartner({}) }, nIc("plus"), "Add a partner") : null); 
-    box.append(el("p", { class: "sl-owed" }, owed ? [el("b", {}, fmtEGP(owed)), " owed to partners. Pay it from Money."] : "Every partner is paid."));
     phPeople(box);
     sec("Countries", pGroups.length); phCountries(box);
   }
@@ -643,7 +630,7 @@ function phTable(box, shown) {
     el("tbody", {}, shown.map(l => el("tr", { class: "hit", onclick: () => openLead(l.id) },
       el("td", {}, el("b", { dir: "auto" }, l.name || "No name")), el("td", { dir: "auto" }, l.biz || ""), el("td", { dir: "auto" }, l.city || ""), el("td", {}, groupName(l.gid)),
       el("td", { class: "nw" }, el("bdi", {}, l.phone || "")), el("td", {}, fName(leadOwner(l)) || "Nobody yet"),
-      el("td", {}, leadDueOf(l) && leadDueOf(l) < Date.now() ? el("span", { class: "ph-st late" }, "Late") : phTag(l))))))));
+      el("td", {}, leadDueOf(l) && leadDueOf(l) < Date.now() ? el("span", { class: "ph-st late" }, "Late") : leadWaits(l) ? el("button", { class: "btn small primary", onclick: e => { e.stopPropagation(); startProjectFromLead(l) } }, "Start a project") : phTag(l))))))));
 }
 
 function phLeads(box, leads) {
@@ -701,14 +688,15 @@ function phRow(l) {
   return el("button", { class: "ph-row", onclick: () => openLead(l.id) }, el("span", { class: "ph-av md" }, initials(partnerMode ? leadTitle(l) : own || leadTitle(l))),
     el("span", { class: "tx" }, el("b", { dir: "auto" }, leadTitle(l)),
       el("span", { class: "m" }, partnerMode ? null : el("span", { class: "cc" }, ccOf(l.gid)), [l.city, partnerMode ? "" : fName(own), d ? leadDueText(d) : (l.updatedAt ? ago(l.updatedAt) : "new")].filter(Boolean).join(" · "))),
-    d && d < Date.now() ? el("span", { class: "ph-st late" }, "Late") : phTag(l));
+    d && d < Date.now() ? el("span", { class: "ph-st late" }, "Late") : leadWaits(l) ? el("span", { class: "ph-st late" }, "Needs a project") : phTag(l));
 }
 
 function phPeople(box) {
   if (!pMembers.length) { box.append(el("div", { class: "ph-card ph-first" }, el("h3", {}, "No partners yet"), el("p", { class: "ph-sub" }, "Add someone by their Google email and pick their country. They sign in on this same link."), el("div", {}, el("button", { class: "btn primary", onclick: () => phSheetPartner({}) }, nIc("plus"), "Add a partner")))); return }
-  const calls = {}, worked = {}, hot = {}, won = {};
+  const calls = {}, worked = {}, hot = {}, won = {}, lastCall = {}, toCall = {};
   for (const l of pLeads) {
-    for (const [, h] of Object.entries(l.history || {})) if (h && h.by) { calls[h.by] = (calls[h.by] || 0) + 1; (worked[h.by] = worked[h.by] || new Set()).add(l.id) }
+    if (TO_CALL.includes(l.status || "new")) toCall[l.gid] = 1;
+    for (const [, h] of Object.entries(l.history || {})) if (h && h.by) { lastCall[h.by] = Math.max(lastCall[h.by] || 0, h.at || 0); calls[h.by] = (calls[h.by] || 0) + 1; (worked[h.by] = worked[h.by] || new Set()).add(l.id) }
     if (l.claimBy && HOT.includes(l.status)) hot[l.claimBy] = (hot[l.claimBy] || 0) + 1;
     if (l.claimBy && l.status === "won") won[l.claimBy] = (won[l.claimBy] || 0) + 1;
   }
@@ -716,10 +704,13 @@ function phPeople(box) {
   box.append(el("div", { class: "ph-grid" }, list.map((m, i) => {
     const e = m.earnings || {}, owe = Math.max(0, (e.earned || 0) - (e.paid || 0)), w = m.uid ? (worked[m.uid] || new Set()).size : 0, cl = m.uid ? won[m.uid] || 0 : 0;
     const online = m.seenAt && Date.now() - m.seenAt < 5 * 60e3, nm = m.name || m.id;
+    // someone with numbers to call who has gone quiet for three days or more
+    const since = m.uid && m.active !== false && toCall[m.gid] ? lastCall[m.uid] || m.addedAt || 0 : 0, days = since ? Math.floor((Date.now() - since) / 864e5) : 0;
     return el("div", { class: "ph-pcard" }, el("span", { class: "rank" }, "#" + (i + 1)),
       el("div", { class: "top" }, phAv(nm, m.photo, "lg"), el("div", { style: "min-width:0" }, el("div", { class: "nm" }, nm),
         el("div", { class: "ms" }, el("span", { class: "cc" }, ccOf(m.gid)), groupName(m.gid), " · ", el("span", { class: online ? "on" : "off" }), !m.uid ? "Hasn't signed in yet" : online ? "Online" : m.seenAt ? "Last seen " + ago(m.seenAt) : "Signed in"))),
       el("div", { class: "ph-pst" }, [[m.uid ? calls[m.uid] || 0 : 0, "Calls"], [m.uid ? hot[m.uid] || 0 : 0, "Interested"], [cl, "Clients"], [(w ? Math.round(cl / w * 100) : 0) + "%", "Win rate"]].map(([v, k]) => el("div", {}, el("b", {}, v), el("span", {}, k)))),
+      days >= 3 ? el("p", { class: "ph-quiet" }, lastCall[m.uid] ? `No calls for ${days} days` : "No calls yet") : null,
       el("div", { class: "earn" }, e.earned ? el("span", {}, "Earned ", el("b", {}, fmtEGP(e.earned)), owe ? [" · owed ", el("b", {}, fmtEGP(owe))] : " · all paid") : el("span", {}, "Nothing earned yet"), el("span", { class: "spacer" }),
         m.uid ? el("button", { class: "btn small", "aria-label": "Message " + fName(nm), title: "Private chat", onclick: () => { location.hash = "dm-" + m.uid } }, nIc("chat")) : null,
         el("button", { class: "btn small", onclick: () => phSheetNumbers({ gid: m.gid, to: m.id }) }, "Give numbers")),

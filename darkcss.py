@@ -38,6 +38,8 @@ def turn(c, part):
         if light > .6: return out(255, 255, 255, .12)
         return out(190, 226, 219, min(.4, a + .02)) if a < 1 else out(142, 216, 203)
     # backgrounds
+    if (r, g, b) == (6, 28, 27) and a < 1: return c     # a dark patch on a photo is the same in both
+    if light < .16 and a < .45 and max(r, g, b) - min(r, g, b) < 12: return out(0, 0, 0, a + .14)     # the dimming behind a window stays dark
     if warm: return out(240, 196, 120, .18) if light > .75 else c
     if light > .75:
         if a < 1 and (r, g, b) == (255, 255, 255): return out(255, 255, 255, a * .08)

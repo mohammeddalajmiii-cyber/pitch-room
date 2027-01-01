@@ -50,7 +50,7 @@ const HELP_TOPICS = [
   { q: "How do I make a quotation or an invoice?", on: ["partners", "company"], go: ["quote", "invoice"], k: "quotation quote invoice pdf price document client",
     a: "1. Open Sales, then Quotations and invoices.\n2. Tap New quotation or New invoice.\n3. Fill in the client and the services.\nIt downloads as a PDF with our brand." },
   { q: "How does Sales work?", on: ["partners"], go: ["sales"], k: "sales lead leads call partner country number interested meeting",
-    a: "- Needs you: what to do now.\n- Leads: every number we call.\n- Quotations and invoices.\n- Partners: who finds clients for us.\nAfter each call, set what happened on the number." },
+    a: "- Leads: every number we call, late ones first.\n- Quotations and invoices.\n- Partners: who finds clients for us.\nAfter each call, set what happened on the number." },
   { q: "What can a partner or a client see?", on: ["partners", "project", "company"], go: ["sales"], k: "partner client see access private visible portal page",
     a: "A partner sees only their own group and what they earned. A client sees only their project's page.\nNeither sees our plans, ideas, team chats or team money." },
   { q: "How do I get alerts on my phone?", on: ["settings", "me"], go: ["alerts", "install"], k: "alert alerts notification sound phone push working",
@@ -144,7 +144,7 @@ OTHER THINGS
 
 function helpLanguage(text) {
   const l = asstLang();
-  return l === "en" ? "Reply only in English." : l === "ar" ? "Reply only in spoken Egyptian Arabic in Arabic letters." : l === "franco" ? "Reply only in real Egyptian Franco."
+  return l === "en" ? "Reply only in English." : l === "ar" ? "Reply only in spoken Egyptian Arabic in Arabic letters."
     : isFrancoArabic(text) ? "They wrote in Egyptian Franco: reply in real Egyptian Franco." : /[؀-ۿ]/.test(text) ? "They wrote in Arabic letters: reply in spoken Egyptian Arabic." : "Reply in the language they wrote in.";
 }
 // pull the "reply" text out of half-written JSON, so it can show as it's written
@@ -200,8 +200,8 @@ function helpPickPic() { const i = el("input", { type: "file", accept: "image/*"
 async function helpAsk(text, topic, pic) {
   text = String(text || "").trim(); if ((!text && !pic) || helpBusy) return;
   helpMsgs.push({ by: "me", text, pic }); helpAll = false;
-  // a ready-made question answers straight away, unless the person reads Arabic or Franco
-  if (topic && !["ar", "franco"].includes(asstLang())) { helpMsgs.push(helpTopicAnswer(topic)); render(); helpDown(); return }
+  // a ready-made question answers straight away, unless the person reads Arabic
+  if (topic && asstLang() !== "ar") { helpMsgs.push(helpTopicAnswer(topic)); render(); helpDown(); return }
   helpBusy = true; helpStream = ""; render(); helpDown();
   const before = helpMsgs.slice(-7, -1).map(m => (m.by === "me" ? "Person: " : "Help: ") + (m.text || "(a picture)").slice(0, 600)).join("\n");
   const prompt = [`The person is on this page: ${HELP_PAGE[helpWhere()]}.`, before ? `EARLIER IN THIS CHAT\n${before}` : "", `LANGUAGE: ${helpLanguage(text)}`, pic ? "They sent a picture of the page they need help with." : "", `QUESTION\n${text || "What do I do on this page?"}`].filter(Boolean).join("\n\n");

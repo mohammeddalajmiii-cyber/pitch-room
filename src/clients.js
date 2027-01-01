@@ -83,8 +83,8 @@ function clientTeamSubs() {
   ];
 }
 function clientAlerts(add) {
-  for (const p of cPosts) if (!p.team) { const cp = cpOf(p.pid); add("cpost:" + p.id, p.at, null, `${p.name || "A client"} (${cp ? cp.title : "client"}): ${(p.text || "").slice(0, 80)}`, "project-" + p.pid) }
-  for (const t of cTasks) if (t.done && t.doneAt) { const cp = cpOf(t.pid); add("ptask:" + t.id, t.doneAt, null, `${t.name || t.email} finished "${t.text}"${cp ? " on " + cp.title : ""}`, "project-" + t.pid) }
+  for (const p of cPosts) if (!p.team) { const cp = cpOf(p.pid); add("cpost:" + p.id, p.at, null, `Message from ${(p.name || "a client").split(" ")[0]}${cp ? ", " + cp.title : ""}`, p.text, "project-" + p.pid) }
+  for (const t of cTasks) if (t.done && t.doneAt) { const cp = cpOf(t.pid); add("ptask:" + t.id, t.doneAt, null, `${(t.name || "A partner").split(" ")[0]} finished a task`, t.text + (cp ? ", " + cp.title : ""), "project-" + t.pid) }
 }
 
 function saveCP(p, data, ok) {

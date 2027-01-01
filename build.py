@@ -14,7 +14,7 @@ page = (root / "src/page.html").read_text()
 config = (root / "firebase-config.js").read_text().replace("export const", "const")
 rules = (root / "firestore.rules").read_text().strip()
 assert "`" not in rules and "${" not in rules, "firestore.rules can't contain ` or ${"
-app = (root / "src/money-engine.js").read_text() + "\n" + (root / "src/quiz.js").read_text() + "\n" + (root / "src/partners.js").read_text().replace("/*RULES*/", rules) + "\n" + (root / "src/clients.js").read_text() + "\n" + (root / "src/push.js").read_text() + "\n" + (root / "src/claude.js").read_text() + "\n" + (root / "src/agent.js").read_text() + "\n" + (root / "src/company.js").read_text() + "\n" + (root / "src/icons.js").read_text() + "\n" + (root / "src/send.js").read_text() + "\n" + (root / "src/skills.js").read_text() + "\n" + (root / "src/loading.js").read_text() + "\n" + (root / "src/app.js").read_text() + "\n" + (root / "src/voice.js").read_text() + "\n" + (root / "src/plan.js").read_text() + "\n" + (root / "src/feel.js").read_text()
+app = (root / "src/money-engine.js").read_text() + "\n" + (root / "src/quiz.js").read_text() + "\n" + (root / "src/partners.js").read_text().replace("/*RULES*/", rules) + "\n" + (root / "src/clients.js").read_text() + "\n" + (root / "src/push.js").read_text() + "\n" + (root / "src/claude.js").read_text() + "\n" + (root / "src/agent.js").read_text() + "\n" + (root / "src/company.js").read_text() + "\n" + (root / "src/icons.js").read_text() + "\n" + (root / "src/send.js").read_text() + "\n" + (root / "src/skills.js").read_text() + "\n" + (root / "src/loading.js").read_text() + "\n" + "\n".join((root / f"src/{x}.js").read_text() for x in ("viewer", "alerts", "guide", "setup", "moneypages")) + "\n" + (root / "src/app.js").read_text() + "\n" + (root / "src/voice.js").read_text() + "\n" + (root / "src/plan.js").read_text() + "\n" + (root / "src/feel.js").read_text()
 build_id = time.strftime("%Y%m%d%H%M%S")
 name = f"assets/app-{build_id}.js"
 assets = root / "assets"; assets.mkdir(exist_ok=True)
@@ -50,6 +50,7 @@ page = page.replace("__BUILD_ID__", build_id)
 import os
 if not os.environ.get("CLASSIC"):
     css = (root / "src/redesign.css").read_text() + "\n" + darkcss.css((root / "src/glass.css").read_text())   # with its dark half (darkcss.py)
+    css += "\n" + (root / "src/panels.css").read_text()   # the same in every theme: named colours only
     css = cssflat.css(css)   # the same rules, written so phones read them quicker (cssflat.py)
     assert page.count("</head>") == 1
     page = page.replace("</head>", "<style id=\"redesign\">\n" + css + "\n</style>\n</head>")
