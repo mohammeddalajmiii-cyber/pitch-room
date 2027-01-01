@@ -60,7 +60,8 @@ const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 
 let toastT;
 function toast(m, ms) {
   const t = $("#toast");
-  t.replaceChildren(el("span", {}, m));
+  // something on its way ("Getting the file… 40%") has the small ring in front
+  t.replaceChildren(/…(\s*\d+%)?$/.test(String(m)) ? el("span", { class: "busy-l" }, ringEl(), m) : el("span", {}, m));
   // a message about something going wrong gets a button that asks Help what it means
   if (canUseHelp() && /\b(error|fail(ed|s)?|couldn['’]t|wasn['’]t allowed|denied|went wrong|busy|check your|stuck)\b/i.test(String(m))) {
     t.appendChild(el("button", { class: "btn small primary", onclick: () => { t.hidden = true; openHelp({ ask: `I got this message: "${m}". What do I do?` }) } }, "Ask Help"));
@@ -196,7 +197,7 @@ async function onAuth(u) {
   isAdmin = ADMINS.includes((u.email || "").toLowerCase());
   myProfile = { name: u.displayName || u.email, email: u.email, photo: u.photoURL || "" };
   $("#gate").hidden = true; $("#app").hidden = false;
-  if (!ideas.length) status("Loading\u2026");
+  renderWait();
   setDoc(doc(db, "users", me), { name: myProfile.name, photo: myProfile.photo, email: (u.email || "").toLowerCase() }, { merge: true }).catch(() => {});
   const denied = e => {
     if (e.code === "permission-denied") {
@@ -204,10 +205,12 @@ async function onAuth(u) {
       $("#gate-msg").textContent = u.emailVerified === false
         ? `You signed in as ${u.email}, but Google says that email isn't verified yet. Verify it in your Google account, then sign in again.`
         : `You signed in as ${u.email}, which isn't on the team list. Ask Mohammed to add exactly this email, or sign in with the account he added.`;
-    } else status("Can't reach the board. Check your connection.", true);
+    } else { boardStuck = true; renderWait(); if (!boardWaiting()) status("Can't reach the board. Check your connection.", true) }
   };
   // a project changing doesn't change the messages of an open chat, so it doesn't redraw them (only the Ideas chat shows projects)
-  unsubs.push(onSnapshot(collection(db, "ideas"), s => { ideas = s.docs.map(d => ({ id: d.id, ...d.data() })); live = true; status(""); renderSoon(route().view === "chat" && chatKey() !== "ideas" ? QUIET : undefined) }, denied));
+  unsubs.push(onSnapshot(collection(db, "ideas"), s => {
+    if (s.empty && !ideas.length && s.metadata && s.metadata.fromCache) { boardStuck = true; renderWait(); return }   // no connection and nothing kept on this device: that isn't an empty board
+    ideas = s.docs.map(d => ({ id: d.id, ...d.data() })); live = true; status(""); renderSoon(route().view === "chat" && chatKey() !== "ideas" ? QUIET : undefined) }, denied));
   unsubs.push(onSnapshot(doc(db, "meta", "focus"), s => { const d = s.exists() ? s.data() : {}; focusId = d.projectId || null; activeMap = d.active || {}; renderSoon() }, () => {}));
   unsubs.push(onSnapshot(query(collection(db, "chat"), orderBy("at"), limitToLast(300)), s => {
     const before = chat.length ? chat[chat.length - 1].at : 0;
@@ -442,7 +445,7 @@ function keepInputs(fn) {
 let renderQ = 0, ncDirty = true;
 const QUIET = "quiet", FROM_Q = { q: 1 };
 function renderSoon(q) { if (q !== QUIET) ncDirty = true; if (renderQ) return; renderQ = document.hidden ? setTimeout(() => { renderQ = 0; render(FROM_Q) }, 30) : requestAnimationFrame(() => { renderQ = 0; render(FROM_Q) }) }
-function render(from) { if (from !== FROM_Q) ncDirty = true; if (renderQ) { cancelAnimationFrame(renderQ); clearTimeout(renderQ); renderQ = 0 } if (!me) return; if (partnerMode) { renderPortal(); return } if (clientMode) { renderClient(); return } keepInputs(renderAll) }
+function render(from) { if (from !== FROM_Q) ncDirty = true; if (renderQ) { cancelAnimationFrame(renderQ); clearTimeout(renderQ); renderQ = 0 } if (!me) return; if (partnerMode) { renderPortal(); return } if (clientMode) { renderClient(); return } try { keepInputs(renderAll); pageFine() } catch (e) { pageFailed(e); throw e } }
 
 let earnSyncT = null;
 function syncPartnerEarnings() {
@@ -503,7 +506,7 @@ function sideMine() {
 }
 
 function renderAll() {
-  sheetUsed = false;
+  sheetUsed = false; renderWait();
   syncPartnerEarnings(); if (live) { syncClientPay(); fixOldTeams() } renderSearch(); renderMore(); sideMine(); maybeWeekly();
   const voting = ideas.filter(i => i.status === "voting").sort((a, b) => b.createdAt - a.createdAt);
   const removed = ideas.filter(i => i.status === "removed");
@@ -1798,7 +1801,7 @@ function renderNewProject(box) {
     el("div", { class: "np-f" }, el("span", { class: "np-k" }, "Team"),
       el("div", { class: "np-team" }, el("span", { class: "np-who on" }, av(me), "You"),
         others.map(u => el("button", { class: "np-who", "aria-pressed": String(npTeam.has(u)), onclick: () => { if (npTeam.has(u)) npTeam.delete(u); else npTeam.add(u); render() } }, av(u), cap(firstName(u)))))),
-    el("button", { class: "btn primary np-go", disabled: npBusy, onclick: () => createClientProject(client.value, title.value, plan) }, npBusy ? "Creating…" : "Create project")));
+    el("button", { class: "btn primary np-go", disabled: npBusy, onclick: () => createClientProject(client.value, title.value, plan) }, npBusy ? busyLabel("Creating…") : "Create project")));
 }
 function createClientProject(clientRaw, titleRaw, plan) {
   const client = String(clientRaw || "").trim().replace(/\s+/g, " ");
@@ -3396,7 +3399,8 @@ function afterSend(k, last) {
   }
 }
 async function ncSend() {
-  const k = chatKey(); if (!k || rec) return;
+  const k = chatKey(); if (!k) return;
+  if (rec) { if (rec.start) stopRec(true); return }   // hands-free: the round button sends what was recorded
   const inp = $("#chat-input"); const text = inp.value.trim();
   if (chatEdit) {
     if (!text) return;
@@ -3441,67 +3445,7 @@ function micHelp(e) {
     : "Click the icon left of the web address, set Microphone to Allow, then try again.";
   toast("The microphone is blocked. " + how, 12000);
 }
-let recStarting = false, recAbort = false;
-async function startRec() {
-  if (rec || recStarting) return;
-  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { toast("Voice messages need a newer browser. Try Chrome or Safari"); return }
-  const AC = window.AudioContext || window.webkitAudioContext;
-  let ac = null; try { ac = AC ? new AC() : null } catch { }   // made inside the tap, so phones let it run
-  let stream;
-  recStarting = true; recAbort = false;
-  try { stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } }) } catch (e) { recStarting = false; try { ac && ac.close() } catch { } micHelp(e); return }
-  recStarting = false;
-  // let go of the mic before it was ready: nothing to record
-  if (recAbort) { recAbort = false; stream.getTracks().forEach(t => t.stop()); try { ac && ac.close() } catch { } return }
-  rec = { chunks: [], pcm: [], start: Date.now(), stream, levels: [], lvl: 0 };
-  let ok = false;
-  if (ac && ac.createScriptProcessor) try {
-    if (ac.state === "suspended") await ac.resume();
-    const src = ac.createMediaStreamSource(stream), proc = ac.createScriptProcessor(4096, 1, 1), mute = ac.createGain(); mute.gain.value = 0;
-    proc.onaudioprocess = e => { if (!rec || rec.ac !== ac) return; const d = e.inputBuffer.getChannelData(0); rec.pcm.push(new Float32Array(d)); let m = 0; for (let i = 0; i < d.length; i += 16) m = Math.max(m, Math.abs(d[i])); rec.lvl = Math.min(1, m * 2) };
-    src.connect(proc); proc.connect(mute); mute.connect(ac.destination);
-    Object.assign(rec, { ac, rate: ac.sampleRate, src, proc, mute }); ok = true;
-  } catch { }
-  if (!ok) {   // very old browsers: use the browser's own recorder
-    try { ac && ac.close() } catch { }
-    if (!window.MediaRecorder) { stream.getTracks().forEach(t => t.stop()); rec = null; toast("Voice messages need a newer browser. Try Chrome or Safari"); return }
-    const type = ["audio/mp4", "audio/webm;codecs=opus", "audio/webm"].find(t => MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(t)) || "";
-    let mr; try { mr = new MediaRecorder(stream, type ? { mimeType: type } : undefined) } catch { mr = new MediaRecorder(stream) }
-    Object.assign(rec, { mr, type: mr.mimeType || type || "audio/webm" });
-    mr.ondataavailable = e => { if (e.data && e.data.size) rec && rec.chunks.push(e.data) };
-    mr.start(250);
-  }
-  $("#nc-rec").hidden = false; $("#chatform").hidden = true; closeMentions(); ncPlusOpen = false; renderPlus();
-  const wave = $("#nc-recwave"); wave.replaceChildren(...Array.from({ length: 28 }, () => el("i", { style: "height:4px" })));
-  rec.timer = setInterval(() => {
-    if (!rec) return;
-    const s = (Date.now() - rec.start) / 1000; $("#nc-rect").textContent = fmtSecs(s);
-    const lvl = rec.ac ? rec.lvl : Math.random() * .5;
-    const bars = [...wave.children]; bars.forEach((b, i) => { b.style.height = (i === bars.length - 1 ? 4 + lvl * 20 : parseFloat((bars[i + 1] || b).style.height)) + "px" });
-    if (s >= 290) stopRec(true);
-  }, 120);
-}
-function stopRec(send) {
-  const r = rec; if (!r) return; rec = null; clearInterval(r.timer);
-  $("#nc-rec").hidden = true; $("#chatform").hidden = false;
-  const k = chatKey(), secs = Math.max(1, Math.round((Date.now() - r.start) / 1000));
-  const done = async () => {
-    r.stream.getTracks().forEach(t => t.stop());
-    if (r.ac) { try { r.src.disconnect(); r.proc.disconnect(); r.mute.disconnect() } catch { } try { r.ac.close() } catch { } }
-    if (!send || !k) { if (!send) toast("Voice message deleted"); return }
-    let type, blob, len = secs;
-    if (r.ac) {
-      if (!r.pcm.length) { toast("No sound was recorded. Check the microphone and try again"); return }
-      const w = pcmToWav(r.pcm, r.rate); blob = w.blob; type = "audio/wav"; len = Math.max(1, Math.round(w.secs));
-    } else {
-      type = (r.type || "audio/webm").split(";")[0]; blob = new Blob(r.chunks, { type });
-      try { const w = await voiceToWav(blob); if (w) { blob = w.blob; type = "audio/wav"; len = Math.max(1, Math.round(w.secs)) } } catch { }
-    }
-    if (blob.size > MAX_FILE) { toast("That voice message is too long. Keep it under 5 minutes"); return }
-    sendFile(k, { blob, name: "Voice message." + (type === "audio/wav" ? "wav" : /mp4|aac/.test(type) ? "m4a" : /ogg/.test(type) ? "ogg" : "webm"), type, voice: len });
-  };
-  if (r.mr) { r.mr.onstop = done; try { r.mr.stop() } catch { done() } } else done();
-}
+// (recording itself, its bar and the mic button are in voice.js)
 // raw microphone sound -> mono 16 kHz WAV (clear for voice, about 2 MB a minute)
 function pcmToWav(chunks, rate) {
   const total = chunks.reduce((s, c) => s + c.length, 0), out = 16000, ratio = rate / out, n = Math.max(1, Math.floor(total / ratio)), res = new Float32Array(n);
@@ -3525,7 +3469,16 @@ function voiceUi() {
     const btn = v.querySelector(".nc-play"); if (btn) { const want = mine && (!a.paused || ncAudio.loading === id) ? "pause" : "play"; if (btn.dataset.ic !== want) { btn.dataset.ic = want; btn.replaceChildren(nIc(want)) } btn.classList.toggle("busy", mine && ncAudio.loading === id) }
   }
 }
-ncAudio.a.addEventListener("timeupdate", voiceUi); ncAudio.a.addEventListener("pause", voiceUi); ncAudio.a.addEventListener("play", voiceUi);
+ncAudio.a.addEventListener("timeupdate", voiceUi); ncAudio.a.addEventListener("pause", voiceUi);
+// while it plays, the wave fills bar by bar at the screen's own speed (the player itself only reports four times a second)
+let voiceRun = 0;
+function voiceTick() {
+  const { a, id } = ncAudio; voiceRun = 0; if (a.paused || !id) return;
+  const v = document.querySelector(`.nc-voice[data-voice="${CSS.escape(id)}"]`);
+  if (v) { const dur = isFinite(a.duration) && a.duration > 0 ? a.duration : +v.dataset.secs || 0, bars = v.querySelectorAll(".nc-wave i"), n = dur ? Math.round(Math.min(1, a.currentTime / dur) * bars.length) : 0; if (v._n !== n) { v._n = n; bars.forEach((b, i) => b.classList.toggle("on", i < n)) } }
+  voiceRun = requestAnimationFrame(voiceTick);
+}
+ncAudio.a.addEventListener("play", () => { voiceUi(); if (!voiceRun) voiceRun = requestAnimationFrame(voiceTick) });
 ncAudio.a.addEventListener("ended", () => { ncAudio.id = null; voiceUi() });
 async function toggleVoice(f) {
   const a = ncAudio.a;
@@ -3613,9 +3566,13 @@ const voiceIO = "IntersectionObserver" in window ? new IntersectionObserver(es =
 function watchVoices() { if (!voiceIO) return; voiceIO.disconnect(); for (const v of document.querySelectorAll("#chatlog .nc-voice")) if (v._file) voiceIO.observe(v) }
 function cycleRate() { ncAudio.rate = ncAudio.rate === 1 ? 1.5 : ncAudio.rate === 1.5 ? 2 : 1; ncAudio.a.playbackRate = ncAudio.rate; for (const s of document.querySelectorAll(".nc-speed")) s.textContent = ncAudio.rate + "×" }
 function voiceEl(f) {
+  const real = Array.isArray(f.wave) && f.wave.length > 8 && f.wave.length < 80 ? f.wave.map(n => 4 + Math.round(Math.max(0, Math.min(99, +n || 0)) / 99 * 22)) : null;
+  // tap the wave to jump there, like the play line of any player
+  const jump = e => { e.stopPropagation(); const a = ncAudio.a, r = e.currentTarget.getBoundingClientRect(), to = Math.max(0, Math.min(1, (e.clientX - r.left) / r.width));
+    if (ncAudio.id === f.id && !ncAudio.loading && isFinite(a.duration) && a.duration > 0) { a.currentTime = to * a.duration; voiceUi() } else if (ncAudio.id !== f.id) toggleVoice(f) };
   const v = el("div", { class: "nc-voice", "data-voice": f.id, "data-secs": f.voice || 0 },
     el("button", { type: "button", class: "nc-play", "aria-label": "Play voice message", "data-ic": "play", onclick: e => { e.stopPropagation(); toggleVoice(f) } }, nIc("play")),
-    el("span", { class: "nc-wave" }, waveOf(f.id).map(h => el("i", { style: `height:${h}px` }))),
+    el("span", { class: "nc-wave", onclick: jump }, (real || waveOf(f.id)).map(h => el("i", { style: `height:${h}px` }))),
     el("span", { class: "nc-vmeta" }, el("button", { type: "button", class: "nc-speed", onclick: e => { e.stopPropagation(); cycleRate() } }, ncAudio.rate + "×"), el("span", { class: "nc-vt" }, fmtSecs(f.voice))));
   v._file = f; return v;
 }
@@ -3904,7 +3861,7 @@ function renderLog(k, fresh) {
     ncPatch(log, out); return;
   }
   if (start) put(ncKeep("more", String(start), () => el("button", { type: "button", class: "nc-more", onclick: () => { const l = $("#chatlog"); ncKeepFromBottom = l.scrollHeight - l.scrollTop; ncShow[k] = ncCount(k) + 120; render() } }, `Show earlier messages (${start})`)));
-  if (!list.length && ((k.startsWith("p:") && !pcMsgs[k.slice(2)]) || (k.startsWith("dm:") && !dmMsgs[dmId(k.slice(3))]))) { ncPatch(log, out); return }   // still loading
+  if (!list.length && ((k.startsWith("p:") && !pcMsgs[k.slice(2)]) || (k.startsWith("dm:") && !dmMsgs[dmId(k.slice(3))]))) { put(ncKeep("skel", k, () => skelChat("Loading this chat"))); ncPatch(log, out); return }   // still loading
   if (!list.length) { put(el("div", { class: "nc-empty" }, k === "ideas" ? "No ideas yet. Tap Pitch to post the first one: the team votes on it right here." : u ? `No messages with ${firstOf(u)} yet. Say hi, only you two will see it.` : p ? `No messages yet. ${peopleLine(teamOf(p))} ${teamOf(p).length === 1 && teamOf(p)[0] !== me ? "is" : "are"} in this chat. Anyone who joins the team joins it too.` : "No messages yet. Say hi to the team.")); ncPatch(log, out); return }
   const others = chatMembers(k).filter(x => x !== me);
   const lastMine = [...all].reverse().find(m => m.by === me && !m.system && !m.sys && !m.idea);
@@ -3986,13 +3943,13 @@ function startReply(id) { chatReply = id; chatEdit = null; ncSheet = null; rende
 function updateSendBtn() {
   const b = $("#chat-send"), has = !!$("#chat-input").value.trim() || pending.length > 0 || !!chatEdit;
   // on a computer the round button is always Send, as in the laptop sample (a voice message is in the + menu there)
-  const want = chatEdit ? "check" : has || addWide() ? "send" : "mic";
+  const want = rec ? (rec.hold ? "mic" : "send") : chatEdit ? "check" : has || addWide() ? "send" : "mic";
   if (b.dataset.ic !== want) { b.dataset.ic = want; b.replaceChildren(nIc(want)) }
-  const lbl = chatEdit ? "Save" : want === "send" ? "Send" : "Record a voice message"; b.setAttribute("aria-label", lbl); b.title = lbl;
+  const lbl = rec ? (rec.hold ? "Recording. Let go to send" : "Send voice message") : chatEdit ? "Save" : want === "send" ? "Send" : "Record a voice message"; b.setAttribute("aria-label", lbl); b.title = lbl;
 }
 function renderComposer(k) {
   const p = projOfKey(k), canWrite = !p || inTeam(p), u = chatWith();
-  $("#chatform").hidden = !canWrite || !!rec; $("#nc-rec").hidden = !rec;
+  $("#chatform").hidden = !canWrite; recUi();
   const ro = $("#nc-readonly"); ro.hidden = canWrite;
   if (!canWrite) ro.replaceChildren(el("span", {}, `Only ${p.title}'s team can write here. You can read along.`), (p.joinReqs || {})[me] ? el("span", { class: "nc-sub" }, "You asked to join") : el("button", { class: "btn small primary", onclick: () => askToJoin(p) }, "Ask to join the team"));
   $("#chat-input").placeholder = pending.length ? (pending.length === 1 ? "Add a caption" : "Add a message") : k === "ideas" ? "Talk about the ideas" : u ? "Message " + firstOf(u) : "Message " + keyTitle(k);
@@ -4232,13 +4189,13 @@ function renderChat() {
   else if (!onChat) root.classList.remove("nc-lock");
   // fit the chat to the visible screen after this frame is drawn, when measuring costs nothing (measuring now made the browser lay out the half-built page)
   if (root.classList.contains("nc-full")) { if (!ncFitQ) ncFitQ = requestAnimationFrame(() => { ncFitQ = 0; ncFit() }) } else ncFit();
-  if (!onChat) { if (ncCur) { ncDrafts[ncCur] = $("#chat-input").value; ncCur = null; stopTyping(); if (rec) stopRec(false) } return }
+  if (!onChat) { if (ncCur) { ncDrafts[ncCur] = $("#chat-input").value; ncCur = null; stopTyping(); if (rec) stopRec(false, true) } return }
   if (k === "dm:" + me) { location.hash = "chat"; return }
   // switching chats: keep each chat's unfinished message, and remember where "New messages" starts
   let fresh = false;
   if (k !== ncCur) {
     if (ncCur) ncDrafts[ncCur] = $("#chat-input").value;
-    if (rec) stopRec(false);
+    if (rec) stopRec(false, true);
     stopTyping();
     ncCur = k; fresh = true; ncDividerSet = false; ncDivider = 0;
     ncFew = k && !wideChat() ? k : null;
@@ -4370,46 +4327,6 @@ $("#nc-fx").onclick = () => toggleFind(false);
 $("#nc-jump").onclick = () => { const l = $("#chatlog"); l.scrollTo({ top: l.scrollHeight, behavior: "smooth" }) };
 $("#chatlog").addEventListener("scroll", () => { const l = $("#chatlog"); $("#nc-jump").hidden = l.scrollHeight - l.scrollTop - l.clientHeight < 160 });
 $("#nc-scrim").onclick = () => { if (ncPitchOpen) openPitch(false); else closeSheet() };
-$("#nc-rec-x").onclick = () => stopRec(false);
-$("#nc-rec-send").onclick = () => stopRec(true);
-/* The mic button, like WhatsApp: hold it to record and let go to send (slide left to cancel),
-   or tap it to record hands-free and then tap Send or the bin. Holding never selects text or opens the
-   phone's pop-up menu. */
-let micG = null, micQuietUntil = 0;
-const micBtn = $("#chat-send");
-micBtn.addEventListener("mousedown", e => e.preventDefault());   // sending keeps the keyboard open, so you can go on writing
-micBtn.addEventListener("contextmenu", e => { if (micBtn.dataset.ic === "mic" || rec) e.preventDefault() });
-micBtn.addEventListener("pointerdown", e => {
-  if (micBtn.dataset.ic !== "mic" || rec || recStarting || e.button > 0) return;
-  e.preventDefault();   // keeps the message box from losing focus and stops long-press selection
-  const root = document.documentElement, g = micG = { x: e.clientX, id: e.pointerId, at: Date.now(), hold: false, cancel: false };
-  micQuietUntil = Date.now() + 2000;
-  root.classList.add("rec-press");
-  g.timer = setTimeout(() => { if (micG === g) { g.hold = true; root.classList.add("rec-hold") } }, 280);
-  const hint = $("#nc-rechint");
-  const move = ev => {
-    if (ev.pointerId !== g.id || !g.hold) return;
-    const dx = Math.min(0, ev.clientX - g.x); g.cancel = dx < -90;
-    root.style.setProperty("--rec-dx", Math.max(-120, dx) + "px"); hint.classList.toggle("go", g.cancel);
-  };
-  const end = ev => {
-    if (ev.pointerId !== g.id) return;
-    removeEventListener("pointermove", move); removeEventListener("pointerup", end); removeEventListener("pointercancel", end);
-    clearTimeout(g.timer); micG = null; micQuietUntil = Date.now() + 600;
-    root.classList.remove("rec-press", "rec-hold"); root.style.removeProperty("--rec-dx"); hint.classList.remove("go");
-    if (!g.hold) return;                       // a tap: keep recording until Send or the bin
-    if (ev.type === "pointercancel") return;   // the phone took over the touch (its microphone question): keep recording
-    const short = Date.now() - g.at < 700;
-    if (!rec) { recAbort = true; if (short) toast("Hold the mic while you talk, then let go to send"); return }
-    if (g.cancel) stopRec(false);
-    else if (short) { stopRec(false); toast("Hold the mic while you talk, then let go to send") }
-    else stopRec(true);
-  };
-  addEventListener("pointermove", move, { passive: true }); addEventListener("pointerup", end); addEventListener("pointercancel", end);
-  startRec();
-});
-// the tap that started a recording doesn't also count as a click (which would start a second one or press Send)
-document.addEventListener("click", e => { if (Date.now() < micQuietUntil && e.target.closest && e.target.closest("#chat-send, #nc-rec")) { e.preventDefault(); e.stopPropagation() } }, true);
 document.addEventListener("keydown", e => { if (e.key === "Escape" && route().view === "chat") { if (ncPitchOpen) openPitch(false); else if (ncSheet) closeSheet(); else if (ncInfo) { ncInfo = false; render() } } });
 // swipe a message to the right to reply, like WhatsApp
 (() => {
@@ -4660,7 +4577,7 @@ function previewClick(url, label) {
 }
 async function openLinkViewer(url, label, pv) {
   const lb = $("#lightbox"); lb.hidden = false;
-  const body = el("div", { class: "lb-body" }, el("p", {}, "Loading…"));
+  const body = el("div", { class: "lb-body" }, waitRing("Opening"));
   const close = () => { lb.hidden = true; lb.replaceChildren(); document.removeEventListener("keydown", esc) };
   const esc = e => { if (e.key === "Escape") close() };
   document.addEventListener("keydown", esc);
@@ -4725,7 +4642,7 @@ function enableZoom(body, lb, close) {
 }
 async function openViewer(f) {
   const lb = $("#lightbox"); lb.hidden = false; lb.style.opacity = "";
-  const first = localPics[f.id] || f.thumb, body = el("div", { class: "lb-body" }, first ? el("img", { src: first, alt: f.name, draggable: false }) : el("p", {}, "Loading\u2026"));
+  const first = localPics[f.id] || f.thumb, body = el("div", { class: "lb-body" }, first ? el("img", { src: first, alt: f.name, draggable: false }) : waitRing("Opening"));
   const close = () => { lb.hidden = true; lb.style.opacity = ""; lb.replaceChildren(); document.removeEventListener("keydown", esc) };
   const esc = e => { if (e.key === "Escape") close() };
   document.addEventListener("keydown", esc);
@@ -4735,13 +4652,13 @@ async function openViewer(f) {
     el("button", { class: "btn", onclick: () => downloadFile(f) }, "Download")), body);
   lb.onclick = e => { if (e.target === lb) close() };
   if (isPic(f) && !isPdf(f)) enableZoom(body, lb, close);
-  // while it comes in: how far along it is (a photo keeps its small preview)
-  const wait = !fileBlobs[f.id] && !first ? body.querySelector("p") : null;
-  if (wait) wait.textContent = "Getting the file…";
+  // while it comes in: a ring that fills (a photo keeps its small preview, with the ring over it)
+  let wait = null;
+  if (!fileBlobs[f.id]) { wait = first ? waitRing("") : body.querySelector(".wait-ring"); if (first) { wait.classList.add("over"); body.append(wait) } else wait.say("Getting the file") }
   try {
-    const url = await loadFile(f, pc => { if (wait && pc < 100) wait.textContent = `Getting the file… ${pc}%` });
-    if (lb.hidden) return;
-    if (wait) wait.textContent = isPdf(f) ? "Opening…" : "";
+    const url = await loadFile(f, pc => { if (wait && pc < 100) wait.pct(pc) });
+    if (lb.hidden || !body.isConnected) return;
+    if (wait) wait.pct(100);
     if (isPdf(f)) return await showPdf(url, body, lb);
     if (isText(f) && !isPic(f)) {
       const t = await (await fetch(url)).text();
@@ -5403,7 +5320,7 @@ function drawSizing() {
     el("p", { class: "bs-help" }, "Each teal size is suggested from similar tasks. Tap another size to change one. S 1 point, M 3, L 8, XL 15."),
     list.length ? el("div", { class: "bs-list" }, rows) : el("p", { class: "bs-help" }, "Every open task here has a size."),
     el("div", { class: "bs-foot" },
-      list.length ? el("button", { class: "btn primary", disabled: sizingBusy, onclick: save }, sizingBusy ? "Saving…" : `Save all ${list.length} size${list.length === 1 ? "" : "s"}`) : null,
+      list.length ? el("button", { class: "btn primary", disabled: sizingBusy, onclick: save }, sizingBusy ? busyLabel("Saving…") : `Save all ${list.length} size${list.length === 1 ? "" : "s"}`) : null,
       el("button", { class: "btn", onclick: closeSizing }, list.length ? "Later" : "Close")));
   const fresh = el("div", { id: "bs-sheet", class: "bs-sheet", onclick: e => { if (e.target.id === "bs-sheet") closeSizing() } }, body);
   if (sh) { const y = (sh.querySelector(".bs-list") || {}).scrollTop || 0; sh.replaceWith(fresh); const l = fresh.querySelector(".bs-list"); if (l) l.scrollTop = y } else document.body.append(fresh);
@@ -5508,7 +5425,7 @@ function meSizePage(box, p) {
   for (const [k, ts] of byPh) left.append(el("div", { class: "mt-h" }, el("h2", {}, k), el("span", {}, String(ts.length))), el("div", { class: "mx-card sz-list" }, ts.map(t => { const pk = sizingPick[t.id];
     return el("div", { class: "sz-row" }, el("span", { class: "sz-t" }, el("b", {}, t.text), el("small", {}, whoLine(t))),
       el("div", { class: "sz-seg", role: "group", "aria-label": `Size of ${t.text}` }, TASK_SIZES.map(z => el("button", { type: "button", "aria-pressed": String(pk.id === z.id), title: z.time, onclick: () => { sizingPick[t.id] = { id: z.id, n: 0, auto: false }; render() } }, z.id)))) })));
-  if (list.length) left.append(el("div", { class: "sz-foot" }, el("button", { class: "btn primary", disabled: sizingBusy, onclick: save }, sizingBusy ? "Saving…" : `Save all ${list.length} size${list.length === 1 ? "" : "s"}`), el("span", {}, "The team is asked to agree. Silence for a day counts as yes.")));
+  if (list.length) left.append(el("div", { class: "sz-foot" }, el("button", { class: "btn primary", disabled: sizingBusy, onclick: save }, sizingBusy ? busyLabel("Saving…") : `Save all ${list.length} size${list.length === 1 ? "" : "s"}`), el("span", {}, "The team is asked to agree. Silence for a day counts as yes.")));
   const right = el("aside", { class: "mx-card sz-key" }, el("b", { class: "sz-kh" }, "Pick how long it takes"), el("small", {}, "Longer than a week? Split it into smaller tasks."),
     ...TASK_SIZES.map(z => el("div", { class: "sz-k" }, el("b", {}, `${z.id} · ${z.pts} ${z.pts === 1 ? "pt" : "pts"}`), el("small", {}, `${z.name}: ${z.time.toLowerCase()}`))));
   box.append(el("div", { class: "sz-grid" }, left, right));

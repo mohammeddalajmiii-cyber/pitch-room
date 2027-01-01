@@ -101,7 +101,7 @@ function planEditDraft(box, p, m) {
   box.append(el("div", { class: "pm-stages" }, m.stages.map(stage),
     el("button", { type: "button", class: "pm-newstage", onclick: () => { const s = planStage("", [planTask("")]); m.stages.push(s); redraw("pm-s" + s.id) } }, nIc("plus"), "Add a stage")),
     el("p", { class: "pm-foot" }, "Sizes: S up to 2 hours · M up to 1 day · L 1 to 3 days · XL up to a week. You can give tasks to people after you save."),
-    el("div", { class: "pm-bar" }, sum, el("button", { type: "button", class: "btn primary", disabled: !!m.busy, onclick: () => planSave(p, m) }, m.busy ? "Saving…" : "Save plan")));
+    el("div", { class: "pm-bar" }, sum, el("button", { type: "button", class: "btn primary", disabled: !!m.busy, onclick: () => planSave(p, m) }, m.busy ? busyLabel("Saving…") : "Save plan")));
 }
 
 function planSave(p, m) {

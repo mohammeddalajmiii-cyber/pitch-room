@@ -45,7 +45,7 @@ async function saveOut(o) {
 // src: { blob, name, type, w, h, thumb, url, prep } (prep is the photo being made smaller, started when it was picked)
 function sendFile(k, src, extra = {}) {
   const fid = uid(), url = src.url || URL.createObjectURL(src.blob);
-  const m = outMsg(k, { ...extra, file: { id: fid, name: src.name, type: src.type, size: src.blob.size, parts: 0, ...(src.w ? { w: src.w, h: src.h } : {}), ...(src.thumb ? { thumb: src.thumb } : {}), ...(src.voice ? { voice: src.voice } : {}) } });
+  const m = outMsg(k, { ...extra, file: { id: fid, name: src.name, type: src.type, size: src.blob.size, parts: 0, ...(src.w ? { w: src.w, h: src.h } : {}), ...(src.thumb ? { thumb: src.thumb } : {}), ...(src.voice ? { voice: src.voice } : {}), ...(src.wave ? { wave: src.wave } : {}) } });
   const pic = /^image\//.test(src.type) && !src.plain;
   if (pic) localPics[fid] = url;
   fileBlobs[fid] = src.blob; fileCache[fid] = Promise.resolve(src.voice || !pic ? URL.createObjectURL(src.blob) : url);   // opening, playing or saving it needs no download
@@ -128,7 +128,7 @@ function ncSendUi(node, m) {
   }
   if (st === "up") { const v = node.querySelector(".up .v"); if (v) v.style.strokeDashoffset = String(RING * (1 - outPct(o))) }
   // a message you just sent rises into place, once
-  if (o && !o.shown) { o.shown = true; if (performance.now() - o.born < 900) { node.classList.add("fly"); node.addEventListener("animationend", () => node.classList.remove("fly"), { once: true }) } }
+  if (o && !o.shown) { o.shown = true; if (o.src && o.src.from && performance.now() - o.born < 900) flyFrom(node, o.src.from); else if (performance.now() - o.born < 900) { node.classList.add("fly"); node.addEventListener("animationend", () => node.classList.remove("fly"), { once: true }) } }
 }
 
 /* picking photos: they're measured and made smaller while you look at them, so pressing send has nothing to wait for */

@@ -442,7 +442,7 @@ function renderCoEditor(box, r) {
   const ed = coOpen(r);
   if (!ed) {
     box.dataset.k = ""; box.classList.remove("co-has-bar"); box.replaceChildren(coBackSales(),
-      el("div", { class: "mx-card mx-empty" }, el("b", {}, coLoaded ? "This one was deleted" : "Loading…"), coLoaded ? el("span", {}, "It's no longer in the list.") : null));
+      coLoaded ? el("div", { class: "mx-card mx-empty" }, el("b", {}, "This one was deleted"), el("span", {}, "It's no longer in the list.")) : skelRows(5));
     return;
   }
   const edit = canMakeDocs(), key = (ed.s.id || "new-" + ed.s.type) + (edit ? ":e" : ":v");
@@ -454,7 +454,7 @@ function renderCoEditor(box, r) {
   const wrap = el("div", { class: "co-ed" + (edit ? "" : " view") }), form = el("div", { class: "co-form-col" }), prev = el("div", { class: "co-prev-col" });
   wrap.append(form, prev); box.append(wrap);
   coHead(box);
-  prev.append(el("div", { class: "co-prev-h" }, el("span", {}, "Preview"), el("span", { class: "co-small" }, "The PDF looks exactly like this")), el("div", { class: "co-pages", id: "co-pages" }, el("div", { class: "co-wait" }, "Getting the preview ready…")));
+  prev.append(el("div", { class: "co-prev-h" }, el("span", {}, "Preview"), el("span", { class: "co-small" }, "The PDF looks exactly like this")), el("div", { class: "co-pages", id: "co-pages" }, skelPaper("Getting the preview ready")));
   if (!edit) { form.append(coViewSummary(s)); coPreview(); coBar(box); return }
   if (ed.restored) form.append(el("div", { class: "sp-line co-restored" }, el("span", {}, "Your unsaved " + coKind(s.type) + " is back."),
     el("button", { class: "btn small", onclick: () => { coDropDraft(); coEd = { s: coBlank(s.type), dirty: false }; box.dataset.k = ""; render() } }, "Start over")));
@@ -596,12 +596,12 @@ function coPreview() {
     const s = { ...coEd.s, number: coEd.s.number || coNextNumber(coEd.s) };
     // only where it can be seen: the column beside the form, or the Preview sheet on phones
     for (const b of document.querySelectorAll("#co-pages, #simple-sheet .co-pages")) if (b.offsetParent !== null || b.closest("#simple-sheet")) b.replaceChildren(...k.pages(s, coCfg()));
-  }).catch(() => { for (const b of document.querySelectorAll("#co-pages, #simple-sheet .co-pages")) b.replaceChildren(el("div", { class: "co-wait" }, "The preview didn't load. Check your connection, then ", el("button", { class: "co-quiet", onclick: coPreview }, "try again"), ".")) });
+  }).catch(() => { for (const b of document.querySelectorAll("#co-pages, #simple-sheet .co-pages")) b.replaceChildren(failCard("The preview didn't load", "Check your internet connection, then try again.", () => { b.replaceChildren(skelPaper("Getting the preview ready")); coPreview() })) });
 }
 function coShowPreview() {
   openSimpleSheet("Preview", body => {
     // drawn once; a redraw of the page behind only refreshes the pages, without flashing
-    if (!body.querySelector(".co-pages")) body.replaceChildren(el("div", { class: "co-pages" }, el("div", { class: "co-wait" }, "Getting the preview ready…")));
+    if (!body.querySelector(".co-pages")) body.replaceChildren(el("div", { class: "co-pages" }, skelPaper("Getting the preview ready")));
     coPreview();
   });
 }

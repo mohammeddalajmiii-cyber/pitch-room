@@ -81,7 +81,7 @@ function claudeSettings() {
       el("p", { class: "label", style: plain }, "Only tap Allow if you just pressed Connect in your own Claude. Never for a link someone sent you."),
       !base ? el("p", { class: "label", style: plain }, isAdmin ? "Set up the connector first (below), then press Connect in Claude again." : `The connector isn't set up yet. Ask ${ADMIN_NAME}.`) : null,
       el("div", { class: "row", style: "gap:8px" },
-        el("button", { class: "btn primary", disabled: claudeBusy || !base, onclick: claudeAllow }, claudeBusy ? "Connecting…" : "Allow"),
+        el("button", { class: "btn primary", disabled: claudeBusy || !base, onclick: claudeAllow }, claudeBusy ? busyLabel("Connecting…") : "Allow"),
         el("button", { class: "btn quiet", disabled: claudeBusy, onclick: claudeCancel }, "Cancel"))));
   }
 
@@ -130,7 +130,7 @@ function claudeSettings() {
         el("li", {}, el("b", {}, "Open Cloudflare"), el("span", {}, "The same free account as the alert server."), el("a", { class: "btn small", href: "https://dash.cloudflare.com", target: "_blank", rel: "noopener noreferrer" }, "Open Cloudflare")),
         el("li", {}, el("b", {}, "Create a Worker"), el("span", {}, "Workers & Pages › Create › Create Worker (Start with Hello World). Name it:"), copyBox("pitch-room-claude", "Name copied"), el("span", {}, "Then click Deploy.")),
         el("li", {}, el("b", {}, "Copy the connector code"), el("span", {}, "It comes with your own secret key filled in. Don't share it or put it on GitHub."),
-          el("div", { class: "row", style: "gap:6px" }, el("button", { class: "btn small primary", disabled: claudeCodeBusy, onclick: getCode }, claudeCodeBusy ? "Making it…" : "Copy connector code"), el("button", { class: "btn small quiet", onclick: dl }, "Download it instead"))),
+          el("div", { class: "row", style: "gap:6px" }, el("button", { class: "btn small primary", disabled: claudeCodeBusy, onclick: getCode }, claudeCodeBusy ? busyLabel("Making it…") : "Copy connector code"), el("button", { class: "btn small quiet", onclick: dl }, "Download it instead"))),
         el("li", {}, el("b", {}, "Paste it into the Worker"), el("span", {}, "Click Edit code, select everything and delete it, paste, then click Deploy.")),
         el("li", {}, el("b", {}, "Paste the Worker's address here"), el("span", {}, "It's on the Worker's page, like https://pitch-room-claude.yourname.workers.dev"),
           el("div", { class: "row", style: "gap:8px" }, inp, el("button", { class: "btn small primary", onclick: save }, "Save and test"))),

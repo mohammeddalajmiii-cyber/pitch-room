@@ -306,7 +306,7 @@ function renderClient() {
   const first = (myProfile && myProfile.name || "").split(" ")[0];
   const cp = myCP.find(c => c.id === cSel);
   if (myCP.length > 1) box.append(el("div", { class: "seg seg-wide", role: "group", "aria-label": "Your projects", style: "margin:12px 0" }, myCP.map(c => el("button", { "aria-pressed": String(c.id === cSel), onclick: () => { cSel = c.id; render() } }, c.title))));
-  if (!cp) { box.append(el("h1", { class: "c-hello" }, first ? `Hi ${first}` : "Hi"), el("div", { class: "empty" }, "Loading your project…")); return }
+  if (!cp) { box.append(el("h1", { class: "c-hello" }, first ? `Hi ${first}` : "Hi"), skelPage("Loading your project")); return }
   box.append(...clientPage(cp, { first, posts: myCPosts[cp.id] || [] }),
     chatComposer("c-msg", "Message the Ardent Creative Studios team", t => write(() => setDoc(doc(db, "cposts", uid()), { pid: cp.id, by: me, name: myProfile.name, photo: myProfile.photo || "", team: false, text: t, at: Date.now() }))),
     el("div", { class: "row", style: "margin-top:22px" }, el("span", { class: "label", style: "text-transform:none;letter-spacing:0" }, "Signed in as " + (myProfile.email || "")), el("span", { class: "spacer" }),
@@ -416,7 +416,7 @@ function accessSection() {
         (c.github || "") ? el("button", { class: "btn small quiet", onclick: () => copyText(c.github, "Username copied") }, "Copy @" + c.github) : null,
         el("span", { class: "spacer" }), el("button", { class: "btn small quiet", onclick: () => { creatorStep = null; render() } }, "Done"))));
   }
-  if (!teamLoaded) sec.append(el("p", { class: "label" }, "Loading…"));
+  if (!teamLoaded) sec.append(skelRows(3));
 
   const joined = new Set(Object.values(people).map(p => (p.email || "").toLowerCase()).filter(Boolean));
   const row = (key, label, badge, onRemove, locked) => el("div", { class: "teamrow" }, el("span", { class: "teammail" }, label), badge,

@@ -262,7 +262,8 @@ function stats(leads) {
 function renderPartnerGroupTeam(box, gid) {
   box.append(el("button", { class: "back", onclick: () => { phTab = "people"; location.hash = "partners" } }, "← Partners"));
   const g = pGroups.find(x => x.id === gid);
-  if (!g) { box.append(el("div", { class: "empty" }, pLoaded ? "This group isn't here anymore." : "Loading…")); return }
+  if (!g && !pLoaded) { box.append(skelRows(5)); return }
+  if (!g) { box.append(el("div", { class: "empty" }, "This group isn't here anymore.")); return }
   const leads = pLeads.filter(l => l.gid === gid), people = pMembers.filter(m => m.gid === gid);
   if (pgTab === "updates") pSetSeen(gid);
   const unread = partnerUnread(gid);
@@ -497,7 +498,7 @@ function renderPortalNow() {
   const box = $("#pv"); box.replaceChildren();
   const first = partnerName().split(" ")[0];
   if (v === "projects") { renderPartnerProjects(box); return }
-  if (!pGroup) { box.append(el("div", { class: "empty" }, pGroupGone ? "Your group was closed. Message the Ardent Creative Studios team." : "Loading your group…")); return }
+  if (!pGroup) { box.append(pGroupGone ? el("div", { class: "empty" }, "Your group was closed. Message the Ardent Creative Studios team.") : skelPage("Loading your group")); return }
 
   if (v === "leads") { box.classList.add("phub"); renderPartnerHome(box) } else box.classList.remove("phub");
   if (v === "updates") renderPartnerChat(box, dmWith);
@@ -563,8 +564,8 @@ function renderPartnersHub(box) {
       el("button", { class: "btn", disabled: !pGroups.length, onclick: () => phSheetNumbers({}) }, nIc("plus"), "Add numbers"),
       isAdmin ? el("button", { class: "btn primary", onclick: () => phSheetPartner({}) }, nIc("plus"), "Add a partner") : null)));
   if (pErr === "rules") { box.append(rulesCard(true)); return }
-  if (pErr === "network") box.append(el("p", { class: "status warn" }, "Can't reach the partner area. Check your connection."));
-  if (!pLoaded) { box.append(el("div", { class: "empty" }, "Loading…")); return }
+  if (pErr === "network") { const f = failCard("The sales pages didn't load", "Check your internet connection, then try again.", () => location.reload()); box.append(f); if (!pGroups.length) return }
+  if (!pLoaded) { box.append(skelRows(6)); return }
   if (!pGroups.length) { box.append(el("div", { class: "ph-card ph-first" }, el("h3", {}, "Start with a country"), el("p", { class: "ph-sub" }, "Each country gets a group: its partners, its numbers to call, a group chat, info and files. Partners only ever see their own country."), phNewCountry())); return }
 
   const leads = phGid ? pLeads.filter(l => l.gid === phGid) : pLeads;
@@ -1050,7 +1051,7 @@ function renderPartnerChat(box, dmWith) {
       ...(list.length ? [el("p", { class: "label", style: "margin:10px 2px 0;text-transform:none;letter-spacing:0" }, "Tap a name above to message that person privately.")] : []));
     return;
   }
-  if (!who) { box.append(el("div", { class: "empty" }, "Loading…")); return }
+  if (!who) { box.append(skelChat()); return }
   const nm = who.n || "Ardent Creative Studios", tt = t || {};
   box.append(el("div", { class: "chat-who" }, postAv(who.p), el("span", { class: "who-n" }, el("b", {}, nm), el("span", { class: "rolebadge" }, "Ardent Creative Studios")), el("span", { class: "who-lock" }, "\u{1F512} only you two see this")));
   if (pDmOff) box.append(el("p", { class: "label", style: "margin:0 2px 8px;text-transform:none;letter-spacing:0" }, "Private messages aren't switched on yet. Ask the team to update the database rules."));

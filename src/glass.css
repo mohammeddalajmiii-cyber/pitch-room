@@ -1916,3 +1916,111 @@ html:not([data-theme="light"]) .nc-fail{color:#FFB3A6}
 .upchip::after{content:"";position:absolute;left:0;right:0;bottom:0;height:3px;background:linear-gradient(90deg,var(--accent) var(--p,0%),transparent 0)}
 .upchip>*{opacity:.66}
 @media (prefers-reduced-motion:reduce){.nc-m.fly,.nc-tick.in,.nc .att-chip{animation:none}.up circle.v{transition:none}}
+/* ===== voice messages: the bar you talk into (voice.js) =====
+   It opens in the message box's own place, and the mic button never leaves the finger. */
+.sr-only{position:absolute!important;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+#chatform{position:relative}
+.nc-rec,.nc-halo,.rec-lock{--red:#C4473A}
+html:not([data-theme="light"]) .nc-rec{--red:#FF9384}
+.nc-rec{display:none;position:absolute;left:0;right:54px;bottom:calc(50% - 23px);height:46px;z-index:4;align-items:center;gap:10px;padding:0 16px;border-radius:23px;color:var(--ink);background:var(--rec-bg);box-shadow:inset 0 0 0 1.5px var(--rec-line);overflow:hidden}
+:root[data-theme="light"]{--rec-bg:#F8FCFB;--rec-line:rgba(15,106,98,.22)}
+:root:not([data-theme="light"]){--rec-bg:#16403D;--rec-line:rgba(159,221,211,.24)}
+[data-rec] .nc-rec{display:flex}
+[data-rec="hold"] .nc-rec>*,[data-rec="free"] .nc-rec>.nc-recx{animation:recin .2s cubic-bezier(.2,.85,.25,1)}
+@keyframes recin{from{opacity:0;transform:translateX(18px)}}
+.nc-recdot{width:10px;height:10px;border-radius:50%;background:var(--red);flex:none;animation:recdot 1.3s ease-in-out infinite!important}
+@keyframes recdot{50%{opacity:.28}}
+.rec-wait .nc-recdot{background:var(--muted)}
+.nc-rect{font-variant-numeric:tabular-nums;font-weight:700;font-size:15px;min-width:34px;flex:none}
+.nc-recwave{flex:1;min-width:0;width:0;height:28px;color:var(--rec-ink);opacity:calc(1 - var(--rc,0)*2.2)}
+:root[data-theme="light"]{--rec-ink:#0F6A62}
+:root:not([data-theme="light"]){--rec-ink:#9FDDD3}
+.nc-rechint{display:none;align-items:center;gap:2px;font-size:13.5px;font-weight:600;color:var(--muted);white-space:nowrap;flex:none;translate:calc(var(--rx,0px)*.8) 0;opacity:calc(1 - var(--rc,0))}
+.nc-rechint .nic{width:15px;height:15px;animation:rechint 1.5s ease-in-out infinite}
+@keyframes rechint{50%{transform:translateX(-4px)}}
+[data-rec="hold"] .nc-rechint{display:inline-flex}
+.nc-recx{display:none;width:44px;height:44px;margin:0 -6px 0 -14px;border:0;background:none;color:var(--ink);border-radius:50%;place-items:center;cursor:pointer;flex:none}
+.nc-recx .nic{width:21px;height:21px}
+[data-rec="free"] .nc-recx,[data-rec="gone"] .nc-recx{display:grid}
+/* cancelled: everything slides to the bin, the bin takes it, the message box is back */
+[data-rec="gone"] .nc-rec{animation:recbar .42s ease-in forwards}
+[data-rec="gone"] .nc-rec>:not(.nc-recx){animation:recaway .2s ease-in forwards!important}
+[data-rec="gone"] .nc-recx{color:var(--red);animation:recbin .36s cubic-bezier(.3,1.4,.5,1)}
+@keyframes recaway{to{opacity:0;transform:translateX(-60px)}}
+@keyframes recbin{0%{transform:scale(.6)}55%{transform:scale(1.25) rotate(-9deg)}100%{transform:none}}
+@keyframes recbar{0%,62%{opacity:1}100%{opacity:0}}
+/* the mic under the finger: it grows at once, follows the slide, and glows with the voice */
+html #chat-send#chat-send{z-index:6;position:relative;transition:scale .18s cubic-bezier(.2,1.2,.35,1),translate .2s cubic-bezier(.2,.85,.25,1)!important}
+html [data-rec="hold"] #chat-send#chat-send{scale:1.5;translate:var(--rx,0) var(--ry,0);transform:none!important;transition:scale .18s cubic-bezier(.2,1.2,.35,1)!important}
+.nc-halo{position:absolute;right:0;bottom:calc(50% - 22px);width:44px;height:44px;border-radius:50%;z-index:5;pointer-events:none;opacity:0;background:var(--rec-ink);scale:1;transition:opacity .16s,scale .18s;will-change:transform}
+[data-rec="hold"] .nc-halo{opacity:.2;scale:1.5;translate:var(--rx,0) var(--ry,0)}
+[data-rec="free"] .nc-halo{opacity:.2}
+.rec-wait .nc-halo{opacity:0!important}
+.rec-lock{position:absolute;right:0;bottom:calc(50% + 46px);width:44px;height:84px;border-radius:22px;z-index:5;pointer-events:none;display:grid;justify-items:center;align-content:space-between;padding:13px 0 14px;color:var(--ink);background:var(--rec-bg);box-shadow:inset 0 0 0 1.5px var(--rec-line),0 10px 22px -12px rgba(8,60,56,.45);opacity:0;transform:translateY(16px) scale(.9);transition:opacity .14s,transform .18s cubic-bezier(.2,.85,.25,1)}
+.rec-lock .nic{width:19px;height:19px;translate:0 calc(var(--rl,0)*6px)}
+.rec-lock i{width:9px;height:9px;border:solid currentColor;border-width:2px 0 0 2px;border-radius:1px;rotate:45deg;opacity:.6;animation:reclock 1.5s ease-in-out infinite}
+@keyframes reclock{50%{transform:translate(-3px,-3px)}}
+[data-rec="hold"]:not(.rec-wait) .rec-lock{opacity:calc(1 - var(--rc,0)*1.6);transform:translateY(calc(var(--rl,0)*-10px));transition-delay:.22s,.22s}
+[data-rec="gone"] .rec-lock{transition:none}
+/* the bubble: loading and sending both show on the play button itself, so nothing moves when they end */
+.nc-play{position:relative}
+.nc-play.busy::after{content:"";position:absolute;inset:-4px;border-radius:50%;border:2.5px solid transparent;border-top-color:currentColor;border-right-color:currentColor;color:var(--rec-ink);opacity:.9;animation:ringturn .8s linear infinite}
+.nc-m.mine .nc-play.busy::after{color:#fff}
+html .nc-m.mine .nc-b.nc-b .nc-play .nic,html .nc-m.mine .nc-b.nc-b .nc-play .nic svg{color:#0F6A62!important}
+.nc-wave{cursor:pointer}
+.nc-wave i{transition:opacity .1s}
+html .nc-voice.nc-voice>.up{position:absolute;left:0;top:50%;right:auto;bottom:auto;width:36px;height:36px;margin:-18px 0 0;background:rgba(255,255,255,.16)}
+html .nc-voice.nc-voice>.up>svg{inset:0;width:36px;height:36px}
+[data-send="up"] .nc-play{visibility:hidden}
+@media (prefers-reduced-motion:reduce){.nc-rec,.nc-rec *,.rec-lock i{animation:none!important}html #chat-send#chat-send,.rec-lock,.nc-halo{transition:none!important}}
+
+/* ===== loading: one look everywhere (loading.js) ===== */
+@keyframes ringturn{to{transform:rotate(360deg)}}
+@keyframes skin2{from{opacity:0}}
+.ring{display:inline-block;width:16px;height:16px;border-radius:50%;border:2px solid currentColor;border-right-color:transparent;border-bottom-color:transparent;opacity:.85;flex:none;animation:ringturn .8s linear infinite}
+.busy-l{display:inline-flex;align-items:center;gap:9px}
+:root[data-theme="light"]{--sk:rgba(13,90,83,.1);--sk-card:rgba(255,255,255,.72);--sk-veil:rgba(244,250,249,.75)}
+:root:not([data-theme="light"]){--sk:rgba(196,232,226,.11);--sk-card:rgba(196,232,226,.05);--sk-veil:rgba(8,36,35,.6)}
+.toast{width:max-content}
+.lightbox{background:rgba(5,24,23,.96)!important}
+/* shown only when something really takes a moment: what answers at once never flashes it */
+.skel{position:relative;overflow:hidden;animation:skin2 .2s ease-out .12s backwards}
+.skel::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(100deg,transparent 20%,var(--sk-veil) 50%,transparent 80%);transform:translateX(-100%);animation:skpass 1.5s ease-in-out infinite}
+@keyframes skpass{60%,100%{transform:translateX(100%)}}
+.wt{display:block;background:var(--sk);border-radius:8px;max-width:100%}
+.wt-ic{width:40px;height:40px;border-radius:14px;flex:none}
+.wt-card{background:var(--sk-card);border-radius:22px;padding:18px;display:grid;gap:14px;align-content:start}
+.wt-row{display:flex;align-items:center;gap:13px;min-height:52px}
+.wt-row+.wt-row{border-top:1px solid var(--line);padding-top:14px}
+.wt-row>div{flex:1;display:grid;gap:9px}
+.wt-head{display:grid;gap:12px;padding:8px 2px 20px}
+.wt-tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:12px}
+.wt-cols{display:grid;gap:12px}
+.wt-chat{display:flex;flex-direction:column;gap:9px;padding:16px 2px;margin-top:auto;width:100%;box-sizing:border-box}
+.wt-chat .wt{border-radius:20px 20px 20px 6px;max-width:420px}
+.wt-chat .b{align-self:flex-end;border-radius:20px 20px 6px 20px}
+.wt-paper{background:#fff;border-radius:10px;aspect-ratio:210/297;padding:12% 10%;display:grid;gap:13px;align-content:start;box-shadow:0 10px 26px -18px rgba(8,40,38,.5);--sk:rgba(13,90,83,.1);--sk-veil:rgba(255,255,255,.8)}
+.wt-paper>span{height:14px}
+@media (min-width:1024px){.wt-cols{grid-template-columns:1.5fr 1fr;align-items:start}#app-wait{padding-top:12px}}
+#app-wait:empty{display:none}
+html.app-wait #app>section[id^="view-"]{display:none!important}
+.wait-ring{display:grid;justify-items:center;gap:14px;color:#fff}
+.wait-ring svg{width:52px;height:52px;animation:ringturn .9s linear infinite}
+.wait-ring circle{fill:none;stroke:currentColor;stroke-width:3.5;opacity:.2}
+.wait-ring .v{opacity:1;stroke-linecap:round;transition:stroke-dashoffset .3s ease-out}
+.wait-ring.fills svg{animation:none;transform:rotate(-90deg)}
+.wait-ring p{margin:0;font-size:15px;font-weight:600;color:#fff}.wait-ring p:empty{display:none}
+.wait-ring.over{position:absolute;left:50%;top:50%;margin:-34px 0 0 -34px;width:68px;height:68px;border-radius:50%;background:rgba(6,28,27,.6);place-content:center;gap:0;pointer-events:none;animation:skin2 .2s ease-out .15s backwards}
+.wait-ring.over svg{width:44px;height:44px}
+.lb-body{position:relative}
+.fail-card{display:grid;justify-items:center;gap:8px;text-align:center;max-width:380px;margin:clamp(28px,12vh,120px) auto;padding:0 20px;color:var(--ink)}
+.fail-card b{font-size:19px;letter-spacing:-.01em}
+.fail-card p{margin:0;color:var(--muted);font-size:15px;line-height:1.5}
+.fail-ic{display:grid;place-items:center;width:56px;height:56px;border-radius:50%;background:var(--accent-soft);color:var(--accent);margin-bottom:6px}
+.fail-ic .nic{width:24px;height:24px}
+.fail-btns{display:flex;gap:10px;margin-top:10px;flex-wrap:wrap;justify-content:center}
+.broke{display:none!important}
+.bt-line{display:block;width:120px;height:3px;border-radius:2px;margin:6px auto 0;overflow:hidden;background:var(--sk)}
+.bt-line i{display:block;width:44px;height:100%;border-radius:2px;background:var(--accent);animation:btline 1.15s ease-in-out infinite}
+@keyframes btline{from{transform:translateX(-46px)}to{transform:translateX(122px)}}
+@media (prefers-reduced-motion:reduce){.skel::after{animation:none;opacity:0}.ring,.wait-ring svg,.nc-play.busy::after{animation-duration:2.4s}.bt-line i{animation-duration:3s}}
