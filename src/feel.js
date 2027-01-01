@@ -39,7 +39,7 @@ function lensEnsure() {
 function lensTarget() {
   const n = feelNav(); if (!n) return null;
   if (lens.drag && lens.drag.on) return { x: lens.drag.x, w: lens.drag.w };
-  const V = !feelPhone(), b = (V ? null : lens.hover) || n.querySelector('.tab[aria-selected="true"]');
+  const V = !feelPhone(), b = (V ? null : lens.hover) || [...n.querySelectorAll('.tab[aria-selected="true"]')].find(x => x.offsetParent);
   if (!b || b.offsetParent === null) return null;
   // on a computer the places stand in a column, so the lens moves up and down instead
   if (V) return { x: b.offsetTop, w: b.offsetHeight, l: b.offsetLeft, ww: b.offsetWidth };
@@ -56,7 +56,7 @@ function lensFrame() {
   // inside the frame made the browser lay the whole page out an extra time while the new page was opening
   const now = performance.now();
   if ((lens.drag && lens.drag.on) || (!lens.tc && !lens.placed)) { lens.tc = lensTarget(); lens.tcAt = now }
-  else if ((!lens.tc || (feelPhone() && now - (lens.tcAt || 0) > 90)) && !lens.mq) lens.mq = setTimeout(() => { lens.mq = 0; const v = lensTarget(); if (v) lens.tc = v; lens.tcAt = performance.now(); if (!lens.raf) lens.raf = requestAnimationFrame(lensFrame) }, 0);
+  else if ((!lens.tc || (feelPhone() && now - (lens.tcAt || 0) > 90)) && !lens.mq) lens.mq = setTimeout(() => { lens.mq = 0; const v = lensTarget(); lens.tc = v; if (!v && lens.el) { lens.el.style.opacity = "0"; lens.placed = false } lens.tcAt = performance.now(); if (v && !lens.raf) lens.raf = requestAnimationFrame(lensFrame) }, 0);
   const t = lens.tc; if (!t) { if (!lens.mq) lens.el.style.opacity = "0"; return }
   const V = !feelPhone(); if (lens.v !== V) { lens.v = V; lens.placed = false; lens.el.style.cssText = "" }
   lens.el.style.opacity = "1";

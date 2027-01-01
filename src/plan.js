@@ -45,7 +45,7 @@ function planHome(box, p) {
     el("div", { class: "pm-ways" },
       card("sheet", "Use a template", `Start from how you worked before, then change it for ${who}.`, ["Ready-made plans with tasks", "Or copy a past project's plan"], "Pick a template", () => planOpen(p, "pick"), true),
       card("bulb", "Create a new plan", "Start from a blank page and write it your way.", ["Name your own stages", "Add tasks and sizes as you go"], "Start from blank", () => { planBlank(p); render(); scrollTo(0, 0) })),
-    el("p", { class: "pm-foot" }, "Already wrote it with Claude or the assistant? ", el("button", { type: "button", class: "linkbtn", onclick: () => openImport(p) }, "Import a plan")));
+    el("p", { class: "pm-foot" }, "Already wrote it with Claude?", el("button", { type: "button", class: "linkbtn", onclick: () => openImport(p) }, "Import a plan")));
 }
 
 /* ----- pick a template ----- */

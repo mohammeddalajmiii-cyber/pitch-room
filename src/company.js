@@ -126,6 +126,8 @@ function coKit() {
 
 /* ---------- small pieces ---------- */
 const coBack = (href, label) => el("div", { class: "sp-top" }, el("a", { class: "pp-back", href }, nIc("back"), label));
+// quotations and invoices live in Sales, so their pages go back there
+const coBackSales = () => el("div", { class: "sp-top" }, el("a", { class: "pp-back", href: "#partners", onclick: () => { phTab = "docs" } }, nIc("back"), "Sales"));
 const coRow = (icon, label, val, href, attn) => el("a", { class: "setrow2", href }, icon ? el("span", { class: "seticon2 s3", "aria-hidden": "true" }, IC[icon] != null ? i3(icon, 32) : i3("doc", 32)) : null,
   el("span", { class: "setrow2-name" }, label), val ? el("span", { class: "setrow2-val" + (attn ? " attn" : "") }, val) : null, el("span", { class: "chev2", "aria-hidden": "true" }, "›"));
 const coKick = (t, extra) => el("div", { class: "mx-k" }, el("span", {}, t), extra || null);
@@ -176,7 +178,7 @@ function renderCompany() {
   box.classList.remove("co-has-bar");
   box.dataset.k = part; box.replaceChildren();
   if (CO_PARTS[part]) {
-    box.append(coBack("#company", "Company"), el("header", { class: "sp-head" }, el("h1", {}, CO_PARTS[part])));
+    box.append(part === "docs" ? coBackSales() : coBack("#company", "Company"), el("header", { class: "sp-head" }, el("h1", {}, CO_PARTS[part])));
     const body = el("div", { class: "sp-part co-part" }); box.append(body);
     return ({ profile: coProfile, prices: coPrices, brand: coBrand, docs: coAllDocs, details: coDetailsPage })[part](body);
   }
@@ -410,8 +412,8 @@ function coDetailsPage(body) {
   } });
   const inp = (id, label, val, ph, type) => el("label", { class: "co-f" }, el("span", {}, label),
     el("input", { id, name: id, value: val || "", placeholder: ph || "", type: type || "text", disabled: !edit, autocomplete: "off" }));
-  for (const [h, fs] of CO_FIELDS) form.append(el("fieldset", { class: "mx-card co-fs" }, el("legend", {}, h), fs.map(([k, l, ph]) => inp("cd-" + k, l, coDetails[k], ph))));
-  form.append(el("fieldset", { class: "mx-card co-fs" }, el("legend", {}, "The official PDFs"),
+  for (const [h, fs] of CO_FIELDS) form.append(el("fieldset", { class: "mx-card co-fs co-pair" }, el("legend", {}, h), fs.map(([k, l, ph]) => inp("cd-" + k, l, coDetails[k], ph))));
+  form.append(el("fieldset", { class: "mx-card co-fs co-pair" }, el("legend", {}, "The official PDFs"),
     el("span", { class: "co-small" }, "The PDFs are already in Pitch Room (see Files on the Company page). Only paste a link here to use a newer version from Google Drive instead. Leave it empty to keep the built-in file."),
     CO_LINKS.map(([k, l]) => inp("cl-" + k, l, (coDetails.links || {})[k], "https://", "url"))));
   if (edit) form.append(el("button", { class: "btn primary co-save", type: "submit" }, "Save details"));
@@ -439,7 +441,7 @@ const coDropDraft = () => { try { localStorage.removeItem("pr-codraft") } catch 
 function renderCoEditor(box, r) {
   const ed = coOpen(r);
   if (!ed) {
-    box.dataset.k = ""; box.classList.remove("co-has-bar"); box.replaceChildren(coBack("#company", "Company"),
+    box.dataset.k = ""; box.classList.remove("co-has-bar"); box.replaceChildren(coBackSales(),
       el("div", { class: "mx-card mx-empty" }, el("b", {}, coLoaded ? "This one was deleted" : "Loading…"), coLoaded ? el("span", {}, "It's no longer in the list.") : null));
     return;
   }
@@ -448,7 +450,7 @@ function renderCoEditor(box, r) {
   if (box.dataset.k === key && box.querySelector(".co-ed")) { coHead(box); return }
   box.dataset.k = key; box.replaceChildren();
   const s = ed.s, isQ = () => s.type === "quote";
-  box.append(coBack(location.hash === "#company-docs" ? "#company-docs" : "#company", "Company"), el("header", { class: "sp-head co-head" }));
+  box.append(coBackSales(), el("header", { class: "sp-head co-head" }));
   const wrap = el("div", { class: "co-ed" + (edit ? "" : " view") }), form = el("div", { class: "co-form-col" }), prev = el("div", { class: "co-prev-col" });
   wrap.append(form, prev); box.append(wrap);
   coHead(box);
@@ -531,7 +533,7 @@ function renderCoEditor(box, r) {
   if (s.id && isAdmin) more.append(el("button", { type: "button", class: "linkdel co-del", onclick: e => {
     if (!e.currentTarget.classList.contains("sure")) { e.currentTarget.classList.add("sure"); e.currentTarget.textContent = "Delete " + (s.number || "it") + "? Tap again"; return }
     const id = s.id, keep = coDocs[id], kind = coKind(s.type);
-    coEd = null; location.hash = "company";
+    coEd = null; phTab = "docs"; location.hash = "partners";
     write(() => setDoc(doc(db, "meta", "cdocs"), { items: { [id]: DEL() } }, { merge: true })).then(ok => ok && toastAction(cap(kind) + " deleted", "Undo", () => write(() => setDoc(doc(db, "meta", "cdocs"), { items: { [id]: keep } }, { merge: true }), "Brought back"), 8000));
   } }, "Delete this " + coKind(s.type)));
   form.append(el("button", { type: "button", class: "tmore", "aria-expanded": String(coMoreOpen), onclick: e => { coMoreOpen = !coMoreOpen; more.hidden = !coMoreOpen; e.currentTarget.setAttribute("aria-expanded", String(coMoreOpen)); e.currentTarget.lastChild.textContent = coMoreOpen ? "Less" : "Number, dates, terms" } },

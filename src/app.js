@@ -61,15 +61,9 @@ let toastT;
 function toast(m, ms) {
   const t = $("#toast");
   t.replaceChildren(el("span", {}, m));
-  // a message about something going wrong gets a "Send to AI" button that explains it and how to fix it
-  if (canUseAssistant() && /\b(error|fail(ed|s)?|couldn['’]t|wasn['’]t allowed|denied|went wrong|busy|check your|stuck)\b/i.test(String(m))) {
-    t.appendChild(el("button", {
-      class: "btn small primary",
-      onclick: () => {
-        t.hidden = true;
-        triggerUniversalProblemAI("this message", `I just got this message on the ${route().view} page: "${m}". Explain why it happened in Pitch Room and how to fix it right away.`);
-      }
-    }, "Ask the assistant"));
+  // a message about something going wrong gets a button that asks Help what it means
+  if (canUseHelp() && /\b(error|fail(ed|s)?|couldn['’]t|wasn['’]t allowed|denied|went wrong|busy|check your|stuck)\b/i.test(String(m))) {
+    t.appendChild(el("button", { class: "btn small primary", onclick: () => { t.hidden = true; openHelp({ ask: `I got this message: "${m}". What do I do?` }) } }, "Ask Help"));
     ms = Math.max(ms || 2200, 5000);
   }
   t.hidden = false;
@@ -83,12 +77,11 @@ const pctOf = (d, t) => t ? Math.round(d / t * 100) : 0;
 
 /* ---------- routing ---------- */
 
-const VIEWS = ["me", "ideas", "projects", "chat", "partners", "skills", "settings", "money", "project", "agent", "company"];
+const VIEWS = ["me", "ideas", "projects", "chat", "partners", "skills", "settings", "money", "project", "company"];
 function route(hash) {
   const h = (hash == null ? location.hash : hash).replace(/^#/, "");
-  // the agent: #agent (all chats), #agent-p-<chat> (a private chat), #agent-s-<project>-<chat> (a project team's chat)
-  if (h.startsWith("agent-p-")) return { view: "agent", cid: h.slice(8) };
-  if (h.startsWith("agent-s-")) { const [pid, cid] = h.slice(8).split("-"); return { view: "agent", pid, cid } }
+  // the Agent page is gone (Jan 2027): old links to it open Help and fixes, where Help is
+  if (h === "agent" || h.startsWith("agent-")) return { view: "settings", sub: "help" };
   // Money and its parts each have their own address, so the phone's back button works: #money, #money-month, #money-rules…
   if (h === "money") return { view: "money", tab: "overview" };
   if (h.startsWith("money-")) return { view: "money", tab: h.slice(6) };
@@ -116,13 +109,12 @@ function route(hash) {
 function show() {
   if (partnerMode) { renderPortal(); return }
   if (clientMode) { renderClient(); return }
-  const r = route(); const tabView = r.view === "project" ? "projects" : r.view === "skills" ? "me" : r.view;
+  const r = route(); const tabView = r.view === "project" ? "projects" : r.view === "skills" ? "me" : r.view === "company" && /^(doc|docs|new)$/.test(r.part || "") ? "partners" : r.view;
   for (const b of document.querySelectorAll("#app .tab")) b.setAttribute("aria-selected", b.dataset.view === tabView);
   for (const k of VIEWS) $("#view-" + k).hidden = r.view !== k;
   // on a computer, as in the laptop sample, the project list stays in a column beside the open project
   const split = pjSplitOn(r); document.documentElement.classList.toggle("pj-split", split);
   if (split) $("#view-projects").hidden = false;
-  { const pr = $("#pj-rest"); if (pr) pr.hidden = !(split && r.view === "projects") }
   if (r.tab) moneyTab = r.tab;
   if (r.task) { projTab = "tasks"; taskFilter[r.id] = null; onlyMine = false; openTask = "p:" + r.task; showTaskAt = r.task }
   render();
@@ -476,6 +468,7 @@ function sideFoot(pic) {
     box = el("div", { class: "side-foot", id: "side-foot" },
       el("button", { type: "button", class: "sf-row", onclick: e => { e.stopPropagation(); $("#search-btn").click() } }, ic(ico3d("search", 24)),el("span", {}, "Search"), el("kbd", {}, "Ctrl K")),
       el("button", { type: "button", class: "sf-row", id: "sf-alerts", onclick: e => { e.stopPropagation(); $("#bell").click() } }, ic(ico3d("bell", 24)),el("span", {}, "Alerts"), el("i", { class: "count", hidden: true })),
+      el("button", { type: "button", class: "sf-row", id: "sf-help", onclick: e => { e.stopPropagation(); asstOpen ? closeHelp() : openHelp() } }, ic(ico3d("help", 24)), el("span", {}, "Help")),
       el("button", { type: "button", class: "sf-me", onclick: e => { e.stopPropagation(); $("#me-btn").click() } }, el("img", { class: "av", alt: "" }), el("span", { class: "sf-who" }, el("b", {}), el("small", {}, "Profile and skills")), el("span", { class: "sf-dots", "aria-hidden": "true" }, "···")));
     nav.append(box);
   }
@@ -489,6 +482,7 @@ function sideFoot(pic) {
 function topBar3d() {
   const sb = $("#search-btn"), bl = $("#bell"), meb = $("#me-btn"); if (!sb || !bl || !meb || sb.dataset.d3) return;
   sb.dataset.d3 = "1"; sb.innerHTML = ico3d("search", 24);
+  const hb = el("button", { type: "button", class: "bell", id: "tb-help", "aria-label": "Help", title: "Help", onclick: e => { e.stopPropagation(); openHelp() } }); hb.innerHTML = ico3d("help", 24); sb.before(hb);
   const svg = bl.querySelector("svg"); if (svg) svg.outerHTML = ico3d("bell", 24); else bl.insertAdjacentHTML("afterbegin", ico3d("bell", 24));
   meb.before(el("button", { type: "button", class: "tb-add", id: "tb-add", "aria-label": "New", title: "New", onclick: e => { e.stopPropagation(); openAdd() } }, el("span", { "aria-hidden": "true" }, "+")));
 }
@@ -525,7 +519,6 @@ function renderAll() {
   if (r.view === "money") renderMoneyPage();
   if (r.view === "company") renderCompany();
   if (r.view === "me") renderMe();
-  if (r.view === "agent") { agWire(); renderAgent() } else if (document.documentElement.classList.contains("ag-lock")) { document.documentElement.classList.remove("ag-lock"); $("#view-agent").style.height = "" }
   if (r.view === "partners") renderPartnersTeam(r.gid); else if (leadOpen) renderLeadDrawer();
   { const pu = pGroups.reduce((a, g) => a + partnerUnread(g.id), 0); const pc = $("#c-partners"); pc.hidden = !pu; pc.textContent = pu > 9 ? "9+" : pu }
   { const v = rulesNow().version || 1, need = dealProjects().length && ((people[me] || {}).moneyAgreed || {}).version !== v ? 1 : 0;
@@ -534,8 +527,7 @@ function renderAll() {
   const open = myTasks().filter(x => !x.t.done && !x.closed && (x.personal || !isBlocked(x.p, x.t))).length; const mc = $("#c-mine"); mc.hidden = !open; mc.textContent = open;
   renderAlerts();
   pushTick();
-  renderAssistant();
-  renderUniversalProblemPop();
+  renderHelp();
   const meAv = $("#me-av"); const src = (people[me] || {}).pic || (myProfile && myProfile.photo) || (people[me] || {}).photo || initialsAv(me); if (meAv.getAttribute("src") !== src) meAv.src = src;
   sideFoot(src); topBar3d();
   sheetCleanup();
@@ -659,9 +651,10 @@ function projMoreList(box, p, ctx) {
   const row = (icon, title, value, k, attn) => el("button", { class: "setrow2", onclick: go(k) }, el("span", { class: "seticon2", "aria-hidden": "true" }, i3(title === "Team" ? "users" : W3[icon] || (IC[icon] ? icon : "gear"), 32)),
     el("span", { class: "setrow2-name" }, title), value ? el("span", { class: "setrow2-val" + (attn ? " attn" : "") }, value) : null, el("span", { class: "chev2", "aria-hidden": "true" }, "›"));
   box.append(el("section", { class: "setgroup sp-parts" }, el("div", { class: "setlist2" },
-    row("list", "Plan", st.list.length ? `${st.list.length} ${st.list.length === 1 ? "stage" : "stages"}` : "Not made yet", "plan", !st.list.length && planner),
-    row("cal", "Meetings", up ? `${up} coming up` : past ? `${past} past · none coming up` : "None yet", "notes", !!up),
-    inTeam(p) ? row("users", "Client", nm ? `${nm} new` : "Their page", "client", !!nm) : null,
+    // on a computer these three are tabs of their own, so More doesn't say them twice
+    addWide() ? null : row("list", "Plan", st.list.length ? `${st.list.length} ${st.list.length === 1 ? "stage" : "stages"}` : "Not made yet", "plan", !st.list.length && planner),
+    addWide() ? null : row("cal", "Meetings", up ? `${up} coming up` : past ? `${past} past · none coming up` : "None yet", "notes", !!up),
+    inTeam(p) && !(addWide() && clientOf(p)) ? row("users", "Client", nm ? `${nm} new` : "Their page", "client", !!nm) : null,
     row("file", "Files and links", links ? String(links) : "", "files"),
     row("users", "Team", reqs && planner ? `${reqs} asked to join` : `${team.length} ${team.length === 1 ? "person" : "people"}`, "team", !!(reqs && planner)),
     planner || ctx.joined ? row("gear", "Settings", p.status === "completed" ? "Completed" : isPaused(p) ? "On hold" : "Name and status", "settings") : null)));
@@ -700,7 +693,16 @@ function planSplit(body, p, st) {
 
 // The Plan on a phone, as in the sample: each stage's options (date, move, rename, hold, delete) fold behind Stage options,
 // so a stage shows its name, its tasks and the box to add one, not five links and an empty date field
-function planTidy(body) {
+let planShut = {};   // "project|stage" -> true when closed by hand, false when opened by hand
+function planTidy(body, p, st) {
+  const secs = [...body.querySelectorAll(".pstages > section.phase[id]")], cur = st && st.cur ? st.cur.i : -1;
+  // only the stage you're in starts open (and one with no tasks yet, so its first ones can be added)
+  if (st && secs.length > 1 && secs.length === st.list.length) secs.forEach((x, i) => {
+    const k = p.id + "|" + st.list[i].ph.id, h = x.querySelector(":scope > .phase-h"); if (!h || h.querySelector("input")) return;
+    const shut = k in planShut ? planShut[k] : i !== cur && (st.list[i].tasks || []).length > 0;
+    const b = el("button", { type: "button", class: "pl-tog", "aria-expanded": String(!shut), "aria-label": "Show " + st.list[i].ph.name, onclick: () => { const s = !x.classList.contains("pl-shut"); planShut[k] = s; x.classList.toggle("pl-shut", s); b.setAttribute("aria-expanded", String(!s)) } }, meIc(ME_IC.down));
+    x.classList.toggle("pl-shut", shut); h.append(b);
+  });
   for (const x of body.querySelectorAll(".pstages > section.phase")) {
     const tools = x.querySelector(":scope > .phase-tools"); if (!tools) continue;
     const f = el("details", { class: "pl-opts" }, el("summary", {}, "Stage options", meIc(ME_IC.down))); tools.replaceWith(f); f.append(tools); x.append(f);
@@ -728,7 +730,7 @@ function renderProjectPart(box, p, part, ctx) {
   const back = el("a", { class: "pp-back sp-backto", href: "#project-" + p.id, onclick: () => { planEdit = null } }, nIc("back"), p.title);
   box.append(el("div", { class: "sp-top" }, back), el("header", { class: "sp-head" }, el("h1", {}, PROJ_PARTS[part] || "")));
   const body = el("div", { class: "sp-part" }); box.append(body);
-  if (part === "plan") { if (canPlan(p) && planEdit !== p.id) planEdit = p.id; body.append(planBody(p, { st: stageMap(p), planPage: true })); planTidy(body);
+  if (part === "plan") { if (canPlan(p) && planEdit !== p.id) planEdit = p.id; const st = stageMap(p); body.append(planBody(p, { st, planPage: true })); planTidy(body, p, st);
     // while a plan is being made, its own title and way back are the only ones on screen
     if (body.querySelector(".pm")) { box.querySelector(".sp-head").remove(); if (body.querySelector(".pm .pp-back")) box.querySelector(".sp-top").remove() }
     return }
@@ -1145,7 +1147,7 @@ function importPanel(p) {
   ta.addEventListener("input", () => { st.text = ta.value; if (st.preview) { st.preview = null; render() } });
   const box = el("section", { class: "idea importbox" },
     el("div", { class: "row" }, el("h3", {}, "Import a plan"), el("span", { class: "spacer" }), el("button", { class: "x", "aria-label": "Close", onclick: () => { st.open = false; render() } }, "✕")),
-    el("p", { style: "margin:0;font-size:14px" }, "Paste a plan from Claude or the assistant. Each phase starts with PHASE:, each task starts with a dash. Who, due date, priority, skill and steps are optional, separated by |."),
+    el("p", { style: "margin:0;font-size:14px" }, "Paste a plan from Claude. Each phase starts with PHASE:, each task starts with a dash. Who, due date, priority, skill and steps are optional, separated by |."),
     el("details", {}, el("summary", { class: "linkbtn" }, "Show an example"),
       el("pre", { class: "fmt" }, PLAN_FORMAT),
       el("button", { class: "btn small", onclick: async e => { try { await navigator.clipboard.writeText(PLAN_FORMAT); toast("Example copied") } catch { toast("Select the example and copy it") } } }, "Copy example")),
@@ -1209,8 +1211,7 @@ function renderWeek(box, p, members) {
   else if (!mine || editCheckin === p.id) {
     const f = id => el("textarea", { id: `ci-${id}-${p.id}`, class: "noteinput", rows: "2", maxlength: "800" });
     const did = f("did"), next = f("next"), blk = f("blk");
-    if (checkinDraft && checkinDraft.pid === p.id && !did.value) { did.value = checkinDraft.did; next.value = checkinDraft.next; blk.value = checkinDraft.blockers }
-    else if (mine && !did.value) { did.value = mine.did || ""; next.value = mine.next || ""; blk.value = mine.blockers || "" }
+    if (mine && !did.value) { did.value = mine.did || ""; next.value = mine.next || ""; blk.value = mine.blockers || "" }
     box.append(el("section", { class: "idea checkin-form" },
       el("p", { style: "margin:0" }, "Takes a minute. Helps everyone know where things are."),
       el("label", { class: "tlabel", for: did.id }, "What did I do this week?"), did,
@@ -1220,7 +1221,7 @@ function renderWeek(box, p, members) {
         mine ? el("button", { class: "btn quiet", onclick: () => { editCheckin = null; render() } }, "Cancel") : null,
         el("button", { class: "btn primary", onclick: () => {
           if (!did.value.trim() && !next.value.trim()) return toast("Write at least what you did or what's next");
-          editCheckin = null; checkinDraft = null;
+          editCheckin = null;
           write(() => upd(p.id, { [`checkins.${wk}.${me}`]: { did: did.value.trim(), next: next.value.trim(), blockers: blk.value.trim(), at: Date.now() } }), "Check-in saved");
         } }, "Save check-in"))));
   }
@@ -1600,14 +1601,6 @@ const catChip = i => { const cs = catsOf(i); return cs.length > 1 ? el("span", {
 const clientOf = p => (p && (p.client || (p.money || {}).client)) || "";
 const clientLine = c => el("div", { class: "clientline" }, el("span", { class: "tlabel" }, "Client"), el("span", {}, c));
 
-// "Help me think": improve what you've typed, or brainstorm with you if the form is empty
-$("#f-help").addEventListener("click", () => {
-  const t = $("#f-title").value.trim(), d = $("#f-pitch").value.trim(), c = $("#f-client").value.trim();
-  asstOpen = true; alertsOpen = false; asstTplOpen = false;
-  if (!t && !d) { if (c) { runAssistant(`Ideas for ${c}`, { prompt: `Brainstorm 5 ideas we could pitch to this client (things they'd actually pay for): ${c}\nThink about their customers, what they lose money or time on, and what their competitors don't do yet. ${CREATIVE}\n${IDEA_FORMAT}` }); return }
-    runAssistant("Brainstorm new ideas", { prompt: `Brainstorm 5 fresh project ideas our team could build and sell in Egypt. ${CREATIVE}\n${IDEA_FORMAT}` }); return }
-  askAboutIdea({ title: t || "my idea", pitch: d, client: c });
-});
 $("#compose").addEventListener("submit", ev => {
   ev.preventDefault();
   const title = $("#f-title").value.trim(), pitch = $("#f-pitch").value.trim();
@@ -1636,8 +1629,7 @@ function renderIdeas(all, removed) {
       el("div", { class: "row" }, el("h3", { style: "flex:1 1 auto;min-width:0" }, i.title), catChip(i)),
       i.client ? clientLine(i.client) : null,
       i.pitch ? el("p", {}, i.pitch) : null,
-      el("div", { class: "row", style: "gap:8px" }, el("div", { class: "by", style: "flex:1 1 auto" }, av(i.author), "Pitched by ", name(i.author)),
-        el("button", { class: "btn quiet small", onclick: () => askAboutIdea(i) }, "✦ Make it stronger")),
+      el("div", { class: "row", style: "gap:8px" }, el("div", { class: "by", style: "flex:1 1 auto" }, av(i.author), "Pitched by ", name(i.author))),
       el("div", { class: "vote" }, vb("keep", "Keep", k), vb("drop", "Drop", d), el("span", { class: "spacer" }), verdict),
       el("div", { class: "row" },
         el("span", { class: "spacer" }),
@@ -1697,21 +1689,25 @@ function needsMe() {
   return { checks, due };
 }
 const HEALTH_ORDER = { stuck: 0, attn: 1, new: 2, ok: 3, hold: 4, done: 5 };
-function pjSplitOn(r) { return matchMedia("(min-width:1024px)").matches && !partnerMode && !clientMode && (r.view === "project" || (r.view === "projects" && r.sub !== "new")) }
+function pjSplitOn(r) { return matchMedia("(min-width:1024px)").matches && !partnerMode && !clientMode && r.view === "project" }
 matchMedia("(min-width:1024px)").addEventListener("change", () => { try { show() } catch { } });
-// beside the list when no project is open: what needs you, in a sentence, and the button to start one
-function pjRest(text) {
-  let n = $("#pj-rest"); if (!n) { n = el("div", { id: "pj-rest", class: "pj-rest" }); $("#view-projects").after(n) }
-  n.hidden = route().view !== "projects";
-  n.replaceChildren(el("h2", {}, text), el("button", { class: "btn primary", onclick: () => { location.hash = "new-project" } }, nIc("plus"), "Client project"));
+// which list (active, on hold, done) shows follows where you came to: a project opens beside its own list, Projects opens on the active ones
+let pjAt = "";
+function pjFollow() {
+  const h = location.hash; if (h === pjAt) return; pjAt = h;
+  const r = route(), p = r.view === "project" && ideas.find(x => x.id === r.id);
+  if (p) projShow = p.status === "completed" ? "done" : isPaused(p) ? "hold" : "active";
+  else if (h === "#projects-done") projShow = "done";
+  else if (r.view === "projects" && addWide()) projShow = "active";   // a phone goes back to the list it came from
+  if (r.view === "project" && !p) pjAt = "";   // not loaded yet: look again on the next draw
 }
 function renderProjects(all) {
   const box = $("#projects"); box.replaceChildren();
   if (route().sub === "new") { catEls.projects.replaceChildren(); renderNewProject(box); return }
-  if (location.hash === "#projects-done") projShow = "done";
+  pjFollow();
   const done = ideas.filter(i => i.status === "completed").sort((a, b) => (b.completedAt || 0) - (a.completedAt || 0));
   const live = all.filter(p => !isPaused(p)), held = all.filter(isPaused);
-  const pick = id => () => { projShow = id; if (location.hash === "#projects-done" && id !== "done") location.hash = "projects"; else { render(); scrollTo(0, 0) } };
+  const pick = id => () => { projShow = id; if (location.hash === "#projects-done" && id !== "done") { pjAt = "#projects"; location.hash = "projects" } else { render(); scrollTo(0, 0) } };
   // the other lists are quiet links under this one
   const foot = () => el("div", { class: "pj-foot" }, [["active", `Projects (${live.length})`], ["hold", `On hold (${held.length})`], ["done", `Done (${done.length})`]]
     .filter(([id]) => id !== projShow).map(([id, l]) => el("button", { class: "linkbtn", onclick: pick(id) }, l)));
@@ -1741,16 +1737,18 @@ function renderProjects(all) {
     const mineAll = need.reduce((n, p) => n + mineN(p), 0);
     const lede = need.length ? `${mineAll} ${mineAll === 1 ? "task" : "tasks"} for you in ${need.length} ${need.length === 1 ? "project" : "projects"}.` : "Nothing here needs you right now.";
     box.append(el("p", { class: "pg-sub td-lede" }, lede));
-    if (pjSplitOn(route())) pjRest(need.length ? `${need.length} ${need.length === 1 ? "project needs" : "projects need"} you. Pick one from the list to open it.` :"Nothing needs you. Pick a project to look around.");
     if (need.length) box.append(el("div", { class: "mx-k" }, el("span", {}, "Needs you"), el("span", { class: "tl-n" }, String(need.length))), el("div", { class: "pj-stack" }, need.map(projCard2)));
-    if (rest.length) box.append(el("div", { class: "mx-k" }, el("span", {}, "The rest"), el("span", { class: "tl-n" }, String(rest.length))), el("div", { class: "pj-stack" }, rest.map(projCard2)));
+    if (rest.length) box.append(el("div", { class: "mx-k" }, el("span", {}, "Nothing needed from you"), el("span", { class: "tl-n" }, String(rest.length))), el("div", { class: "pj-stack" }, rest.map(projCard2)));
+    // the full page on a computer has room for the paused ones too
+    const full = addWide() && route().view === "projects";
+    if (full && held.length) box.append(el("div", { class: "mx-k" }, el("span", {}, "On hold"), el("span", { class: "tl-n" }, String(held.length))), el("div", { class: "pj-stack" }, held.map(projCard2)));
     const heldMine = held.reduce((n, p) => n + mineN(p), 0), voting = ideas.filter(i => i.status === "voting");
     // a computer, as in the laptop sample: a 3D symbol, the name, and the count on the right
     const W = addWide(), S3 = { pause: "hold3", check: "check3", bulb: "bulb" };
     const row = (ic, t, n, sub, fn) => el("button", { class: "tl-proj pj-row", onclick: fn }, W ? el("span", { class: "pj-ic pj-s3" }, i3(S3[ic], 30)) : el("span", { class: "pj-ic" }, nIc(ic)),
       el("span", { class: "pj-rt" }, el("b", {}, W ? t : `${t} (${n})`), sub ? el("span", {}, sub) : null), W ? el("span", { class: "pj-n" }, String(n)) : null, meIc(ME_IC.chev));
     box.append(el("div", { class: "mx-card tl-projs pj-rows" },
-      row("pause", "On hold", held.length, heldMine ? `${heldMine} ${heldMine === 1 ? "task needs" : "tasks need"} you there` : "", pick("hold")),
+      full ? null : row("pause", "On hold", held.length, heldMine ? `${heldMine} ${heldMine === 1 ? "task needs" : "tasks need"} you there` : "", pick("hold")),
       row("check", "Done", done.length, "", pick("done")),
       row("bulb", "Ideas in the vote", voting.length, voting.filter(needsMyVote).length ? `${voting.filter(needsMyVote).length} waiting for your vote` : "", () => { location.hash = "chat-ideas" }))); }
   return;
@@ -1791,7 +1789,7 @@ function renderNewProject(box) {
     el("div", { class: "np-intro" }, el("h1", {}, "New client project"), el("p", {}, "The client already said yes, so there's no vote. Pick a plan, and change anything after.")),
     el("div", { class: "np-f" }, el("label", { for: "np-client" }, "Client"), client),
     el("div", { class: "np-f" }, el("label", { for: "np-title" }, "Project name (optional)"), title),
-    el("div", { class: "np-f" }, el("span", { class: "np-k", id: "np-plan-l" }, "Plan"),
+    el("div", { class: "np-f np-pf" }, el("span", { class: "np-k", id: "np-plan-l" }, "Plan"),
       el("div", { class: "np-plans", role: "radiogroup", "aria-labelledby": "np-plan-l" }, PROJECT_PLANS.map(x => el("button", { class: "np-plan", role: "radio", "aria-checked": String(x.id === plan.id), onclick: () => { npPlan = x.id; render() } },
         el("span", { class: "rd", "aria-hidden": "true" }),
         el("span", {}, el("b", {}, x.name), el("span", { class: "s" }, x.stages.length ? x.stages.map(s => s[0]).join(" → ") : x.line || "Start empty and write your own stages and tasks"),
@@ -2671,6 +2669,7 @@ function taskRead(p, t, key, ph) {
   box.append(list);
   box.append(el("h3", { class: "tr-h3" }, "Notes"), notesBlock(p, t, key));
   if (taskFilesOf(t).length) box.append(el("h3", { class: "tr-h3" }, "Files"), taskFilesBlock(p, t, key));
+  if (!t.done && canUseHelp()) box.append(el("button", { type: "button", class: "linkbtn tr-stuck", onclick: () => openHelp({ task: [p, t] }) }, nIc("help"), "Stuck? Ask Help"));
   const foot = taskFoot(p, t, key, can); if (foot) box.append(foot);
   return box;
 }
@@ -2718,7 +2717,6 @@ function taskDetail(p, t, key) {
   const checkNow = inCheck(t) || (!t.done && t.changes && t.changes.text);
   (checkNow ? box : more).append(checkField(p, t, key, field, set));
 
-  const solve = hardTaskPopBanner(p, t); if (solve) more.append(solve);   // asking the assistant is there, just not shouting at the top
 
   const people = assignees(t);
   if (planner) {
@@ -3655,10 +3653,6 @@ function makeTask(k, m) {
     ncToBottom = true; await sendMsg(k, { task: { pid: p.id, tid, text, from: m.id } });
   }, `Task added to ${p.title}`);
 }
-function askAboutMsg(m) {
-  asstOpen = true; alertsOpen = false; render();
-  setTimeout(() => { const i = document.getElementById("asst-input"); if (i) { i.value = `About this message from ${chatName(m.by)}: “${(m.text || msgSummary(m)).slice(0, 500)}”\n`; i.focus(); i.dispatchEvent(new Event("input")) } }, 80);
-}
 
 /* the list of chats */
 function chatRows() {
@@ -3744,14 +3738,11 @@ function renderChatList(cur, rows) {
   const sec = (t, n) => el("div", { class: "nc-sech" }, el("h3", {}, t), n != null ? el("span", { class: "meta" }, String(n)) : null);
   const fold = (t, rs) => { const key = t.split(" (")[0], d = el("details", { class: "nc-fold", ontoggle: e => { e.currentTarget.open ? ncFoldOpen.add(key) : ncFoldOpen.delete(key) } }, el("summary", {}, el("span", {}, t), nIc("down")), group(rs)); if (ncFoldOpen.has(key)) d.open = true; return d };
   if (ncFilter === "all" && !q) {
-    // on a computer, as in the laptop sample: Needs you (Ideas, the team chats and anything unread), Pinned (the Agent), Recent, then Start a conversation
+    // on a computer, as in the laptop sample: Needs you (Ideas, the team chats and anything unread), Recent, then Start a conversation
     const needs = list.filter(r => r.kind === "ideas" || r.kind === "team" || (r.unread && !r.muted));
     const byNew = (a, b) => (b.at || 0) - (a.at || 0) || a.title.localeCompare(b.title);
     const recent = list.filter(r => !needs.includes(r) && r.last).sort(byNew), quietL = list.filter(r => !needs.includes(r) && !r.last).sort((a, b) => a.title.localeCompare(b.title));
-    const agentRow = el("button", { type: "button", class: "nc-row nc-agent", onclick: () => { location.hash = "agent" } }, el("span", { class: "nc-av agent" }, i3("spark", 28)),
-      el("span", { class: "nc-rmain" }, el("span", { class: "nc-cname" }, el("span", { class: "t" }, "Agent")), el("span", { class: "nc-cprev" }, "With your teams · tasks, projects and money")));
     out.push(grp("Needs you"), group(needs.sort((a, b) => (a.kind === "ideas" ? -1 : b.kind === "ideas" ? 1 : 0) || (a.kind === "team" ? -1 : b.kind === "team" ? 1 : 0) || byNew(a, b))));
-    out.push(grp("Pinned"), el("div", { class: "nc-group" }, agentRow));
     if (recent.length) out.push(el("p", { class: "nc-grp" }, "Recent ", el("span", { class: "nc-gn" }, String(recent.length))), group(recent));
     if (quietL.length) out.push(grp("Start a conversation"), group(quietL));
   } else if (ncFilter === "all" && !q) {
@@ -4106,7 +4097,6 @@ function renderSheet(k) {
     const i = m.idea, own = isAdmin || i.author === me;
     sh.replaceChildren(...[el("div", { class: "nc-grab" }), el("div", { class: "nc-sheeth" }, nIc("bulb"), el("b", { dir: "auto" }, i.title)), el("div", { class: "nc-acts" }, ...[
       A("reply", "Talk about this idea", () => startReply(m.id), "your reply quotes it"),
-      canUseAssistant() ? A("sparkle", "Make it stronger", () => { closeSheet(); askAboutIdea(i) }, "with the assistant") : null,
       A("fwd", "Share it in another chat", () => { ncFwd = m.id; render() }),
       isProj(i) ? A("folder", "Open the project", () => { closeSheet(); location.hash = "project-" + i.id }) : null,
       own && i.status !== "approved" && i.status !== "completed" ? el("div", { class: "quietline" }) : null,
@@ -4126,7 +4116,6 @@ function renderSheet(k) {
       A("task", p && canPlan(p) ? "Make it a task" : "Save as my task", () => { closeSheet(); makeTask(k, m) }),
       A("pin", pinned ? "Unpin" : k.startsWith("dm:") ? "Pin for both of you" : "Pin for everyone", () => { closeSheet(); setPin(k, pinned ? null : m) }),
       A("fwd", "Forward", () => { ncFwd = m.id; render() }),
-      canUseAssistant() ? A("sparkle", "Ask the assistant about it", () => { closeSheet(); askAboutMsg(m) }) : null,
       mine ? el("div", { class: "quietline" }) : null,
       mine && m.text && !m.poll ? A("edit", "Edit", () => { chatEdit = m.id; chatReply = null; ncSheet = null; const i = $("#chat-input"); i.value = m.text; autoGrow(i); render(); i.focus(); i.setSelectionRange(i.value.length, i.value.length) }) : null,
       mine ? (chatDel === m.id
@@ -4350,7 +4339,6 @@ $("#nc-q").addEventListener("input", () => render());
 $("#nc-bulb").onclick = () => openPitch(true);
 $("#nc-pitch-x").onclick = () => openPitch(false);
 $("#compose").addEventListener("submit", () => setTimeout(() => { if (!$("#f-title").value) { openPitch(false); ncToBottom = true; render() } }, 0));
-$("#f-help").addEventListener("click", () => openPitch(false));
 $("#nc-new").onclick = () => { if (matchMedia("(min-width: 1024px)").matches) return newMsgWin(); ncFilter = "dm"; $("#nc-q").value = ""; render(); toast("Pick someone to message") };
 // a window in the laptop sample's style: a title, stacked fields with labels, one wide button
 function sampleWin(title, body, onClose) {
@@ -5470,12 +5458,28 @@ function meTasksPage(box) {
   box.append(el("div", { class: "sp-top" }, el("a", { class: "pp-back", href: "#me" }, nIc("back"), "Today")),
     el("header", { class: "cg-head mt-head" }, el("div", {}, el("h1", {}, "All my tasks"), el("p", {}, work.length ? `${work.length} coming up, ${projs.length === 1 ? `all in ${projs[0]}` : `in ${projs.length} projects`}. ${!dated ? "None has a due date." : dated === work.length ? "All have due dates." : `${dated} ${dated === 1 ? "has" : "have"} a due date.`}${checks.length ? ` ${checks.length} ${checks.length === 1 ? "task waits" : "tasks wait"} for your check.` : ""}` : "Nothing is open for you.")),
       el("button", { class: "btn sh-add", onclick: () => openAdd({}) }, nIc("plus"), "Add task")));
-  const groups = new Map();
-  if (checks.length) groups.set("To check", checks);
-  for (const x of work) { const k = x.personal ? "Just for me" : x.phase || x.p.title; if (!groups.has(k)) groups.set(k, []); groups.get(k).push(x) }
-  const grid = el("div", { class: "mt-grid" });
-  for (const [k, xs] of groups) grid.append(el("section", { class: "mt-sec" }, el("div", { class: "mt-h" }, el("h2", {}, k), el("span", {}, String(xs.length))), el("div", { class: "mx-card mt-list" }, xs.map(myTaskRow))));
-  box.append(groups.size ? grid : el("div", { class: "empty" }, "No open tasks. Press New to add one."));
+  // what's pressing on the left, what's coming on the right
+  const sec = ([k, xs]) => el("section", { class: "mt-sec" }, el("div", { class: "mt-h" }, el("h2", {}, k), el("span", {}, String(xs.length))), el("div", { class: "mx-card mt-list" }, xs.map(myTaskRow)));
+  const [soon, later] = myTaskGroups(all), cols = [soon, later].filter(a => a.length);
+  box.append(cols.length ? el("div", { class: "mt-grid" + (cols.length === 1 ? " one" : "") }, cols.map(a => el("div", { class: "mt-col" }, a.map(sec)))) : el("div", { class: "empty" }, "No open tasks. Press New to add one."));
+}
+// All my tasks by time, the same on a phone and a computer: [what's pressing, what's coming], each a list of [title, tasks]
+function myTaskGroups(all) {
+  const today = todayStr(), wk = (() => { const d = new Date(today + "T12:00"); d.setDate(d.getDate() + 7); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}` })();
+  const G = { check: [], late: [], today: [], week: [], later: [], none: [], wait: [] };
+  for (const x of all) {
+    const due = x.t.due || "";
+    if (x.check) G.check.push(x);
+    else if (x.t.done) continue;
+    else if (!x.personal && (isBlocked(x.p, x.t) || inCheck(x.t))) G.wait.push(x);
+    else if (due && due < today) G.late.push(x);
+    else if (due === today || x.t.status === "doing") G.today.push(x);
+    else if (!due) G.none.push(x);
+    else (due <= wk ? G.week : G.later).push(x);
+  }
+  for (const k in G) G[k].sort((a, b) => (a.t.due || "9999").localeCompare(b.t.due || "9999"));
+  const pick = l => l.filter(([, xs]) => xs.length);
+  return [pick([["To check", G.check], ["Late", G.late], ["Today", G.today], ["Next 7 days", G.week]]), pick([["Later", G.later], ["No date yet", G.none], ["Waiting on someone else", G.wait]])];
 }
 // Vote on ideas on a computer, as in the laptop sample: a page of idea cards, three to a row
 function meVotePage(box) {
@@ -5624,8 +5628,7 @@ function renderMeClassic() {
         el("h1", {}, `${greeting()}, ${fullName.split(" ")[0] || "you"}`), el("span", { class: "me2-sum" }, summary)),
       total ? el("span", { class: "me2-ringbox" }, meRing(todayDone.length, total, 76, `${todayDone.length} of ${total} done today`),
         el("span", { class: "me2-ringtxt" }, el("b", {}, `${todayDone.length}/${total}`), el("small", {}, "today")))
-        : el("button", { class: "me2-av", "aria-label": "Your profile and settings", onclick: () => { location.hash = "settings" } }, avSrc ? el("img", { src: avSrc, alt: "", referrerpolicy: "no-referrer" }) : (fullName || "?").slice(0, 1))),
-    el("button", { class: "me2-brief", onclick: () => { asstOpen = true; alertsOpen = false; useTemplate(ASST_TEMPLATES[0], null) } }, meIc(ME_IC.sun), "My day in 30 seconds")));
+        : el("button", { class: "me2-av", "aria-label": "Your profile and settings", onclick: () => { location.hash = "settings" } }, avSrc ? el("img", { src: avSrc, alt: "", referrerpolicy: "no-referrer" }) : (fullName || "?").slice(0, 1)))));
 
   if (isHomeScreenApp() && !prof.installed && live) setDoc(doc(db, "users", me), { installed: true }, { merge: true }).catch(() => {});
   if (privErr) wrapA.append(el("div", { class: "notice me2-o1" }, privErr === "rules"
@@ -5881,7 +5884,7 @@ function guidePage() {
       ["Leave a note when you finish:", "a link, where the files are, what's left. The person who gave you the task, and whoever is next, get an alert."],
       ["Waiting for…", "on a task means it needs another task done first. You get an alert the moment you can start."],
       ["Drop files", "straight onto an open task to attach them (PDFs, designs, photos, up to 10 MB)."],
-      ["Me › My tasks", "shows everything that's yours in Now, Next and Waiting on others. Private to-dos and notes there are only for you."],
+      ["Today › All my tasks", "shows everything that's yours: what's late, today, this week and waiting on others. Private to-dos and notes there are only for you."],
       ["Tap someone's photo", "above a project's tasks to see only their tasks."],
       ["Take the skills quiz", "(Me › Skills and team, about 6 minutes). It finds your main role, other roles you fit and your hidden skill, so the right tasks come to you."],
       ["Done tasks fold away", "at the bottom of their phase under ✓ done. Tap it to review them; untick one to bring it back."],
@@ -5900,12 +5903,12 @@ function guidePage() {
       ["Kept in the fund:", "some projects keep their money in the team fund until the team decides how to split it. It's written as that project's money, so nothing gets lost; you'll see it under Money › Fund & goals."]]),
     card("⚡", "Shortcuts", [
       ["S", "searches everything: tasks, projects, chat, notes. Press it anywhere you're not typing."],
-      ["✦ Assistant:", "tell it what you did (“I finished the logo, here's the link”) and it offers to tick the task and leave the note for you. Write in English, Arabic or Franco. Nothing happens until you tap Do it, and you can undo."],
-      ["Stuck on a task?", "open it, tap More options, then Ask the assistant. It gives you steps to get it done."],
+      ["Help:", "ask it how anything in Pitch Room works, in English, Arabic or Franco. It's the question mark at the top on a phone, and Help in the side bar on a computer. Stuck on a page? Send it a picture."],
+      ["Stuck on a task?", "open it and tap Stuck? Ask Help."],
       ["Weekly check-in", "(Week tab) takes a minute: what you did, what's next, what's blocking you. Blockers alert the team."],
       ["Alerts on your phone:", "Settings › Alerts. Install the site as an app from Settings › Install the app."],
       ["Something looks old?", "Settings › Help and fixes › Reload."],
-      ["Found a bug, or an idea to make work easier?", "⋯ › Bugs and ideas. Write what happened and the creators get an alert; you hear back when it's fixed."],
+      ["Found a bug, or an idea to make work easier?", "Settings › Bugs and ideas. Write what happened and the creators get an alert; you hear back when it's fixed."],
       ["Your idea won the vote?", "Only the person who pitched it confirms it to Projects. Everyone who voted Keep joins its team, no invite needed."]]));
   if (tab === "planners") wrap.append(
     card("\u{1F9ED}", "Your job as a planner", [
@@ -5914,7 +5917,7 @@ function guidePage() {
       ["Invite people:", "Settings › People › + Invite someone. They join once they accept. Only the team can be given tasks."],
       ["Taking someone off the team", "frees their open tasks so they can go to someone else."]]),
     card("\u{1F5C2}️", "Planning fast", [
-      ["Import plan:", "plan with the assistant or Claude, paste the text, and every phase and task is added at once."],
+      ["Import plan:", "plan with Claude, paste the text, and every phase and task is added at once."],
       ["Suggest who does what", "gives open tasks to people by their skills and how busy they are. You check it before it saves."],
       ["Meetings › Make tasks from these notes", "turns the lines of your meeting notes into tasks, guessing who from the names."],
       ["Waiting for:", "link tasks that need another one first, so people know what they can start now."],
@@ -5996,7 +5999,7 @@ function upgradeRequestsCard() {
 
 /* ----- settings: a home page of grouped rows (like a phone's Settings app), each opening its own page ----- */
 let setQuery = "";
-const SET_PAGES = { features: "New features", feedback: "Bugs and ideas", guide: "How Pitch Room works", build: "Build Pitch Room", profile: "Profile", appearance: "Appearance", language: "Assistant language", claude: "Claude", alerts: "Alerts", news: "What's new", access: "People and access", nicknames: "Nicknames", rules: "Database rules", backup: "Backup", install: "Install the app", help: "Help and fixes" };
+const SET_PAGES = { features: "New features", feedback: "Bugs and ideas", guide: "How Pitch Room works", build: "Build Pitch Room", profile: "Profile", appearance: "Appearance", language: "Help language", claude: "Claude", alerts: "Alerts", server: "Alert server", news: "What's new", access: "People and access", nicknames: "Nicknames", rules: "Database rules", backup: "Backup", install: "Install the app", help: "Help and fixes" };
 function setIcon(sym, color) { return el("span", { class: "seticon", style: `background:${color}` }, sym) }
 // Settings, made simple: you on top, the few things people change (look and alerts right in the row), team, help.
 // Rarely used things sit under "More settings", closed until you open it.
@@ -6044,7 +6047,7 @@ function renderSettings() {
   // rarely used: closed until opened (on a computer, as in the laptop sample, they get a page of their own)
   const moreRows = [
 
-    row("globe", "Assistant language", (ASST_LANGS.find(l => l[0] === asstLang()) || [])[1], goto("language")),
+    row("globe", "Help language", (ASST_LANGS.find(l => l[0] === asstLang()) || [])[1], goto("language")),
     row("sparkle", "Claude", claudeOn() ? "Connected" : "Connect", goto("claude")),
     row("sparkle", "What's new", prof.newsOff ? "Off" : "On", goto("news")),
     // the light look has no moving stars (Hamo, Dec 29: keep them off), so the switch shows only in the dark look
@@ -6054,7 +6057,7 @@ function renderSettings() {
     isAdmin && !rulesAttn ? row("lock", "Database rules", "Up to date", goto("rules")) : null,
     isAdmin ? row("bulb", "New features", (() => { const n = FEATURES.filter(([id]) => (((flagsDoc || {}).items || {})[id] || {}).mode === "some").length; return n ? `${n} on trial` : "All on" })(), goto("features")) : null,
     isAdmin ? row("file", "Backup", prof.lastBackup ? "Last: " + fmtDay(prof.lastBackup) : "Never", goto("backup")) : null,
-    isAdmin ? row("bell", "Alert server", pushServerState === "ok" ? "Working" : pushBase() ? "Check" : "Not set up", goto("alerts")) : null].filter(Boolean);
+    isAdmin ? row("bell", "Alert server", pushServerState === "ok" ? "Working" : pushBase() ? "Check" : "Not set up", goto("server")) : null].filter(Boolean);
   if (sub === "more") {
     box.append(el("div", { class: "sp-top" }, el("a", { class: "pp-back", href: "#settings" }, nIc("back"), "Settings")),
       el("header", { class: "cg-head set-mhead" }, el("h1", {}, "More settings"), el("p", {}, `${moreRows.length} settings you rarely need. Claude is ${claudeOn() ? "connected" : "not connected"}.`)),
@@ -6107,7 +6110,7 @@ function renderSettingsClassic() {
     group("Preferences",
       row("\u{1F3A8}", "#7C5CD6", "Appearance", themeName + (getMeteors() ? "" : " · still"), goto("appearance"), "theme dark light pine animation look"),
       row("\u{1F514}", "#E2574C", "Alerts", pushOn && perm === "granted" ? "On" : "Off", goto("alerts"), "notifications push sound phone"),
-      row("\u{1F310}", "#2F80ED", "Assistant language", (ASST_LANGS.find(l => l[0] === asstLang()) || [])[1], goto("language"), "assistant ai english arabic franco language"),
+      row("\u{1F310}", "#2F80ED", "Help language", (ASST_LANGS.find(l => l[0] === asstLang()) || [])[1], goto("language"), "assistant ai english arabic franco language"),
       row("✳", "#0D5E63", "Claude", claudeOn() ? "Connected" : "Connect", goto("claude"), "claude ai connector mcp link account phone app"),
       row("✦", "#0D5E63", "What's new", (prof.newsOff ? "Off" : "On"), goto("news"), "updates news post")),
     group("Team",
@@ -6139,8 +6142,8 @@ function renderSettingsClassic() {
 function settingsPage(box, sub, prof) {
   // as the laptop sample's pages: a way back, a big title and one line
   const SET_LEDE = { guide: "From an idea to a payment, and the shortcuts that save time.", help: "Quick fixes when something looks wrong.", feedback: "About Pitch Room itself. The creators get an alert and pick it up.",
-    install: "Pitch Room opens in its own window, with its own icon.", alerts: "Choose what reaches you, on each phone and computer you use.", profile: "How the team sees you." };
-  box.append(el("a", { class: "mw-back", href: "#settings" }, nIc("back"), "Settings"),
+    install: "Pitch Room opens in its own window, with its own icon.", alerts: "Turn them on once, on each phone and computer you use.", server: "Set up once, for the whole team. Only you see this.", profile: "How the team sees you." };
+  box.append(el("a", { class: "mw-back", href: sub === "server" ? "#settings-more" : "#settings" }, nIc("back"), sub === "server" ? "More settings" : "Settings"),
     el("header", { class: "mw-head" }, el("div", {}, el("h1", { tabindex: "-1" }, SET_PAGES[sub]), SET_LEDE[sub] ? el("p", { class: "mw-lede" }, SET_LEDE[sub]) : null)));
   const item = (title, s, ...ctrl) => el("div", { class: "setrow" }, el("div", { class: "setrow-t" }, el("b", {}, title), s ? el("span", {}, s) : null), el("div", { class: "setrow-c" }, ...ctrl));
   const card = (...kids) => el("div", { class: "idea", style: "gap:0" }, ...kids.filter(Boolean));
@@ -6165,9 +6168,10 @@ function settingsPage(box, sub, prof) {
       item("Background animation", "The slow moving map behind the page.", el("div", { class: "seg seg-sm", role: "group", "aria-label": "Background animation" },
         el("button", { "aria-pressed": String(meteors), onclick: () => setLook(theme, true) }, "On"), el("button", { "aria-pressed": String(!meteors), onclick: () => setLook(theme, false) }, "Off")))));
   }
-  if (sub === "language") box.append(card(item("The assistant answers in", "Saved to your account, so every device matches. It understands English, Arabic and Franco whichever you pick."),
+  if (sub === "language") box.append(card(item("Help answers in", "Saved to your account, so every device matches. It understands English, Arabic and Franco whichever you pick."),
     el("div", { class: "langlist" }, ASST_LANGS.map(([v, l, d]) => el("button", { class: "langopt", "aria-pressed": String(asstLang() === v), onclick: () => setAsstLang(v) }, el("b", {}, l), el("span", { class: "label", style: "text-transform:none;letter-spacing:0" }, d))))));
   if (sub === "alerts") box.append(pushSettings());
+  if (sub === "server") box.append(isAdmin ? pushServerSettings() : el("div", { class: "empty" }, `Only ${ADMIN_NAME} sets this up.`));
   if (sub === "claude") box.append(claudeSettings());
   if (sub === "news") box.append(newsSettings());
   if (sub === "build") box.append(buildPage());
@@ -6199,6 +6203,7 @@ function settingsPage(box, sub, prof) {
   if (sub === "help") {
     const adminId = Object.entries(people).find(([, x]) => ADMINS.includes((x.email || "").toLowerCase()));
     box.append(card(
+      item("Ask Help", "How anything in Pitch Room works. You can send a picture of the page you're stuck on.", el("button", { class: "btn small primary", onclick: e => { e.stopPropagation(); openHelp() } }, "Ask")),
       item("Get the latest version", "If a new feature isn't showing up.", el("button", { class: "btn small", onclick: () => location.replace(location.pathname + "?v=" + Date.now() + location.hash) }, "Reload")),
       item("Refresh this device", "If something looks wrong or out of date. Your work is safe: it's all saved online.", el("button", { class: "btn small", onclick: () => { clearCache(); location.replace(location.pathname + "?v=" + Date.now() + "#me") } }, "Refresh")),
       item("Alerts not working?", "Step-by-step fixes for every device.", el("button", { class: "btn small", onclick: () => { location.hash = "settings-alerts" } }, "Open")),
@@ -6234,7 +6239,6 @@ function renderMore() {
       el("div", { class: "mslist" },
         row("person", "Profile and skills", go("skills")),
         row("building", "Company", go("company")),
-        row("spark", "Agent", go("agent")),
         row("gear", "Settings", go("settings")),
         row("help", "How Pitch Room works", go("settings-guide")),
         row("flag", "Something not working?", go("settings-help")),
@@ -6253,12 +6257,11 @@ function renderMore() {
     el("div", { class: "more-k" }, "The team"),
     el("div", { class: "moregrid" },
       tile("building", "Company", "Profile, quotes and invoices", go("company")),
-      tile("spark", "Agent", "Ask it to plan or update work", go("agent"))),
+      tile("help", "Help", "Ask how anything works", e => { e.stopPropagation(); openHelp() })),
     el("div", { class: "more-k" }, "You"),
     el("div", { class: "moregrid" },
       tile("gear", "Settings", "Look, alerts and the team", go("settings")),
-      isHomeScreenApp() ? null : tile("install", "Install the app", "Pitch Room on your home screen", go("settings-install")),
-      tile("help", "Help", "How Pitch Room works", go("settings-help"))),
+      isHomeScreenApp() ? null : tile("install", "Install the app", "Pitch Room on your home screen", go("settings-install"))),
     el("div", { class: "morediv" }),
     item(nIc("refresh"), "Refresh this device", () => { moreOpen = false; clearCache(); location.replace(location.pathname + "?v=" + Date.now() + location.hash) }),
     item(nIc("out"), "Sign out", () => { moreOpen = false; doSignOut() }, true));
@@ -6361,13 +6364,13 @@ function aiErrorKind(e) {
 function aiErrorText(e) {
   const k = aiErrorKind(e);
   if (k === "appcheck") return isAdmin ? "Google now needs a one-time security setup (App Check) before the AI can answer. Run the Cloud Shell step from Claude once, then try again." : `The AI needs a one-time security setup. Ask ${ADMIN_NAME} to finish it.`;
-  if (k === "off") return isAdmin ? "The assistant isn't switched on yet. In Firebase, open AI Logic and turn on the Gemini Developer API." : `The assistant isn't switched on yet. Ask ${ADMIN_NAME} to turn it on.`;
-  if (k === "busy") return "The free Gemini limit was reached for now. Try again in a minute (daily limits reset overnight).";
-  if (k === "overloaded") return "Google's AI is very busy right now. Tap Try again in a minute.";
-  if (k === "model") return "The Gemini models this site uses aren't available on your Firebase project.";
-  if (k === "net") return "Couldn't reach the assistant. Check your connection and try again.";
-  if (k === "load") return "The assistant couldn't load. Reload the page and try again.";
-  return "Something went wrong with the assistant.";
+  if (k === "off") return isAdmin ? "Help isn't switched on yet. In Firebase, open AI Logic and turn on the Gemini Developer API." : `Help isn't switched on yet. Ask ${ADMIN_NAME} to turn it on.`;
+  if (k === "busy") return "Help has answered a lot today and reached its limit. Try again in a minute.";
+  if (k === "overloaded") return "Help is very busy right now. Try again in a minute.";
+  if (k === "model") return `Help isn't available right now. Tell ${ADMIN_NAME}.`;
+  if (k === "net") return "Help can't be reached. Check your connection and try again.";
+  if (k === "load") return "Help couldn't load. Reload the page and try again.";
+  return "Something went wrong with Help.";
 }
 
 // Who the assistant may change things for: the admin can change everything; everyone else only projects and ideas
@@ -6485,7 +6488,7 @@ function setAsstLang(v) {
   if (v === asstLang()) return;
   people[me] = { ...(people[me] || {}), asstLang: v }; render();   // show it straight away
   const name = (ASST_LANGS.find(l => l[0] === v) || [])[1];
-  write(() => setDoc(doc(db, "users", me), { asstLang: v }, { merge: true }), v === "auto" ? "The assistant will answer the way you write" : `The assistant will answer in ${name}`);
+  write(() => setDoc(doc(db, "users", me), { asstLang: v }, { merge: true }), v === "auto" ? "Help will answer the way you write" : `Help will answer in ${name}`);
 }
 function languageLine(userText) {
   const keep = " Keep ACTION:, PHASE: and IDEA: lines in their exact English format.\n\n", l = asstLang();
@@ -6915,7 +6918,6 @@ function installNudge() {
     el("div", { class: "in-t" }, el("b", {}, "Get the Pitch Room app"), el("span", {}, "Full screen, no browser bar")),
     el("button", { class: "btn small primary", onclick: () => { document.getElementById("install-nudge")?.remove(); if (installEvt) { installEvt.prompt(); installEvt = null } else location.hash = "settings-install" } }, "Set up"),
     el("button", { class: "x", "aria-label": "Not now", title: "Not now", onclick: hide }, "✕")));
-  try { renderUniversalProblemPop() } catch { }   // one floating thing at a time: the assistant's pop steps aside
 }
 setTimeout(installNudge, 6000);
 addEventListener("hashchange", () => setTimeout(installNudge, 0));
@@ -6927,16 +6929,14 @@ let moneyRules = null, fundDoc = null;       // meta/money and meta/fund
 /* ----- what's new: tell members about new things (they can turn it off) ----- */
 // Built-in notes for new features, newest first. The admin can also post team updates (saved in meta/news).
 const WHATS_NEW = [
-  { id: "f-asst-lang-1", date: "2026-11-16", icon: "\u{1F310}", title: "Pick the assistant's language",
-    text: "Choose whether the assistant talks to you in English, عربي or Franco, or let it match how you write. Franco and Arabic now sound like real Egyptian chat, not a translation. Tap 🌐 at the top of the assistant, or Settings › Assistant language. It's saved to your account.", go: "settings-language" },
-  { id: "f-asst-solve-1", date: "2026-11-16", icon: "⚡", title: "Faster assistant that speaks Franco",
-    text: "The assistant now writes its answer as it thinks, and understands Franco and Egyptian Arabic (it answers the way you write). It can add tasks, rename tasks and pitch ideas for you, only in projects you're part of. Stuck? Open a task, tap More options, then Ask the assistant.", go: "me" },
+  { id: "f-help-1", date: "2027-01-01", icon: "?", title: "Help is here",
+    text: "Stuck, or not sure how something works? Ask Help: the question mark at the top on a phone, Help in the side bar on a computer. Write in English, Arabic or Franco, or send a picture of the page. It took the place of the Agent.", go: "settings-help" },
   { id: "f-phase-pause-1", date: "2026-11-16", icon: "⏸", title: "Pause a phase, continue when you're ready",
     text: "Planners can now pause one phase of a project instead of the whole project: Tasks › Edit phases › ⏸ Pause. Its tasks go on hold (no reminders, and they leave My tasks) until a planner taps Resume.", go: "projects" },
   { id: "f-rules-v3", date: "2026-11-16", icon: "\u{1F4DC}", title: "New money rules: please read and agree",
     text: "The money rules were rewritten to match how money works now: project teams, task prices, phases, keeping money in the fund, papers on payments and the fund's own money. The numbers are the same. Money › Rules.", go: "money-rules" },
   { id: "f-bugs-ideas-1", date: "2026-11-16", icon: "\u{1F41E}", title: "Bugs and ideas, straight to the creators",
-    text: "Found something broken, or know what would make work easier? ⋯ › Bugs and ideas. Creators get an alert, and you hear back when it's fixed. Also new: if you pitched an idea and 1 other person voted Keep, you can make it a project yourself.", go: "settings-feedback" },
+    text: "Found something broken, or know what would make work easier? Settings › Bugs and ideas. Creators get an alert, and you hear back when it's fixed. Also new: if you pitched an idea and 1 other person voted Keep, you can make it a project yourself.", go: "settings-feedback" },
   { id: "f-client-live-1", date: "2026-11-16", icon: "\u{1F441}", title: "See exactly what the client sees",
     text: "A project's Client tab › Client page shows the client's page live, next to three setup steps and simple on/off switches for each part. The project name, progress, stages and payments update by themselves from the project.", go: "projects" },
   { id: "f-quiz2-1", date: "2026-11-16", icon: "\u2B50", title: "A new skills quiz that finds your roles",
@@ -6963,10 +6963,6 @@ const WHATS_NEW = [
     text: "A new Partners tab for the people abroad who find clients. Make a group per country, add their Google emails, paste numbers from a sheet, and read their call updates. They only see their own group, never our ideas, projects, chat or money.", go: "partners" },
   { id: "f-dm-1", date: "2026-11-06", icon: "🔒", title: "Private messages",
     text: "Open Chat and tap someone's name at the top to message them privately. Only you two can see it.", go: "chat" },
-  { id: "f-ideas-1", date: "2026-11-06", icon: "✺", title: "Get help with ideas",
-    text: "Tap ✦ Help me think when pitching, or ✦ Make it stronger on any idea. The assistant brainstorms fresh ideas, and each one has a Use this idea button. You can also add a client, brand or company to an idea (optional).", go: "ideas" },
-  { id: "f-templates-1", date: "2026-11-06", icon: "☀", title: "Assistant templates and Morning brief",
-    text: "Open ✦ for ready-made templates: Morning brief, End-of-day wrap-up, Plan my week, Team recap, Money brief and more. You can save your own templates too.", go: "me", open: "asst" },
   { id: "f-money-1", date: "2026-11-05", icon: "£", title: "Money: deals, splits and the team fund",
     text: "Every project can track its price, payments and who gets what. The Money page shows what you're owed, the team fund and our money rules. Read them and tap I agree.", go: "money" },
   { id: "f-look-1", date: "2026-11-04", icon: "◐", title: "Light and dark mode, and your own settings",
@@ -6993,7 +6989,6 @@ function setNewsOff(off) {
 function showNews(n) {
   markNews([n.id]);
   if (n.go && location.hash !== "#" + n.go) location.hash = n.go;
-  if (n.open === "asst") { asstOpen = true; alertsOpen = false; asstTplOpen = !!asstMsgs.length; }
   render(); window.scrollTo({ top: 0, behavior: "smooth" });
 }
 function newsCard() {
@@ -8341,16 +8336,19 @@ function renderMoneyPage() {
       mine && mine.balance > 0 ? el("span", { class: "setrow2-val" }, "you're owed " + fmtEGP(mine.balance)) : null, el("span", { class: "chev2", "aria-hidden": "true" }, "›"));
   })));
   // everything else, as tiles two to a row
-  const tile = (icon, k, val, attn) => el("a", { class: "gl-tile" + (attn ? " attn" : ""), href: "#money-" + k }, el("span", { class: "gl-tic", "aria-hidden": "true" }, nIc(icon)),
-    el("b", {}, MONEY_PARTS[k]), el("span", { class: "gl-tval" }, val || "Open"));
-  box.append(secH("Where it went"), el("div", { class: "gl-tiles" },
-    tile("cal", "month", all.month.expected ? `${fmtEGP(all.month.received)} of ${fmtEGP(all.month.expected)}` : "Nothing due"),
-    tile("money", "flow", all.flow.received > 0 ? fmtEGP(all.flow.received) + " in" : "No money in yet"),
-    tile("list", "phases", all.projects.length ? `${all.projects.length} ${all.projects.length === 1 ? "deal" : "deals"}` : "No deals yet"),
-    tile("users", "everyone", "Everyone can see it")));
-  box.append(secH("The team"), el("div", { class: "gl-tiles" },
-    tile("star", "fund", "40% of what's left"),
-    tile("lock", "rules", agreed ? "Agreed" : "Please agree", !agreed)));
+  box.append(secH("More about money"), moneyRows(all, agreed, true));
+}
+// the rest of Money as one short list. On a computer the team fund has its own card above, so it isn't said twice.
+function moneyRows(all, agreed, fund) {
+  const row = (icon, k, val, attn) => el("a", { class: "setrow2", href: "#money-" + k }, el("span", { class: "seticon2 s3", "aria-hidden": "true" }, i3(icon, 26)),
+    el("span", { class: "setrow2-name" }, MONEY_PARTS[k]), el("span", { class: "setrow2-val" + (attn ? " attn" : "") }, val), el("span", { class: "chev2", "aria-hidden": "true" }, "›"));
+  return el("div", { class: "setlist2 mw-rows" },
+    row("cal3", "month", all.month.expected ? `${fmtEGP(all.month.received)} of ${fmtEGP(all.month.expected)}` : "Nothing due"),
+    row("chart3", "flow", all.flow.received > 0 ? fmtEGP(all.flow.received) + " in" : "No money in yet"),
+    row("receipt3", "phases", all.projects.length ? `${all.projects.length} ${all.projects.length === 1 ? "deal" : "deals"}` : "No deals yet"),
+    row("users", "everyone", "Everyone can see it"),
+    fund ? row("target3", "fund", "40% of what's left") : null,
+    row("sheet", "rules", agreed ? "Agreed" : "Please agree", !agreed));
 }
 function moneyWide(box, all, F, agreed) {
   const meBits = [all.me.earned ? `you earned ${fmtEGP(all.me.earned)}` : "", all.me.back ? `${fmtEGP(all.me.back)} of costs paid back` : "", all.me.paid ? `${fmtEGP(all.me.paid)} already handed to you` : ""].filter(Boolean);
@@ -8366,15 +8364,7 @@ function moneyWide(box, all, F, agreed) {
       return el("a", { class: "mw-kv", href: "#part-money-" + p.id }, el("span", {}, el("b", {}, p.title), el("small", {}, stx)), r.late.length ? el("span", { class: "mw-chip late" }, "Late") : null) })
       : el("p", { class: "mw-sub" }, "No deals yet. Open a project, then Money, to set one up."));
   box.append(el("div", { class: "mw-g3" }, hero, fund, dealCard));
-  const tile = (icon, k, val, attn) => el("a", { class: "gl-tile" + (attn ? " attn" : ""), href: "#money-" + k }, el("span", { class: "gl-tic", "aria-hidden": "true" }, typeof i3 === "function" ? i3(icon, 34) : nIc(icon)),
-    el("b", {}, MONEY_PARTS[k]), el("span", { class: "gl-tval" }, val || "Open"), el("span", { class: "chev2 gl-tch", "aria-hidden": "true" }, "›"));
-  const col = (t, tiles) => el("section", {}, el("div", { class: "gl-sech" }, el("h2", {}, t)), el("div", { class: "gl-tiles" }, tiles));
-  box.append(el("div", { class: "mw-g2" },
-    col("Where it went", [tile("cal3", "month", all.month.expected ? `${fmtEGP(all.month.received)} of ${fmtEGP(all.month.expected)}` : "Nothing due"),
-      tile("chart3", "flow", all.flow.received > 0 ? fmtEGP(all.flow.received) + " in" : "No money in yet"),
-      tile("receipt3", "phases", all.projects.length ? `${all.projects.length} ${all.projects.length === 1 ? "deal" : "deals"}` : "No deals yet"),
-      tile("person", "everyone", "Everyone can see it")]),
-    col("The team", [tile("target3", "fund", "40% of what's left"), tile("sheet", "rules", agreed ? "Agreed" : "Please agree", !agreed)])));
+  box.append(el("section", { class: "mw-more" }, el("div", { class: "gl-sech" }, el("h2", {}, "More about money")), moneyRows(all, agreed, false)));
 }
 // Money's own pages on a computer, as the laptop sample lays them out: a way back, the title and one line, then the numbers
 function moneySubWide(box, k, all) {
@@ -8655,7 +8645,6 @@ function goalRow(g, { have, t, k, list }) {
       g.details ? el("div", { class: "pre" }, linkify(g.details)) : el("p", { class: "label", style: "margin:0" }, "No research written yet."),
       el("div", { class: "label" }, [g.by ? "Added by " + name(g.by) : null, g.editedBy ? "edited by " + name(g.editedBy) + " " + ago(g.editedAt) : null].filter(Boolean).join(" · ")),
       el("div", { class: "row", style: "gap:6px" },
-        st !== "done" ? el("button", { class: "btn small", onclick: () => { asstOpen = true; alertsOpen = false; useTemplate({ label: "Research: " + g.name, prompt: goalPrompt(g) }, null) } }, "✦ Research with the assistant") : null,
         el("span", { class: "spacer" }),
         el("button", { class: "btn small quiet", onclick: () => { goalEdit = g.id; render() } }, "Edit"),
         isAdmin && st === "saving" && have >= t ? el("button", { class: "btn small primary", onclick: () => fundWrite({ goals: { [g.id]: { doneAt: Date.now() } }, spends: { [uid()]: { amount: t / 100, what: g.name, date: todayStr(), goal: g.id, by: me, at: Date.now() } } }, `${g.name}: reached and paid from the fund`) }, "Buy it from the fund") : null,
@@ -8665,8 +8654,6 @@ function goalRow(g, { have, t, k, list }) {
   }
   return row;
 }
-const goalPrompt = g => `Research this goal for our team: "${g.name}". We are Ardent Creative Studios, a small team in Egypt that sells websites and Google Ads to clients worldwide.${g.details ? " What we know so far: " + g.details : ""}
-Give us: 1) what it involves and the realistic options (cheap, middle, best), 2) a cost range in EGP for each option, one-time and monthly, 3) the steps to get it, 4) what to watch out for. Keep it short and practical. End with one line: "Suggested target: <number> EGP".`;
 function goalForm(g) {
   const nm = el("input", { id: "gf-name", class: "noteinput", maxlength: "60", placeholder: "e.g. Office in Cairo" });
   const tg = moneyInput("gf-target", g && g.target ? g.target : "", "Price in EGP (leave empty if you don't know yet)");
@@ -8801,8 +8788,6 @@ function line(pr, unit) {
 // the picture at the top right opens your menu: profile, company, settings, help, sign out
 $("#me-btn").onclick = e => { e.stopPropagation(); moreOpen = !moreOpen; alertsOpen = false; asstOpen = false; if (searchOpen) closeSearch(); else render() };
 $("#bell").onclick = e => { e.stopPropagation(); toggleAlerts() };
-// the ✦ button opens the agent (the small assistant panel still opens for the morning brief and "Solve with AI")
-$("#asst-btn").onclick = () => { asstOpen = false; alertsOpen = false; location.hash = route().view === "agent" && route().cid ? "agent" : (route().view === "agent" ? location.hash : "agent"); render() };
 $("#brand").onclick = () => { location.hash = "me" };
 
 /* ----- backup: everything on the board in one file ----- */
@@ -9264,8 +9249,9 @@ addEventListener("popstate", () => { if (sheetHist) { const f = sheetHist; sheet
 }
 function moreTabTick() {
   const tab = $("#more-tab"); if (!tab) return;
-  const v = route().view;
-  tab.setAttribute("aria-selected", String(moreOpen || ["settings", "agent", "skills", "company"].includes(v)));
+  const r = route(), v = r.view;
+  // quotations and invoices belong to Sales, so More isn't marked for them
+  tab.setAttribute("aria-selected", String(moreOpen || ["settings", "skills"].includes(v) || (v === "company" && !["doc", "docs", "new"].includes(r.page))));
 }
 
 /* ----- a simple sheet (All my tasks, My notes): same look as the Add sheet ----- */
@@ -9315,17 +9301,8 @@ function voteDraw(body) {
 function openMyTasks() {
   if (addWide()) { location.hash = "tasks"; return }
   openSimpleSheet("All my tasks", body => {
-    const all = myTasks().filter(x => !x.closed), today = todayStr();
-    const checks = all.filter(x => x.check), work = all.filter(x => !x.check && !x.t.done);
-    const waiting = x => !x.personal && (isBlocked(x.p, x.t) || inCheck(x.t));
-    const open = work.filter(x => !waiting(x)), wait = work.filter(waiting);
-    const byDue = (a, b) => ((a.t.due || "9999") < (b.t.due || "9999") ? -1 : (a.t.due || "9999") > (b.t.due || "9999") ? 1 : 0);
     const list = el("div", { class: "mx-list" });
-    const group = (label, xs) => { if (!xs.length) return; list.append(el("div", { class: "mx-lh" }, label, el("span", {}, xs.length))); xs.forEach(x => list.append(myTaskRow(x))) };
-    group("To check", checks);
-    group("Today", open.filter(x => (x.t.due && x.t.due <= today) || x.t.status === "doing").sort(byDue));
-    group("Coming up", open.filter(x => !((x.t.due && x.t.due <= today) || x.t.status === "doing")).sort(byDue));
-    group("Waiting on someone else", wait);
+    for (const [label, xs] of myTaskGroups(myTasks().filter(x => !x.closed)).flat()) { list.append(el("div", { class: "mx-lh" }, label, el("span", {}, xs.length))); xs.forEach(x => list.append(myTaskRow(x))) }
     body.replaceChildren(list.childNodes.length ? list : el("p", { class: "add-note" }, "No open tasks. Tap + to add one."));
   });
 }

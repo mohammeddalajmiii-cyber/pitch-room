@@ -32,7 +32,7 @@ for old in assets.glob("docs-kit-*.js"):
 import shutil
 esb = shutil.which("esbuild") or next((p for p in ["/opt/npm-tools/node_modules/.bin/esbuild", str(root / "node_modules/.bin/esbuild")] if Path(p).exists()), None)
 if esb and not __import__("os").environ.get("NO_MINIFY"):
-    r = subprocess.run([esb, str(root / name), "--minify", "--format=esm", "--target=es2020,safari15", "--legal-comments=none", "--log-level=warning", "--outfile=" + str(root / name), "--allow-overwrite"], capture_output=True, text=True)
+    r = subprocess.run([esb, str(root / name), "--minify", "--tree-shaking=true", "--format=esm", "--target=es2020,safari15", "--legal-comments=none", "--log-level=warning", "--outfile=" + str(root / name), "--allow-overwrite"], capture_output=True, text=True)
     if r.returncode: print("Couldn't shrink the code (the full-size code is used):", r.stderr.strip()[:500])
 # Keep the newest 4 published builds (pages already open or cached use them) and this one.
 # Local builds that were never published are removed.

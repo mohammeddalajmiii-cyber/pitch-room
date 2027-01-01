@@ -260,7 +260,7 @@ function stats(leads) {
 }
 
 function renderPartnerGroupTeam(box, gid) {
-  box.append(el("button", { class: "back", onclick: () => { phTab = "countries"; location.hash = "partners" } }, "← Partners"));
+  box.append(el("button", { class: "back", onclick: () => { phTab = "people"; location.hash = "partners" } }, "← Partners"));
   const g = pGroups.find(x => x.id === gid);
   if (!g) { box.append(el("div", { class: "empty" }, pLoaded ? "This group isn't here anymore." : "Loading…")); return }
   const leads = pLeads.filter(l => l.gid === gid), people = pMembers.filter(m => m.gid === gid);
@@ -544,12 +544,12 @@ function leadMatch(l, q) {
 }
 function phAv(name, photo, cls = "") { return photo ? el("img", { class: "ph-av " + cls, src: photo, alt: "", referrerpolicy: "no-referrer" }) : el("span", { class: "ph-av " + cls }, initials(name)) }
 
-let phTab = "leads", phView = "board", phGid = "", phSt = "", phQ = "", phDelM = null, phMore = {};
+let phTab = "need", phView = "board", phGid = "", phSt = "", phQ = "", phDelM = null, phMore = {};
 
 const WIDE = () => matchMedia("(min-width: 1024px)").matches;
 let phViewSet = false;
 function renderPartnersHub(box) {
-  if (!phViewSet && WIDE()) { phView = "list"; phViewSet = true; if (canMakeDocs()) phTab = "docs" }
+  if (!phViewSet && WIDE()) { phView = "list"; phViewSet = true }
   const DOCS = WIDE() && canMakeDocs(), PDOCS = !WIDE() && canMakeDocs(), sub = el("span", { class: "ph-sub" }, "Our partners in Egypt and abroad, the numbers they call, and the clients they bring.");
   const now = Date.now(), wk = 7 * 864e5;
   box.classList.add("phub");
@@ -578,19 +578,8 @@ function renderPartnersHub(box) {
   const owed = pMembers.reduce((s, m) => s + Math.max(0, ((m.earnings || {}).earned || 0) - ((m.earnings || {}).paid || 0)), 0);
   const hint = { call: lateHere.length ? `${lateHere.length} call-back${lateHere.length > 1 ? "s are" : " is"} late` : "", hot: hotWeek ? `${hotWeek} new this week` : "", meet: meetWeek ? `${meetWeek} this week` : "",
     won: (phGid ? needsProj.filter(l => l.gid === phGid) : needsProj).length ? `${(phGid ? needsProj.filter(l => l.gid === phGid) : needsProj).length} need${needsProj.length > 1 ? "" : "s"} a project` : "" };
-  if (PDOCS) { const dl = coDocList();
-    box.append(el("div", { class: "ph-psec" }, el("h2", {}, "Quotations and invoices"), el("a", { class: "btn small", href: "#company-docs" }, `All ${dl.length}`)),
-      dl.length ? el("div", { class: "ph-pdocs" }, dl.slice(0, 2).map(d => { const t = coTotals(d);
-        return el("a", { class: "ph-pdoc", href: "#company-doc-" + d.id }, el("span", { class: "ic", "aria-hidden": "true" }, i3("doc", 28)),
-          el("span", { class: "tx" }, el("b", {}, d.client.company || d.client.name || "No client yet"), el("small", {}, [d.number || "No number yet", coStatusName(d), coMoney(t.totalOnce || t.totalMonth, d.currency)].join(" · "))),
-          el("span", { class: "chip" }, d.type === "invoice" ? "Invoice" : "Quotation")) })) : el("div", { class: "ph-dempty" }, "Make a quotation in a minute. It's numbered for you and downloads as a branded PDF."),
-      el("div", { class: "ph-pbtns" }, el("a", { class: "btn primary", href: "#company-new-quote" }, nIc("plus"), "New quotation"), el("a", { class: "btn", href: "#company-new-invoice" }, nIc("plus"), "New invoice")),
-      el("div", { class: "ph-psec" }, el("h2", {}, "Leads and partners"), isAdmin ? el("button", { class: "btn small", onclick: () => phSheetPartner({}) }, nIc("plus"), "Partner") : null),
-      el("p", { class: "ph-psub" }, "People in Egypt and around the world who bring us clients."));
-  }
-  box.append(el("div", { class: "ph-funnel" }, PH_STAGES.map(([s, label]) => el("button", { "aria-pressed": String(phSt === s), onclick: () => { phSt = phSt === s ? "" : s; phTab = "leads"; render() } },
-      el("span", { class: "n" }, byStage[s].length), el("span", { class: "l" }, label), el("span", { class: "h" }, hint[s] || " "))),
-    el("button", { class: "money", "aria-pressed": "false", onclick: () => { phTab = "people"; render() } }, el("span", { class: "n" }, fmtEGP(owed)), el("span", { class: "l" }, "Owed to partners"), el("span", { class: "h" }, owed ? "Pay out from Money" : "All paid"))));
+  const funnel = () => box.append(el("div", { class: "ph-funnel" }, PH_STAGES.map(([s, label]) => el("button", { "aria-pressed": String(phSt === s), onclick: () => { phSt = phSt === s ? "" : s; phTab = "leads"; render() } },
+      el("span", { class: "n" }, byStage[s].length), el("span", { class: "l" }, label), el("span", { class: "h" }, hint[s] || " ")))));
 
   // Needs you: new clients without a project, late call-backs, partners who went quiet
   const rows = [];
@@ -603,19 +592,29 @@ function renderPartnersHub(box) {
     const since = lastCall[m.uid] || m.addedAt || 0, days = Math.floor((now - since) / 864e5);
     if (since && days >= 3) rows.push(["users", [el("b", {}, fName(m.name || m.id)), lastCall[m.uid] ? ` hasn't called anyone in ${days} days (${groupName(m.gid)})` : ` hasn't made a call yet (${groupName(m.gid)})`], "Message", () => { location.hash = "dm-" + m.uid }]);
   }
-  if (rows.length) box.append(el("div", { class: "ph-attn" }, el("b", { class: "t" }, "Needs you"),
-    rows.slice(0, phMore.attn ? 30 : 4).map(([ic, tx, label, go]) => el("div", { class: "row" }, el("span", { class: "ic" }, nIc(ic)), el("span", { class: "tx" }, tx), el("button", { class: "btn small", onclick: go }, label))),
-    rows.length > 4 ? el("button", { class: "more", onclick: () => { phMore.attn = !phMore.attn; render() } }, phMore.attn ? "Show less" : `Show ${rows.length - 4} more`) : null));
+  if (canMakeDocs()) for (const d of coDocList().filter(d => d.status === "Draft" || !d.status)) rows.push(["file", [el("b", {}, d.client.company || d.client.name || "No client yet"), ` has ${d.type === "invoice" ? "an invoice" : "a quotation"} still in draft`], "Open", () => { location.hash = "company-doc-" + d.id }]);
+  const needBox = () => box.append(!rows.length ? el("div", { class: "ph-card ph-first" }, el("h3", {}, "Nothing needs you"), el("p", { class: "ph-sub" }, "Late call-backs, new clients without a project, quiet partners and draft quotations show up here."))
+    : el("div", { class: "ph-attn" }, rows.slice(0, phMore.attn ? 60 : 8).map(([ic, tx, label, go]) => el("div", { class: "row" }, el("span", { class: "ic" }, nIc(ic)), el("span", { class: "tx" }, tx), el("button", { class: "btn small", onclick: go }, label))),
+    rows.length > 8 ? el("button", { class: "more", onclick: () => { phMore.attn = !phMore.attn; render() } }, phMore.attn ? "Show less" : `Show ${rows.length - 8} more`) : null));
 
   // on a computer, as in the sample: the head says what waits (drafts, numbers to call), and Quotations and invoices comes first
   if (DOCS || PDOCS) { const qd = coDocList().filter(d => d.type !== "invoice" && (d.status === "Draft" || !d.status)).length, c = byStage.call.length;
     sub.textContent = [qd ? `${qd} ${qd === 1 ? "quotation is" : "quotations are"} still a draft.` : "", c ? `${c} ${c === 1 ? "number" : "numbers"} to call.` : "No numbers to call yet."].filter(Boolean).join(" ") }
-  box.append(el("div", { class: "ph-tabs", role: "group", "aria-label": "Show" }, [...(DOCS ? [["docs", "Quotations and invoices", coDocList().length]] : []), ["leads", "Leads", pLeads.length], ["people", "Partners", pMembers.length], ["countries", "Countries", pGroups.length]]
-    .map(([k, label, n]) => el("button", { "aria-pressed": String(phTab === k), onclick: () => { phTab = k; render() } }, label, el("span", { class: "n" }, n)))));
-  if (phTab === "leads") phLeads(box, leads);
-  if (phTab === "people") phPeople(box);
-  if (phTab === "countries") phCountries(box);
-  if (phTab === "docs") phDocs(box);
+  // four rooms: what waits for you, the leads, the paperwork, and the partners with their countries
+  if (phTab === "docs" && !canMakeDocs()) phTab = "need";
+  const W = WIDE();
+  box.append(el("div", { class: "ph-tabs", role: "group", "aria-label": "Show" }, [["need", "Needs you", rows.length], ["leads", "Leads", pLeads.length], ...(canMakeDocs() ? [["docs", W ? "Quotations and invoices" : "Quotations", coDocList().length]] : []), ["people", "Partners", pMembers.length]]
+    .map(([k, label, n]) => el("button", { "aria-pressed": String(phTab === k), onclick: () => { phTab = k; render() } }, label, W ? el("span", { class: "n" }, n) : null))));
+  if (phTab === "need") needBox();
+  if (phTab === "leads") { funnel(); phLeads(box, leads) }
+  if (phTab === "docs") { if (W) phDocs(box); else { const b = el("div", { class: "co-part ph-alld" }); box.append(b); coAllDocs(b) } }
+  if (phTab === "people") {
+    const sec = (t, n, btn) => box.append(el("div", { class: "ph-dsec" }, el("h2", {}, t), el("span", { class: "n" }, String(n)), btn || null));
+    sec("Partners", pMembers.length, isAdmin && canMakeDocs() && pMembers.length ? el("button", { class: "btn small ph-secb", onclick: () => phSheetPartner({}) }, nIc("plus"), "Add a partner") : null); 
+    box.append(el("p", { class: "sl-owed" }, owed ? [el("b", {}, fmtEGP(owed)), " owed to partners. Pay it from Money."] : "Every partner is paid."));
+    phPeople(box);
+    sec("Countries", pGroups.length); phCountries(box);
+  }
 }
 // the sample's table of quotations and invoices: number, kind, who it's for, the project, status and total
 function phDocs(box) {
@@ -682,10 +681,10 @@ function phLeads(box, leads) {
     })));
     return;
   }
-  const cap = phMore.list ? 1000 : 150;
-  if (WIDE() && shown.length) phTable(box, shown.slice(0, cap)); else
-  box.append(shown.length ? el("div", { class: "ph-rows" }, shown.slice(0, cap).map(phRow)) : el("div", { class: "empty" }, "Nothing found."),
-    shown.length > cap ? el("button", { class: "more", onclick: () => { phMore.list = true; render() } }, `Show ${shown.length - cap} more`) : null);
+  const cap = phMore.leads || 20, left = shown.length - cap;   // 20 at a time
+  if (WIDE() && shown.length) phTable(box, shown.slice(0, cap));
+  else box.append(shown.length ? el("div", { class: "ph-rows" }, shown.slice(0, cap).map(phRow)) : el("div", { class: "empty" }, "Nothing found."));
+  if (left > 0) box.append(el("div", { class: "ph-morerow" }, el("span", { class: "ph-sub" }, `${cap} of ${shown.length}`), el("button", { class: "btn small", onclick: () => { phMore.leads = cap + 20; render() } }, `Show ${Math.min(20, left)} more`)));
 }
 function phCard(l) {
   const own = leadOwner(l), d = leadDueOf(l), hasP = l.projectId && ideas.find(i => i.id === l.projectId);
@@ -727,7 +726,6 @@ function phPeople(box) {
         phDelM === m.id ? [el("button", { class: "btn quiet small", onclick: () => { phDelM = null; render() } }, "Cancel"), el("button", { class: "btn small danger-btn", onclick: () => { phDelM = null; write(() => deleteDoc(doc(db, "pmembers", m.id)), "Removed. They can't open the partner area anymore") } }, "Yes, remove")]
           : el("button", { class: "btn quiet small", onclick: () => { phDelM = m.id; render() } }, "Remove")));
   })));
-  if (WIDE() && isAdmin && canMakeDocs()) box.append(el("div", { class: "ph-pfoot" }, el("p", { class: "ph-sub" }, "Partners bring clients from their own country, and get paid when the client pays."), el("button", { class: "btn", onclick: () => phSheetPartner({}) }, nIc("plus"), "Add a partner")));
 }
 
 function phNewCountry(after) {
