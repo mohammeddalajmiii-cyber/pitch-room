@@ -86,7 +86,9 @@ function buildAlerts() {
   for (const p of ideas) if (p.status === "approved") for (const m of meetsOf(p)) for (const x of meetReminders(p, m)) add("meetrem:" + m.id + ":" + x.key + ":" + m.date + (m.time || ""), x.at, null, x.t, m.title || p.title, "part-notes-" + p.id, true);
   for (const p of dealProjects()) {
     if (!canPlan(p) || p.status !== "approved") continue;
-    for (const s of moneyOf(p).late) add("late:" + p.id + ":" + s.label + ":" + today, dayStart(), null, "Payment is late", `${p.title}, ${/^\d{4}-\d{2}$/.test(s.label) ? monthLabel(s.label) : s.label}`, "part-money-" + p.id, true);
+    // a client who pays every week and is a few weeks behind is one alert, not one for each week
+    const r = moneyOf(p);
+    for (const s of r.repeat ? r.late.slice(0, 1) : r.late) add("late:" + p.id + ":" + s.label + ":" + today, dayStart(), null, r.repeat && r.late.length > 1 ? `${r.late.length} payments are late` : "Payment is late", `${p.title}, ${r.repeat ? "since " + fmtDate(s.date) : /^\d{4}-\d{2}$/.test(s.label) ? monthLabel(s.label) : s.label}`, "part-money-" + p.id, true);
   }
   if (isAdmin && moneyRules && moneyRules.reviewAt && moneyRules.reviewAt <= today) add("review:" + moneyRules.reviewAt, dayStart(), null, "Review the team fund", `It's ${rulesNow().fundPct}% now. Keep it or change it`, "money-rules", true);
   if (isAdmin && fundDoc) for (const [sid, sb] of Object.entries(fundDoc.subs || {})) if (sb && !sb.paused && sb.nextDue && sb.nextDue <= tomorrow) add("sub:" + sid + ":" + sb.nextDue, dayStart(), null, sb.nextDue < today ? "Subscription is late" : sb.nextDue === today ? "Subscription due today" : "Subscription due tomorrow", sb.name, "money-fund", true);

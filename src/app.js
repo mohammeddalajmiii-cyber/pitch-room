@@ -89,6 +89,8 @@ function route(hash) {
   // Company: #company, #company-prices, #company-new-quote, #company-doc-<id>…
   if (h.startsWith("company-")) { const [part, ...rest] = h.slice(8).split("-"); return { view: "company", part, id: rest.join("-") } }
   // a part of a project (its plan, money, team…) on its own page: #part-money-<project>
+  // the project's chat opens inside the project: its name and tabs stay on top (the same chat is also in the Chat place)
+  if (h.startsWith("part-chat-")) { const id = h.slice(10); return { view: "chat", ch: "p:" + id, id, pj: id } }
   if (h.startsWith("part-")) { const [part, ...rest] = h.slice(5).split("-"); return { view: "project", id: rest.join("-"), part } }
   if (h.startsWith("settings-")) return { view: "settings", sub: h.slice(9) };
   if (h.startsWith("task-")) { const [id, task] = h.slice(5).split("-"); return { view: "project", id, task } }
@@ -110,11 +112,11 @@ function route(hash) {
 function show() {
   if (partnerMode) { renderPortal(); return }
   if (clientMode) { renderClient(); return }
-  const r = route(); const tabView = r.view === "project" ? "projects" : r.view === "skills" ? "me" : r.view === "company" && /^(doc|docs|new)$/.test(r.part || "") ? "partners" : r.view;
+  const r = route(); const tabView = r.view === "project" || r.pj ? "projects" : r.view === "skills" ? "me" : r.view === "company" && /^(doc|docs|new)$/.test(r.part || "") ? "partners" : r.view;
   for (const b of document.querySelectorAll("#app .tab")) b.setAttribute("aria-selected", b.dataset.view === tabView);
   for (const k of VIEWS) $("#view-" + k).hidden = r.view !== k;
   // on a computer, as in the laptop sample, the project list stays in a column beside the open project
-  const split = pjSplitOn(r); document.documentElement.classList.toggle("pj-split", split);
+  const split = pjSplitOn(r); document.documentElement.classList.toggle("pj-split", split); document.documentElement.classList.toggle("pj-chat", !!r.pj);
   if (split) $("#view-projects").hidden = false;
   if (r.tab) moneyTab = r.tab;
   if (r.task) { projTab = "tasks"; taskFilter[r.id] = null; onlyMine = false; openTask = "p:" + r.task; showTaskAt = r.task }
@@ -761,7 +763,7 @@ function spRow(p, t) {
     // each fact is a small chip, so a glance finds what's late, what's today and what's waiting
     const today = !t.done && t.due && t.due === todayStr();
     const bits = [checking ? [`Waiting for ${checkWho(t)} to check`, "wait"] : null, !t.done && t.changes && t.changes.text ? [`${cap(firstName(t.changes.by))} asked for changes`, "wait"] : null, hi ? [t.priority === "urgent" ? "Urgent" : addWide() ? "High" : "High priority", "hi"] : null,
-      !t.done && t.due ? (late ? ["Late · " + fmtDate(t.due), "late"] : [dueText(t.due, false), today ? "today" : "due"]) : null].filter(Boolean);
+      !t.done && t.due ? (late ? ["Late, " + fmtDate(t.due), "late"] : [dueText(t.due, false), today ? "today" : "due"]) : null].filter(Boolean);
     sub = bits.length ? el("span", { class: "sp-sub" + (late || hi ? " strong" : "") }, bits.map(([txt, kind]) => el("span", { class: "sp-chip " + kind }, kind === "late" || kind === "today" || kind === "due" ? nIc("clock") : null, txt))) : null;
   }
   const tick = e => {
@@ -774,7 +776,7 @@ function spRow(p, t) {
     el("button", { class: "sp-tick" + (t.done ? " on" : checking ? " half" : ""), disabled: !(can || cc), title: t.done ? "Done. Tap to undo" : checking ? (cc ? "Looks good" : "Waiting for a check. Tap to take it back") : "Mark as done",
       "aria-label": (t.done ? "Done: " : checking ? "Waiting for a check: " : "Mark as done: ") + t.text, onclick: tick }, meIc(ME_IC.tick)),
     el("span", { class: "sp-main" }, el("button", { class: "sp-text", "aria-haspopup": "dialog", onclick: openIt }, t.text), sub,
-      el("span", { class: "sp-mob" }, sz ? el("span", { class: "sp-chip size", title: `Size ${sz.id}, ${sz.pts} ${sz.pts === 1 ? "point" : "points"}` }, el("b", {}, sz.id), `${sz.pts} ${sz.pts === 1 ? "pt" : "pts"}`) : null,
+      el("span", { class: "sp-mob" }, sz ? el("span", { class: "sp-chip size", title: `${sz.pts} ${sz.pts === 1 ? "point" : "points"}` }, sz.name) : null,
         el("span", { class: "sp-mwho" + (people.length ? "" : " none") }, people.length ? el("span", { class: "sp-av xs", "aria-hidden": "true" }, (people[0] === me ? "Y" : (realName(people[0]) || "?").slice(0, 1).toUpperCase())) : null, whoTxt))),
     el("span", { class: "sp-size" }, sizeTxt || "–"),
     el("span", { class: "sp-who" }, people.length ? el("span", { class: "sp-av", "aria-hidden": "true" }, (people[0] === me ? "Y" : (realName(people[0]) || "?").slice(0, 1).toUpperCase())) : null, whoTxt));
@@ -800,7 +802,7 @@ function renderProjectPage(p) {
   box.append(el("div", { class: "pp-top" }, back, el("span", { class: "spacer" }),
     !done ? el("button", { class: "btn small", onclick: () => { projFull[p.id] = false; showSettings = null; render(); scrollTo(0, 0) } }, "Simple view") : null,
     planner && p.status === "approved" && !isPaused(p) && inTeam(p) ? el("button", { class: "btn small primary pp-addtask", onclick: () => openAdd() }, nIc("plus"), "Add task") : null,
-    p.status === "approved" ? el("button", { class: "pp-ic", title: "Project chat", "aria-label": "Project chat", onclick: () => { location.hash = "pc-" + p.id } }, nIc("chat")) : null,
+    p.status === "approved" ? el("button", { class: "pp-ic", title: "Project chat", "aria-label": "Project chat", onclick: () => { location.hash = "part-chat-" + p.id } }, nIc("chat")) : null,
     planner || joined ? el("button", { class: "pp-ic", title: settingsOpen ? "Close settings" : "Project settings", "aria-label": settingsOpen ? "Close settings" : "Project settings", "aria-expanded": String(settingsOpen), onclick: () => { showSettings = settingsOpen ? null : p.id; render() } }, nIc(settingsOpen ? "x" : "more")) : null));
   const client = clientOf(p);
   box.append(el("header", { class: "pp-head" },
@@ -1313,10 +1315,10 @@ function projTabsBar(p, cur) {
     const on2 = cur === "more" ? "more" : cur;
     const t2 = (k, label, hash, badge) => el("a", { class: "ptab", href: "#" + hash, "aria-current": on2 === k ? "page" : null, onclick: () => { if (on2 !== k) { closeForms(); meetDraft = null; meetNotes = null; shareTab = "status"; openTask = null } } }, el("span", {}, label), badge ? el("span", { class: "ptab-n" }, String(badge)) : null);
     return el("nav", { class: "ptabs ptabs-line", "aria-label": "Project" }, [t2("tasks", "Tasks", "project-" + p.id), t2("plan", "Plan", "part-plan-" + p.id),
-      p.status === "approved" ? t2("chat", "Chat", "pc-" + p.id) : null, t2("meet", "Meetings", "part-notes-" + p.id, up), t2("money", "Money", "part-money-" + p.id),
+      p.status === "approved" ? t2("chat", "Chat", "part-chat-" + p.id) : null, t2("meet", "Meetings", "part-notes-" + p.id, up), t2("money", "Money", "part-money-" + p.id),
       clientOf(p) ? t2("client", "Client", "part-client-" + p.id, nm) : null, t2("more", "More", "part-more-" + p.id)].filter(Boolean));
   }
-  const tabs = [t("tasks", "Tasks", "project-" + p.id), p.status === "approved" ? t("chat", "Chat", "pc-" + p.id) : null, t("money", "Money", "part-money-" + p.id),
+  const tabs = [t("tasks", "Tasks", "project-" + p.id), p.status === "approved" ? t("chat", "Chat", "part-chat-" + p.id) : null, t("money", "Money", "part-money-" + p.id),
     t("more", "More", "part-more-" + p.id, up + nm, [up ? `${up} meetings coming up` : "", nm ? `${nm} new from the client` : ""].filter(Boolean).join(", "))].filter(Boolean);
   return el("nav", { class: "ptabs", "aria-label": "Project" }, tabs);
 }
@@ -1668,7 +1670,7 @@ function needsMe() {
   return { checks, due };
 }
 const HEALTH_ORDER = { stuck: 0, attn: 1, new: 2, ok: 3, hold: 4, done: 5 };
-function pjSplitOn(r) { return matchMedia("(min-width:1024px)").matches && !partnerMode && !clientMode && r.view === "project" }
+function pjSplitOn(r) { return matchMedia("(min-width:1024px)").matches && !partnerMode && !clientMode && (r.view === "project" || !!r.pj) }
 matchMedia("(min-width:1024px)").addEventListener("change", () => { try { show() } catch { } });
 // which list (active, on hold, done) shows follows where you came to: a project opens beside its own list, Projects opens on the active ones
 let pjAt = "";
@@ -2531,10 +2533,11 @@ const ptsText = n => `${n} pt${n === 1 ? "" : "s"}`;
 function sizeChip(p, t) {
   const st = sizeState(p, t);
   if (!st) return byPointsDeal(p) && canPlan(p) ? el("span", { class: "tbit sizebit none", title: "Give it a size so its points count" }, "No size yet") : null;
-  const sz = sizeOf(t.size), tip = `${sz.name}: ${sz.time.toLowerCase()}`;
-  if (st.agreed) return el("span", { class: "tbit sizebit", title: tip + ". The team agreed" }, `${sz.id} · ${ptsText(sz.pts)}`);
-  if (needsMySize(p, t)) return el("span", { class: "tbit sizebit strong", title: tip + ". Open it to agree or suggest another size" }, `${sz.id} · ${ptsText(sz.pts)} · Agree?`);
-  return el("span", { class: "tbit sizebit", title: tip }, `${sz.id} · ${ptsText(sz.pts)} · ` + (st.disputed ? "size not agreed" : `${st.agree.size} of ${st.n} agree`));
+  const sz = sizeOf(t.size), tip = `${sz.name}: ${sz.time.toLowerCase()}, ${ptsText(sz.pts)}`;
+  // in plain words; the points and who agreed are in the open task
+  if (st.agreed) return el("span", { class: "tbit sizebit", title: tip + ". The team agreed" }, sz.name);
+  if (needsMySize(p, t)) return el("span", { class: "tbit sizebit strong", title: tip + ". Open it to agree or suggest another size" }, `${sz.name}, agree?`);
+  return el("span", { class: "tbit sizebit", title: `${tip}. ${st.agree.size} of ${st.n} agree` }, st.disputed ? `${sz.name}, not agreed` : sz.name);
 }
 let sizeAsk = null;   // "<where>:<taskId>" while picking another size to suggest
 function sizeField(p, t, key, field, set) {
@@ -2598,8 +2601,8 @@ function taskItem(p, t, where, opts = {}) {
       opts.phase ? bit(opts.phase) : null,
       showPeople ? (people.length ? el("span", { class: "tbit tpeople", title: people.map(name).join(", ") }, el("span", { class: "stack" }, people.slice(0, 3).map(av)), people.length === 1 ? (people[0] === me ? "You" : cap(firstName(people[0]))) : `${people.length} people`) : bit("Nobody yet")) : null,
       status,
+      !t.done && t.due ? bit(late ? "Late, " + fmtDate(t.due) : dueText(t.due, false), late ? "strong" : "") : null,
       sizeChip(p, t),
-      !t.done && t.due ? bit(late ? "Late · " + fmtDate(t.due) : dueText(t.due, false), late ? "strong" : "") : null,
       !t.done && (t.priority === "urgent" || t.priority === "high") ? bit(t.priority === "urgent" ? "Urgent" : "High priority", "strong") : null),
     doneAnyway === key ? el("div", { class: "waitwarn" },
       el("span", {}, `Not done yet: ${w.open.map(d => `“${d.text}” (${ownerName(d)})`).join(", ")}. Mark this one done anyway?`),
@@ -3714,19 +3717,29 @@ function kbBarTip() {
 
 /* the open conversation */
 function renderHead(k) {
-  const typers = typersIn(k), p = projOfKey(k), u = chatWith();
+  const typers = typersIn(k), p = projOfKey(k), u = chatWith(), pj = route().pj;
   // under the name: who's in this chat (or, for one person, whether they're here)
   const sub = typers.length ? typingWord(k, typers) : k === "ideas" ? "Pitch and vote on ideas" : k === "team" ? "The whole team" : u ? (isPartnerUid(u) ? "Partner · " : "") + (isOnline(u) ? "Online" : lastSeenText(u)) : peopleLine(chatMembers(k));
   // as in the sample: a thin bar with "‹ Chats" and the buttons, then the chat's face and name, large
   $("#chat-head").replaceChildren(
     el("div", { class: "nc-hbar" },
-      el("button", { type: "button", class: "nc-back nc-backtxt", "aria-label": "Back to chats", onclick: () => { location.hash = "chat" } }, nIc("back"), "Chats"),
+      el("button", { type: "button", class: "nc-back nc-backtxt", "aria-label": pj ? "Back to projects" : "Back to chats", onclick: () => { location.hash = pj ? "projects" : "chat" } }, nIc("back"), pj ? "Projects" : "Chats"),
       el("span", { class: "spacer" }),
-      p ? el("button", { type: "button", class: "btn small nc-openp", title: "Open the project", onclick: () => { location.hash = "project-" + p.id } }, "Open project") : null,
+      p && !pj ? el("button", { type: "button", class: "btn small nc-openp", title: "Open the project", onclick: () => { location.hash = "project-" + p.id } }, "Open project") : null,
       el("button", { type: "button", class: "nc-ib nc-hsearch", "aria-label": "Search in this chat", title: "Search in this chat", onclick: () => toggleFind() }, nIc("search")),
       el("button", { type: "button", class: "nc-ib", "aria-label": "Chat info", title: "Chat info", onclick: () => { ncInfo = !ncInfo; render() } }, nIc("info"))),
     el("div", { class: "nc-hmain" }, keyAv(k),
       el("button", { type: "button", class: "nc-ctitle", title: "Chat info", onclick: () => { ncInfo = true; render() } }, el("b", { dir: "auto" }, keyTitle(k)), el("span", { class: typers.length ? "typing" : "" }, sub))));
+}
+// The project's name and tabs above its chat: over the whole chat on a computer, under the chat's bar on a phone
+function renderChatTop() {
+  const id = route().pj, p = id && ideas.find(i => i.id === id); let box = $("#nc-proj");
+  if (!p) { if (box) box.remove(); return }
+  if (!box) box = el("div", { id: "nc-proj" });
+  const big = addWide(), nc = $("#nc"), head = $("#chat-head");
+  if (big ? box.nextSibling !== nc : box.previousSibling !== head) big ? nc.before(box) : head.after(box);
+  const canAdd = canPlan(p) && p.status === "approved" && !isPaused(p) && inTeam(p);
+  box.replaceChildren(...(big ? [spHead(p, canAdd ? () => openAdd({ pid: p.id }) : null)] : []), projTabsBar(p, "chat"));
 }
 function toggleFind(open = !ncFindOpen) {
   ncFindOpen = open; $("#nc-find").hidden = !open;
@@ -4183,7 +4196,7 @@ function renderChat() {
   if (!k) { $("#chat-head").replaceChildren(); $("#chatlog").replaceChildren(); renderInfo(null); return }
   if (!ncDividerSet && people[me]) { ncDivider = seenOf(k); ncDividerSet = true; fresh = true }
   if (!fresh && ncDividerSet) markRead(k);
-  renderHead(k); renderPin(k);
+  renderHead(k); renderChatTop(); renderPin(k);
   if (k === "ideas" && ideasTalk && matchMedia("(min-width: 1024px)").matches) $("#chat-head").append(el("button", { type: "button", class: "ip-back", onclick: () => { ideasTalk = false; render() } }, nIc("back"), "Ideas"));
   if (fresh || ncDirty || !$("#chatlog").firstChild) renderLog(k, fresh);
   if (fresh && ncFew === k) ncFill(k);
@@ -5050,7 +5063,7 @@ function needCard(y, today) {
     const chips = el("span", { class: "mx-chips" },
       y.why ? el("span", { class: "sp-chip " + (late ? "late" : t.due === today ? "today" : "due") }, t.due ? nIc("clock") : null, cap(y.why)) : null,
       hi ? el("span", { class: "sp-chip hi" }, t.priority === "urgent" ? "Urgent" : "High priority") : null,
-      sz ? el("span", { class: "sp-chip size" }, el("b", {}, sz.id), ptsText(sz.pts)) : null);
+      sz ? el("span", { class: "sp-chip size", title: ptsText(sz.pts) }, sz.name) : null);
     return el("div", { class: "mx-card mx-task" + (late ? " mx-late" : "") },
       el("button", { class: "mx-tick", "aria-label": `Mark “${t.text}” as done`, title: "Mark as done", onclick: e => { e.currentTarget.classList.add("on"); e.currentTarget.disabled = true; setTimeout(finish, 180) } }, meIc(ME_IC.tick)),
       x.personal ? el("span", { class: "mx-tt" }, el("b", {}, t.text), el("span", {}, meta), chips)
@@ -5287,7 +5300,7 @@ function renderMeClassic() {
       const t = x.t, sz = !x.personal && t.size ? sizeOf(t.size) : null, hi = t.priority === "high" || t.priority === "urgent";
       const due = t.due ? (t.due < today ? "Was due " + fmtDate(t.due) : t.due === today ? "Due today" : "Due " + fmtDate(t.due)) : t.status === "doing" ? "In progress" : "";
       const finish = () => { if (x.personal) write(() => setDoc(doc(db, "private", me, "tasks", t.id), { done: true, doneAt: Date.now() }, { merge: true }), "Done"); else toggleDone(x.p, t, true, null) };
-      const meta = el("span", { class: "mut" }, [x.personal ? "Just for you" : x.p.title, sz ? `${sz.id} · ${ptsText(sz.pts)}` : "", due].filter(Boolean).join(" · "));
+      const meta = el("span", { class: "mut" }, [x.personal ? "Just for you" : x.p.title, sz ? sz.name : "", due].filter(Boolean).join(" · "));
       sec.append(el("div", { class: "me2-trow" },
         el("button", { class: "me2-tick", "aria-label": `Mark “${t.text}” as done`, title: "Mark as done", onclick: e => { e.currentTarget.classList.add("on"); e.currentTarget.disabled = true; setTimeout(finish, 180) } }, meIc(ME_IC.tick)),
         x.personal ? el("span", { class: "me2-ttxt" }, el("b", {}, t.text), meta)
@@ -6562,7 +6575,7 @@ const fmtEGP = p => { const v = (p || 0) / 100; return (Math.round(v) === v ? eg
 const fmtN = p => fmtEGP(p).replace(" EGP", "");
 const thisMonth = () => todayStr().slice(0, 7);
 const monthLabel = ym => { if (!ym) return ""; const [y, m] = ym.split("-").map(Number); return dtf({ month: "short", year: "numeric" }).format(new Date(y, m - 1, 1)) };
-const DEAL_TYPES = [["one", "One-time"], ["monthly", "Monthly"], ["installments", "Paid over months"]];
+const DEAL_TYPES = [["one", "One-time"], ["monthly", "Monthly"], ["installments", "Repeats"]];
 const STAGES = [["proposal", "Proposal sent"], ["agreed", "Deal agreed"], ["ended", "Ended"]];
 const METHODS = ["Cash", "InstaPay", "Vodafone Cash", "Bank transfer", "Other"];
 let editDeal = null, moneyForm = null, delMoney = null, shareMonth = null;
@@ -6592,6 +6605,7 @@ function moneyStatus(p, r) {
       return paid.length ? [`${paid[paid.length - 1].label} paid`, "due"] : r.received ? ["Part paid", "due"] : [`Waiting for the ${(next ? next.label : "deposit").toLowerCase()}`, "due"] }
     return r.received ? ["Deposit received", "due"] : ["Waiting for deposit", "due"];
   }
+  if (r.repeat && r.repeat.open) return r.received >= r.expected ? ["Up to date", "paid"] : ["Payment due", "due"];
   if (m.type === "installments") return r.received >= r.expected ? ["Fully paid", "paid"] : ["Being paid", "due"];
   return ["Active", "paid"];
 }
@@ -6603,7 +6617,7 @@ function renderMoney(box, p) {
     box.append(m ? dealForm(p) : moneySetup(p)); return;
   }
   const r = moneyOf(p), [st, stCls] = moneyStatus(p, r);
-  const typeName = (DEAL_TYPES.find(x => x[0] === m.type) || DEAL_TYPES[0])[1];
+  const typeName = r.repeat ? cap1(everyText(r.repeat.every, r.repeat.unit)) : m.type === "installments" ? "Every month" : (DEAL_TYPES.find(x => x[0] === m.type) || DEAL_TYPES[0])[1];
   const cur = r.currency, f = v => fmtCur(v, cur);
 
   /* the top: where the money stands in one plain sentence, then three numbers */
@@ -6619,8 +6633,15 @@ function renderMoney(box, p) {
       tile("Received so far", f(r.received), "", cur !== "EGP" ? "≈ " + fmtEGP(r.receivedEGP) : null),
       tile("Owed now", f(owedNow), owedNow ? (r.late.length ? "late" : "left") : "ok")),
       el("div", { class: "label" }, [toP(m.setupFee) ? "Setup fee " + f(toP(m.setupFee)) : null, "since " + monthLabel(m.startMonth), m.endMonth ? "until " + monthLabel(m.endMonth) : "ongoing", "due by day " + (m.dueDay || 5), cur !== "EGP" ? `1 ${cur} ≈ ${r.rate} EGP` : null].filter(Boolean).join(" · ")));
+  } else if (r.repeat && r.repeat.open) {
+    const owedNow = Math.max(0, r.expected - r.received);
+    sum.append(el("div", { class: "mtiles" },
+      tile("Each payment", f(r.repeat.each)),
+      tile("Received", f(r.received), r.received ? "ok" : "", cur !== "EGP" && r.received ? "≈ " + fmtEGP(r.receivedEGP) : null),
+      tile("Owed now", f(owedNow), owedNow ? (r.late.length ? "late" : "left") : "ok")), el("div", { class: "label" }, repeatSay(m, r)));
   } else {
     const left = Math.max(0, r.expected - r.received);
+    if (r.repeat) sum.append(el("div", { class: "label" }, repeatSay(m, r)));
     sum.append(el("div", { class: "mtiles" },
       tile("Price", f(r.expected)),
       tile("Received", f(r.received), r.received ? "ok" : "", cur !== "EGP" && r.received ? "≈ " + fmtEGP(r.receivedEGP) : null),
@@ -6644,11 +6665,12 @@ function renderMoney(box, p) {
   /* the payments, in order (a payment plan, months, or installments) */
   if ((r.schedule || []).length) {
     const sch = el("div", { class: "schedule" });
-    for (const s of m.type === "monthly" ? r.schedule.slice(-8) : r.schedule) sch.append(el("div", { class: "sched " + s.status },
-      el("span", { class: "sched-l" }, s.label.match(/^\d{4}-\d{2}$/) ? monthLabel(s.label) : s.label + (m.type === "installments" ? " · " + monthLabel(s.month) : s.date && s.status !== "paid" ? " · " + fmtDate(s.date) : "")),
+    for (const s of m.type === "monthly" ? r.schedule.slice(-8) : r.repeat ? payWindow(r.schedule) : r.schedule) sch.append(el("div", { class: "sched " + s.status },
+      el("span", { class: "sched-l" }, s.label.match(/^\d{4}-\d{2}$/) ? monthLabel(s.label) : r.repeat ? fmtDate(s.date) : s.label + (m.type === "installments" ? " · " + monthLabel(s.month) : s.date && s.status !== "paid" ? " · " + fmtDate(s.date) : "")),
       el("span", {}, s.status === "paid" ? "✓ " + f(s.received) : s.received ? `${f(s.received)} of ${f(s.expected)}` : f(s.expected)),
       el("span", { class: "sched-s" }, { paid: "Paid", late: "Late", due: "Due", upcoming: "Next" }[s.status] || ""),
       can && m.type === "monthly" && s.label.match(/^\d{4}-\d{2}$/) ? el("button", { class: "linkbtn", onclick: () => { shareMonth = p.id + ":" + s.month; render() } }, "Who worked?") : null));
+    if (r.repeat && !r.repeat.open && r.schedule.length > 8) sch.append(el("p", { class: "label", style: "margin:6px 0 0" }, `${r.schedule.length} payments in all`));
     box.append(el("div", { class: "ptab-h" }, el("h2", {}, el("span", { class: "kick", "aria-hidden": "true" }), "Payments")), el("section", { class: "idea mpay" }, sch));
   }
   if (shareMonth && shareMonth.startsWith(p.id + ":")) box.append(monthShareForm(p, shareMonth.split(":")[1]));
@@ -6665,7 +6687,7 @@ function renderMoney(box, p) {
   /* warnings */
   const warn = [];
   if (r.monthsUnpaid >= rulesNow().pauseAfterLate) warn.push(`The client hasn't paid for ${r.monthsUnpaid} months. Our rule: pause the work until they pay.`);
-  else if (r.late.length) warn.push(`Late: ${r.late.map(s => s.label.match(/^\d{4}-\d{2}$/) ? monthLabel(s.label) : s.label).join(", ")}. Remind the client.`);
+  else if (r.late.length) warn.push(r.repeat ? `${r.late.length} payment${r.late.length > 1 ? "s are" : " is"} late, since ${fmtDate(r.late[0].date)}. Remind the client.` : `Late: ${r.late.map(s => s.label.match(/^\d{4}-\d{2}$/) ? monthLabel(s.label) : s.label).join(", ")}. Remind the client.`);
   if (r.proposal) warn.push("This is a proposal. Nothing is due or late until the client agrees. Change the stage to Deal agreed in Edit deal when they say yes.");
   if (r.costsUnpaid > 0 && r.holding) warn.push(`${fmtEGP(r.costsUnpaid)} of costs gets paid back first, once you decide the split.`);
   else if (r.costsUnpaid > 0 && !r.pending) warn.push(`${fmtEGP(r.costsUnpaid)} of costs still needs paying back. It comes out of the next payment.`);
@@ -6736,7 +6758,7 @@ function renderMoney(box, p) {
 
   /* history */
   const hist = [];
-  for (const [id, x] of Object.entries(p.payments || {})) if (x) hist.push({ id, files: payFilesOf(x), coll: "payments", date: x.date, at: x.at, sign: "+", amount: x.amount, cur, rate: x.rate, text: `${(r.alloc && r.alloc[id] && r.alloc[id].length ? r.alloc[id].map(o => r.alloc[id].length > 1 ? `${o.label} (${fmtCur(o.amount, cur)})` : o.label).join(" + ") : "") || x.stepLabel || { deposit: "Deposit", setup: "Setup fee", monthly: "Monthly fee " + monthLabel(x.month), installment: "Installment" }[x.kind] || "Payment"}${x.method ? " · " + x.method : ""}${x.inFund ? " · in the team fund" : x.heldBy ? " · with " + firstName(x.heldBy) : ""}`, note: [x.source, x.note].filter(Boolean).join(" · ") });
+  for (const [id, x] of Object.entries(p.payments || {})) if (x) hist.push({ id, files: payFilesOf(x), coll: "payments", date: x.date, at: x.at, sign: "+", amount: x.amount, cur, rate: x.rate, text: `${(r.alloc && r.alloc[id] && r.alloc[id].length ? r.alloc[id].map(o => r.alloc[id].length > 1 ? `${o.label} (${fmtCur(o.amount, cur)})` : o.label).join(" + ") : "") || x.stepLabel || { deposit: "Deposit", setup: "Setup fee", monthly: "Monthly fee " + monthLabel(x.month), installment: "Payment" }[x.kind] || "Payment"}${x.method ? " · " + x.method : ""}${x.inFund ? " · in the team fund" : x.heldBy ? " · with " + firstName(x.heldBy) : ""}`, note: [x.source, x.note].filter(Boolean).join(" · ") });
   for (const [id, x] of Object.entries(p.costs || {})) if (x) hist.push({ id, coll: "costs", date: x.date, at: x.at, sign: "−", amount: x.amount, text: `Cost: ${x.what || "spent"}${x.paidBy ? " · paid by " + firstName(x.paidBy) : ""}`, note: x.note });
   for (const [id, x] of Object.entries(p.payouts || {})) if (x) hist.push({ id, coll: "payouts", date: x.date, at: x.at, sign: "→", amount: x.amount, text: x.toPartner ? `Paid to ${(r.partner && r.partner.name) || x.toPartner} (partner)${x.from ? " by " + firstName(x.from) : ""}` : `Paid to ${firstName(x.to)}${x.from ? " by " + firstName(x.from) : ""}`, note: x.note });
   for (const [id, x] of Object.entries(p.ads || {})) if (x) hist.push({ id, coll: "ads", date: x.date, at: x.at, sign: x.kind === "spent" ? "−" : "+", amount: x.amount, text: x.kind === "spent" ? "Ad money spent on ads" : "Ad money from client", note: x.note, ad: true });
@@ -6773,7 +6795,7 @@ function moneyInForm(p, r) {
     fors = unpaid.map(s => s.label === "Setup fee" ? { k: "setup", label: "Setup fee", left: s.expected - s.received } : { k: "monthly:" + s.month, label: monthLabel(s.month), left: s.expected - s.received });
     if (!fors.some(x => x.k === "monthly:" + thisMonth())) fors.push({ k: "monthly:" + thisMonth(), label: monthLabel(thisMonth()), left: toP(m.monthlyFee) });
   } else if (r.planned) fors = r.schedule.filter(s => s.status !== "paid").map(s => ({ k: s.step, label: s.label, left: s.expected - s.received, pn: s.pn }));
-  else if (m.type === "installments") fors = [{ k: "installment", label: "Installment", left: (r.schedule.find(s => s.status !== "paid") || {}).expected || 0 }];
+  else if (m.type === "installments") { const s = r.schedule.find(s => s.status !== "paid"); fors = s ? [{ k: "installment", label: r.repeat ? "Payment for " + fmtDate(s.date) : "Payment", left: s.expected - s.received }] : [] }
   else fors = [{ k: r.received ? "payment" : "deposit", label: r.received ? "Payment" : "Deposit", left: Math.max(0, r.expected - r.received) }];
   if (!fors.length) fors = [{ k: r.planned ? (r.schedule[r.schedule.length - 1] || {}).step : "payment", label: "Extra payment", left: 0 }];
   if (!f.for || !fors.some(x => x.k === f.for)) { f.for = f.step && fors.some(x => x.k === f.step) ? f.step : fors[0].k }
@@ -6827,13 +6849,17 @@ function moneySentence(p, r) {
     if (late) return `${late} month${late > 1 ? "s" : ""} not paid yet. Paid so far: ${paid} month${paid === 1 ? "" : "s"}.`;
     return paid ? `${paid} month${paid === 1 ? "" : "s"} paid. Everything is up to date.` : "No months paid yet.";
   }
+  if (r.repeat && r.repeat.open) {
+    const paid = r.schedule.filter(s => s.status === "paid").length, next = r.schedule.find(s => s.status !== "paid"), n = r.late.length;
+    return n ? `${n} payment${n > 1 ? "s" : ""} late, since ${fmtDate(r.late[0].date)}. Paid so far: ${paid}.` : `${paid ? `${paid} payment${paid > 1 ? "s" : ""} paid. Everything is up to date.` : "Nothing paid yet."}${next ? ` Next: ${f(next.expected - next.received)}, ${fmtDate(next.date)}.` : ""}`;
+  }
   const left = Math.max(0, r.expected - r.received);
   if (r.expected && !left) return r.pending ? "Fully paid." : "Fully paid. The profit is split below.";
   if (r.planned || m.type === "installments") {
     const paid = r.schedule.filter(s => s.status === "paid"), next = r.schedule.find(s => s.status !== "paid");
     const a = paid.length ? `${paid.length > 2 ? paid.length + " payments" : paid.map(s => s.label).join(" and ")} paid (${f(paid.reduce((x, s) => x + s.received, 0))}). ` : r.received ? `${f(r.received)} paid so far. ` : "Nothing paid yet. ";
     const when = next ? (next.date ? fmtDate(next.date) : m.type === "installments" ? monthLabel(next.month) : "") : "";
-    const b = next ? `Next: ${next.label}, ${f(next.expected - next.received)}${next.received ? " still to pay" : ""}${when ? (next.status === "late" ? ", was due " : ", due ") + when : ""}. ` : "";
+    const b = next ? `Next: ${r.repeat ? "" : next.label + ", "}${f(next.expected - next.received)}${next.received ? " still to pay" : ""}${when ? (next.status === "late" ? ", was due " : ", due ") + when : ""}. ` : "";
     return a + b + `${f(left)} left in total.`;
   }
   if (!r.received) return "Nothing paid yet. Ask the client for the deposit, or set up a payment plan below.";
@@ -7330,7 +7356,7 @@ function moneyEntryForm(p, r) {
   let kindSel, monthSel, method, held, source, whatIn, paidBy, adKind, to, from;
   if (f.kind === "pay") {
     box.append(el("h3", {}, "Payment received"));
-    const kinds = m.type === "monthly" ? [["monthly", "Monthly fee"], ["setup", "Setup fee"]] : m.type === "installments" ? [["installment", "Installment"]] : r.planned ? r.schedule.map(s => [s.step, `${s.label} (${fmtCur(s.expected - s.received, cur)} left)`]) : [["deposit", "Deposit"], ["payment", "Payment"]];
+    const kinds = m.type === "monthly" ? [["monthly", "Monthly fee"], ["setup", "Setup fee"]] : m.type === "installments" ? [["installment", "Payment"]] : r.planned ? r.schedule.map(s => [s.step, `${s.label} (${fmtCur(s.expected - s.received, cur)} left)`]) : [["deposit", "Deposit"], ["payment", "Payment"]];
     kindSel = el("select", { class: "mini", id: "mf-kind" }, kinds.map(([v, l]) => el("option", { value: v }, l)));
     if (r.planned) {
       const first = r.schedule.find(s => s.status !== "paid") || r.schedule[r.schedule.length - 1];
@@ -7457,7 +7483,7 @@ function sharesEditor(prefix, p, current, suggestBtn, optional) {
   return wrap;
 }
 
-let dealTypeDraft = {}, dealCurDraft = {}, dealSplitDraft = {}, dealCaseDraft = {}, moreOptsOpen = {};
+let dealRepDraft = {}, dealTypeDraft = {}, dealCurDraft = {}, dealSplitDraft = {}, dealCaseDraft = {}, moreOptsOpen = {};
 const SPLIT_WAYS = [
   ["points", "By points", "Every task has a size: S 1, M 3, L 8, XL 15 points. Whoever does it earns its points once it's done and checked. After costs, the finder's fee and the team fund, the money is shared by points."],
   ["tasks", "By task prices", "Whoever does a priced task earns it once it's done and paid for. The unpriced part is shared by the team."],
@@ -7470,7 +7496,7 @@ function dealForm(p) {
   const box = el("section", { class: "idea mform" }, el("h3", {}, m.type ? "Edit the deal" : "Set up the deal"),
     el("p", { style: "margin:0;font-size:14px" }, "How the client pays, and how the money is shared. Everyone on the team can see this."));
   box.append(el("div", { class: "seg seg-wide", role: "group", "aria-label": "Deal type" }, DEAL_TYPES.map(([v, l]) => el("button", { type: "button", "aria-pressed": String(type === v), onclick: () => { dealTypeDraft[p.id] = v; render() } }, l))));
-  box.append(el("p", { class: "label", style: "margin:0" }, { one: "One price, usually a deposit first and the rest at the end. With % shares it's split when fully paid; with task prices, task by task as each payment comes in.", monthly: "A fee every month (like running Google Ads), plus an optional setup fee. Split every month.", installments: "One total price paid in equal monthly payments. Split as each payment arrives." }[type]));
+  box.append(el("p", { class: "label", style: "margin:0" }, { one: "One price, usually a deposit first and the rest at the end. With % shares it's split when fully paid; with task prices, task by task as each payment comes in.", monthly: "A fee every month (like running Google Ads), plus an optional setup fee. Split every month.", installments: "The same payment every few days, weeks or months, for a set time or until you stop. Split as each payment arrives." }[type]));
   const client = el("input", { id: "deal-client", class: "noteinput", maxlength: "80", placeholder: "Client name (optional)" }); if (!client.value) client.value = m.client || p.client || "";
   const stage = el("select", { class: "mini", id: "deal-stage" }, STAGES.map(([v, l]) => el("option", { value: v }, l))); stage.value = m.stage || "agreed";
   const more = el("details", { class: "moreopts", open: !!moreOptsOpen[p.id], ontoggle: e => { moreOptsOpen[p.id] = e.target.open } }, el("summary", {}, "More options: client, stage, currency, who brought it, partner, team fund"));
@@ -7481,22 +7507,31 @@ function dealForm(p) {
   more.append(fieldRow("Currency", curSel, rateIn ? el("span", { class: "label" }, `1 ${cur} =`) : null, rateIn, rateIn ? el("span", { class: "label" }, "EGP (today's rate; each payment saves its own)") : el("span", { class: "label" }, "The client pays in this")));
   const price = moneyInput("deal-price", m.price, "Total price in " + cur);
   const fee = moneyInput("deal-fee", m.monthlyFee, "Monthly fee in " + cur), setup = moneyInput("deal-setup", m.setupFee, "Setup fee (optional)");
-  const months = el("input", { id: "deal-n", class: "mini", type: "number", min: "2", max: "36", step: "1", value: m.installments || 3 });
+  // the same payment again and again: how much, how often, how many times (or until we stop), and when it starts.
+  // (Deals made before this, "paid over months", are the same thing with a payment every 1 month.)
+  const rp = dealRepDraft[p.id] || (dealRepDraft[p.id] = { mode: m.amount || !m.price || m.type !== "installments" ? "each" : "all", every: m.every || 1, unit: m.unit || (m.type === "installments" ? "month" : "week"), open: !!m.open && m.type === "installments" });
+  const rpSel = (k, label, opts) => el("select", { class: "mini", id: "deal-rp-" + k, "aria-label": label, onchange: e => { rp[k] = e.target.value; render() } }, opts.map(([v, l]) => el("option", { value: v, selected: String(rp[k]) === v }, l)));
+  const each = moneyInput("deal-each", m.amount, "Each payment in " + cur), every = el("input", { id: "deal-every", class: "mini", type: "number", min: "1", max: "365", step: "1", "aria-label": "Every how many", value: rp.every, oninput: e => { rp.every = e.target.value } });
+  const months = el("input", { id: "deal-n", class: "mini", type: "number", min: "1", max: String(REPEAT_MAX), step: "1", value: m.installments || 4 });
+  const firstPay = el("input", { id: "deal-first", class: "mini", type: "date", value: m.startDate || (m.type === "installments" && m.startMonth ? `${m.startMonth}-${String(m.dueDay || 5).padStart(2, "0")}` : todayStr()) });
+  const openBox = el("input", { id: "deal-open", type: "checkbox", checked: rp.open, onchange: e => { rp.open = e.target.checked; if (rp.open) rp.mode = "each"; render() } });
   const start = el("input", { id: "deal-start", class: "mini", type: "month", value: m.startMonth || thisMonth() });
   const end = el("input", { id: "deal-end", class: "mini", type: "month", value: m.endMonth || "" });
   const dueDay = el("input", { id: "deal-due", class: "mini", type: "number", min: "1", max: "28", step: "1", value: m.dueDay || 5 });
   const ads = el("input", { id: "deal-ads", type: "checkbox", checked: !!m.adBudget });
   if (type === "one" && isPhased(m)) box.append(fieldRow("Price", el("b", {}, fmtCur(toP(phasesPrice(m)), cur)), el("span", { class: "label" }, "from the agreed phases. Change prices on the Money tab, in each phase.")));
   else if (type === "one") box.append(fieldRow("Price", price), el("p", { class: "label", style: "margin:0" }, "After saving, set up the payment plan on the Money tab: the deposit, the rest, and which tasks each one pays for. Working step by step? Split the deal into phases there."));
-  if (type === "installments") box.append(fieldRow("Total price", price), fieldRow("Number of months", months), fieldRow("First payment", start), fieldRow("Due by day", dueDay));
+  if (type === "installments") box.append(fieldRow("Amount", rp.mode === "each" ? each : price, rp.open ? el("span", { class: "label" }, "each time") : rpSel("mode", "Each payment or the total", [["each", "each time"], ["all", "in all"]])), fieldRow("Every", every, rpSel("unit", "Days, weeks or months", UNIT_OPTS)),
+    fieldRow("How many payments", rp.open ? null : months, el("label", { class: "row", style: "gap:8px;font-size:14px" }, openBox, "Until we stop")), fieldRow("First payment", firstPay));
   if (type === "monthly") box.append(fieldRow("Monthly fee", fee), fieldRow("Setup fee", setup), fieldRow("Starts", start), fieldRow("Ends", end, el("span", { class: "label" }, "leave empty if ongoing")), fieldRow("Due by day", dueDay),
     el("label", { class: "row", style: "gap:8px;font-size:14px" }, ads, "The client also pays their ad budget through us (tracked separately, never split)"));
 
   // how the team's money is shared: by task prices, by % shares, all to the fund, or kept in the fund until we decide
   let split = dealSplitDraft[p.id] || (m.hold ? "hold" : m.split) || (m.type ? "shares" : "points");
-  if (type === "monthly" && split === "tasks") split = "shares";
+  const noTasks = type === "monthly" || (type === "installments" && rp.open);   // task prices need a total to be part of
+  if (noTasks && split === "tasks") split = "shares";
   box.append(el("div", { class: "tlabel", style: "margin-top:6px" }, "How the team's money is shared"),
-    el("div", { class: "waylist", role: "radiogroup", "aria-label": "How the team's money is shared" }, SPLIT_WAYS.filter(w => !(type === "monthly" && w[0] === "tasks")).map(([v, l, d]) =>
+    el("div", { class: "waylist", role: "radiogroup", "aria-label": "How the team's money is shared" }, SPLIT_WAYS.filter(w => !(noTasks && w[0] === "tasks")).map(([v, l, d]) =>
       el("button", { type: "button", role: "radio", class: "way", "aria-checked": String(split === v), onclick: () => { dealSplitDraft[p.id] = v; render() } }, el("span", { class: "waydot" }), el("span", {}, el("b", {}, l), el("span", { class: "label" }, d))))));
   const sharesOptional = split !== "shares", byPts = split === "points";
   const shLabel = el("div", { class: "tlabel", style: "margin-top:6px" }, type === "monthly" ? "Who built it (setup fee shares)" : split === "tasks" ? "Shares for the unpriced part (optional)" : split === "shares" ? "Who gets what (shares)" : "Shares (optional, for later)");
@@ -7558,12 +7593,14 @@ function dealForm(p) {
     const data = { type, currency: cur, rate: rt, partner: pmx ? { email: pmx.id, name: pmx.name || pmx.id, gid: pmx.gid || "", mode: paMode.value, value: pv } : null, client: client.value.trim(), stage: stage.value, shares: s.shares, finder: null, finders, finderTeam: fMode.value === "team",
       fundCustom: fundIn ? fundV !== R.fundPct : !!m.fundCustom, fundPct: fundIn ? fundV : (m.fundPct != null ? m.fundPct : null),
       findCustom: findIn ? findV !== R.findPct : !!m.findCustom, findPct: findIn ? findV : (m.findPct != null ? m.findPct : null),
-      monthShares: m.monthShares || {}, plan: Array.isArray(m.plan) ? m.plan : [], split: split === "hold" ? (m.split || (type === "monthly" ? "shares" : "tasks")) : split, hold: split === "hold" ? (m.hold || { by: me, at: Date.now() }) : null, prices: m.prices || {}, finderCase: byPts ? (caseV || null) : (m.finderCase || null), setAt: m.setAt || Date.now(), setBy: m.setBy || me, editedAt: Date.now() };
+      monthShares: m.monthShares || {}, plan: Array.isArray(m.plan) ? m.plan : [], split: split === "hold" ? (noTasks ? (m.split === "tasks" ? "shares" : m.split || "shares") : m.split || "tasks") : split, hold: split === "hold" ? (m.hold || { by: me, at: Date.now() }) : null, prices: m.prices || {}, finderCase: byPts ? (caseV || null) : (m.finderCase || null), setAt: m.setAt || Date.now(), setBy: m.setBy || me, editedAt: Date.now() };
     if (type === "one" && isPhased(m)) { data.phases = m.phases; data.price = phasesPrice(m) }
     else if (type === "one") { if (!(n(price) > 0)) { toast("Enter the price"); return } data.price = n(price) }
-    if (type === "installments") { if (!(n(price) > 0)) { toast("Enter the total price"); return } Object.assign(data, { price: n(price), installments: Math.max(2, Math.round(Number(months.value) || 3)), startMonth: start.value || thisMonth(), dueDay: Math.min(28, Math.max(1, Number(dueDay.value) || 5)) }) }
+    if (type === "installments") { const byEach = rp.mode === "each", amt = n(byEach ? each : price), cnt = rp.open ? 1 : Math.min(REPEAT_MAX, Math.max(1, Math.round(Number(months.value) || 1))), first = firstPay.value || todayStr();
+      if (!(amt > 0)) { toast(byEach ? "Enter how much they pay each time" : "Enter the total price"); return }
+      Object.assign(data, { every: Math.min(365, Math.max(1, Math.round(Number(rp.every) || 1))), unit: rp.unit, startDate: first, startMonth: monthOf(first), dueDay: Math.min(28, Number(first.slice(8))), installments: cnt, open: !!rp.open, ...(byEach ? { amount: amt } : {}), price: byEach ? Math.round(amt * cnt * 100) / 100 : amt, ...(stage.value === "ended" ? { endedDate: m.endedDate || todayStr() } : {}) }) }
     if (type === "monthly") { if (!(n(fee) > 0)) { toast("Enter the monthly fee"); return } Object.assign(data, { monthlyFee: n(fee), setupFee: n(setup), startMonth: start.value || thisMonth(), endMonth: end.value || (stage.value === "ended" ? thisMonth() : ""), dueDay: Math.min(28, Math.max(1, Number(dueDay.value) || 5)), adBudget: ads.checked, monthlyShares: ms.shares }) }
-    editDeal = null; delete dealTypeDraft[p.id]; delete dealCurDraft[p.id]; delete dealSplitDraft[p.id]; delete dealCaseDraft[p.id];
+    editDeal = null; delete dealRepDraft[p.id]; delete dealTypeDraft[p.id]; delete dealCurDraft[p.id]; delete dealSplitDraft[p.id]; delete dealCaseDraft[p.id];
     // log what changed, in words, so nobody is surprised by a new split
     const ch = [];
     if (!m.type) ch.push("Deal set up");
@@ -7571,6 +7608,8 @@ function dealForm(p) {
       const sd = sharesDiff(m.shares, data.shares); if (sd) ch.push("Shares: " + sd);
       if (data.monthlyShares) { const md = sharesDiff(m.monthlyShares || m.shares, data.monthlyShares); if (md) ch.push("Monthly shares: " + md) }
       for (const [k, l] of [["price", "Price"], ["monthlyFee", "Monthly fee"], ["setupFee", "Setup fee"]]) if (data[k] != null && Number(m[k] || 0) !== Number(data[k] || 0)) ch.push(`${l}: ${m[k] || 0} \u2192 ${data[k]} ${cur}`);
+      const rt2 = x => x.type !== "installments" ? "" : `${x.amount ? x.amount + " " + cur + " " : ""}${everyText(x.every || 1, x.unit || "month")}, ${x.open ? "until we stop" : x.installments + " payments"}, from ${fmtDate(x.startDate || (x.startMonth || thisMonth()) + "-" + String(x.dueDay || 5).padStart(2, "0"))}`;
+      if (rt2(data) && rt2(m) !== rt2(data)) ch.push("Payments: " + rt2(data));
       if ((m.hold ? "hold" : m.split || "shares") !== split) ch.push("Money: " + SPLIT_WAYS.find(w => w[0] === split)[1]);
       if ((m.currency || "EGP") !== cur) ch.push(`Currency: ${m.currency || "EGP"} \u2192 ${cur}`);
       if ((m.stage || "agreed") !== data.stage) ch.push("Stage: " + (STAGES.find(x => x[0] === data.stage) || [, data.stage])[1]);
@@ -7581,7 +7620,7 @@ function dealForm(p) {
     moneyUpd(p, { money: data }, ch.join(" \u00b7 ") || "Deal saved (no changes)", ch.length ? "deal" : "entry", "Deal saved");
   };
   box.append(el("div", { class: "row" }, el("span", { class: "spacer" }),
-    p.money ? el("button", { class: "btn quiet", onclick: () => { editDeal = null; delete dealTypeDraft[p.id]; render() } }, "Cancel") : null,
+    p.money ? el("button", { class: "btn quiet", onclick: () => { editDeal = null; delete dealRepDraft[p.id]; delete dealTypeDraft[p.id]; render() } }, "Cancel") : null,
     el("button", { class: "btn primary", onclick: save }, "Save deal")));
   if (p.money) box.append(deleteDealBlock(p));
   return box;
@@ -7706,7 +7745,7 @@ function moneyRulesText(R) {
     ["How the team's part is shared (each deal picks one)", [
       `By points (our main way): every task has a size, S 1 point (up to 2 hours), M 3 (up to 1 day), L 8 (1 to 3 days), XL 15 (3 days to a week). Longer tasks are split. A planner sizes each task and the project's team agrees. Points count once the task is done and checked. On these deals the finder's fee comes first, by how the client came: 8% our lead and they closed it, 18% they found the client and closed it, 4% our lead and they set up the meeting for Ardent to close, 8% they found the client and Ardent closed it, 0% if the deal wasn't closed. Then the team fund's % of what's left, then the rest by points: everything shared so far is split by the points done so far (monthly deals: each month's fee by that month's points).`,
       `By task prices: a task can have a price, its part of the client's price. Whoever does it earns its share once the task is done and the payment that covers it has come in. People on the same task share it equally. Not every task needs a price: the unpriced part goes by the % shares, or equally to the project's team.`,
-      `By % shares: each person on the project's team gets the % agreed. One-time deals are split once the client has paid everything (in phases: once each phase is fully paid). Monthly deals and deals paid over months are split as each payment comes in; each month's fee goes to who ran it that month.`,
+      `By % shares: each person on the project's team gets the % agreed. One-time deals are split once the client has paid everything (in phases: once each phase is fully paid). Monthly deals and deals with repeating payments are split as each payment comes in; each month's fee goes to who ran it that month.`,
       `All to the team fund: after costs, the partner and the finder, everything goes to the fund.`,
       `Keep it in the fund, decide later: the money waits in the fund, written down as that project's money. Nobody is paid from it, and costs aren't paid back, until the planners decide how to split it. It is not the fund's own money and can't be spent on subscriptions or goals.`]],
     ["Deals and payments", [

@@ -462,11 +462,11 @@ function accessSection() {
 function payOf(p) {
   if (!p.money || p.money.stage === "proposal") return null;
   const r = moneyOf(p), m = p.money, nowM = thisMonth();
-  const items = r.schedule.filter(x => x.label !== "Total").slice(-8).map(x => ({ label: x.label.match(/^\d{4}-\d{2}$/) ? monthLabel(x.label) : x.label, amount: x.expected, status: x.status }));
+  const items = (r.repeat ? payWindow(r.schedule) : r.schedule.filter(x => x.label !== "Total").slice(-8)).map(x => ({ label: r.repeat ? fmtDate(x.date) : x.label.match(/^\d{4}-\d{2}$/) ? monthLabel(x.label) : x.label, amount: x.expected, status: x.status }));
   const open = r.schedule.find(x => x.status !== "paid" && x.label !== "Total");
   const total = m.type === "monthly" ? r.schedule.filter(x => x.status === "late" || x.status === "due" || x.status === "paid").reduce((a, x) => a + x.expected, 0) : r.expected;
   return { currency: r.currency, total, paid: r.received, monthly: m.type === "monthly", late: r.late.length > 0,
-    next: open ? { label: open.label.match(/^\d{4}-\d{2}$/) ? monthLabel(open.label) : open.label, amount: open.expected - open.received } : (m.type === "one" && r.expected > r.received ? { label: "balance", amount: r.expected - r.received } : null), items };
+    next: open ? { label: r.repeat ? fmtDate(open.date) : open.label.match(/^\d{4}-\d{2}$/) ? monthLabel(open.label) : open.label, amount: open.expected - open.received } : (m.type === "one" && r.expected > r.received ? { label: "balance", amount: r.expected - r.received } : null), items };
 }
 // What the client page shows that comes from the project itself: its name, progress, stages, the work list and payments.
 // The task phases the client sees: all of them, unless the team picked some (cp.showPhases)
