@@ -16,7 +16,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:image" content="https://mohammeddalajmiii-cyber.github.io/pitch-room/og.png?v=4">
 <meta name="apple-mobile-web-app-title" content="Pitch Room">
-<meta name="build" content="20261231105241">
+<meta name="build" content="20270101141226">
 <link rel="manifest" href="manifest.json?v=5">
 <link rel="icon" href="favicon.ico" sizes="48x48">
 <link rel="icon" href="torch-32.png" type="image/png" sizes="32x32">
@@ -51,7 +51,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://firestore.googleapis.com">
-<link rel="modulepreload" href="assets/app-20261231105241.js">
+<link rel="modulepreload" href="assets/app-20270101141226.js">
 <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js">
 <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js">
 <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js">
@@ -2796,13 +2796,9 @@ body.sheet-open{overflow:hidden}
 }
 </style>
 <style id="redesign">
-/* ===== The brand look, on top of the page's own styles (left out with CLASSIC=1) =====
-   The same screens and features, held strictly to the Ardent Creative Studios brand:
-   Mist background, white cards with 18 px corners, no shadows, deep teal for actions, Graphite for dark areas,
-   Ink for text, and no red, orange, yellow, navy or purple anywhere (warnings use Graphite and teal instead).
-   Headings in Bricolage Grotesque 800, text in Instrument Sans. Calmer spacing and one clear action per card. */
 
-/* colours: light is the brand's Mist and Ink; dark is Graphite */
+
+
 :root[data-theme="light"]{
   --bg:#E9ECEF; --surface:#FFFFFF; --solid:#F4F6F7; --ink:#22262B; --muted:#5D646C; --line:rgba(34,38,43,.10); --hero:#FFFFFF;
   --accent:#0D5E63; --fill:#0D5E63; --accent-soft:#DDECEC; --tone:#0D5E63; --on-accent:#FFFFFF;
@@ -2815,21 +2811,21 @@ body.sheet-open{overflow:hidden}
   --keep:#7DB8BA; --keep-soft:#21474A; --drop:#E9ECEF; --drop-soft:#41464C; --warn:#7DB8BA; --warn-soft:#21474A;
 }
 
-/* no shadows anywhere: depth comes from white on Mist and a hairline */
+
 *,*::before,*::after{box-shadow:none!important;text-shadow:none!important}
 .mx-card,.idea,.setlist2,.tsheet,.mt-card,.ph-card,.mo-hero,.cstatus,.notice{border:1px solid var(--line)}
 
-/* one corner size for every card */
+
 .mx-card,.idea,.setlist2,.mt-card,.ph-card,.ph-pcard,.cstatus,.notice,.goalform,.mform,.setdetails,.tsheet,.sched,.mstat,.mtile{border-radius:18px!important}
 
-/* actions: flat deep teal, no gradients */
+
 .btn.primary,.btn.primary:hover{background:var(--fill)!important;background-image:none!important;border-color:var(--fill)!important;color:#fff!important}
 .btn{border-radius:12px}
 
-/* counts on the tabs and the bell: teal, not red */
+
 .count{background:var(--fill)!important;color:#fff!important}
 
-/* priority and paused: teal and Graphite instead of orange and yellow */
+
 .prio-urgent{color:var(--ink)!important;background:var(--drop-soft)!important;font-weight:700}
 .task.tp-urgent{background:linear-gradient(90deg,var(--drop-soft),transparent 75%)!important;border-left-color:var(--ink)!important}
 .task.tp-high{background:linear-gradient(90deg,var(--accent-soft),transparent 75%)!important;border-left-color:var(--accent)!important}
@@ -2837,47 +2833,47 @@ body.sheet-open{overflow:hidden}
 .paused-line{background:var(--drop-soft)!important;border-color:var(--line)!important}
 .mx-hi{background:var(--accent-soft)!important;color:var(--accent)!important}
 
-/* late and warning states read clearly without red: Graphite text, a teal edge */
+
 .sched.late,.mstat.late,.mlink.late,.changeline{background:var(--drop-soft)!important;color:var(--ink)!important}
 .sched.late{border-left:3px solid var(--ink)}
 .due.late,.stat.late b,.mtile.late b,.sched.late .sched-s,.setrow2-val.attn{color:var(--ink)!important;font-weight:700}
 
-/* type: brand headings, a calmer scale */
+
 h1,h2,h3,.ts-title,.mx-hello h1{font-family:var(--display);font-weight:800;letter-spacing:-.015em}
 h3{font-weight:800}
 .mx-k span,.mo-k,.label{letter-spacing:.06em}
 .mx-hello p{font-size:16px}
 
-/* spacing: a little more air between cards on phones */
+
 .mx-col>.mx-card+.mx-card{margin-top:10px}
 .mx-task{padding:14px 16px 14px 14px}
 .mx-tt b{font-size:16px}
 .mx-tt span{line-height:1.45}
 
-/* ===== Small designs, Dec 17: chat ===== */
-/* bubbles: a calmer line height, and the time tucked into the last line when there's room */
+
+
 .nc-b{line-height:1.42;padding:7px 12px}
 .nc-b.tm{position:relative}
 .nc-b.tm>.nc-text::after{content:"";display:inline-block;width:54px;height:1px}
 .nc-m.mine .nc-b.tm>.nc-text::after{width:72px}
 .nc-b.tm>.nc-meta{position:absolute;right:11px;bottom:9px}
 .nc-b.tm.rtl>.nc-meta{right:auto;left:11px}
-/* a little air where the speaker changes; messages from one person stay close together */
+
 .nc-log>.nc-m:not(.g){margin-top:8px}
 .nc-log>.nc-mname+.nc-m,.nc-log>.nc-day+.nc-m,.nc-log>.nc-newdiv+.nc-m,.nc-log>.nc-m:first-child{margin-top:0}
 .nc-mname{margin-top:12px}
-/* private chats: no empty column for photos, the bubbles start at the edge */
+
 .nc-log.dm .nc-avs{display:none}
-/* the day: a quieter label between days */
+
 .nc-day{font-size:11.5px;letter-spacing:.02em;padding:4px 11px}
-/* taps answer at once */
+
 .nc-b:active{filter:brightness(.96)}
 .nc-row:active{background:var(--field)}
-/* the Ideas chat icon: flat, like every other icon */
+
 .nc-av.ideas{background:var(--fill)!important;background-image:none!important}
 
-/* ===== Small designs, Dec 17: task rows ===== */
-/* what's late, due today, waiting or urgent reads as a small chip instead of a line of grey text */
+
+
 .sp-sub{display:flex;flex-wrap:wrap;gap:6px;margin-top:2px}
 .sp-chip{display:inline-flex;align-items:center;gap:5px;min-height:22px;padding:2px 9px;box-sizing:border-box;border-radius:999px;font:600 12px/1.2 var(--body);background:var(--field);color:var(--muted);white-space:nowrap}
 .sp-chip .nic{width:13px;height:13px}
@@ -2894,23 +2890,23 @@ h3{font-weight:800}
 .sp-row.done .sp-chip,.sp-row.done .sp-mwho{opacity:.6}
 @media (max-width:759px){.sp-mob{display:flex}}
 
-/* ===== Small designs, Dec 17: Me ===== */
-/* Needs you today: the same chips as the task list */
+
+
 .mx-tt .mx-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px;font-size:12px;line-height:1.2}
 .mx-tt .mx-chips .sp-chip{color:var(--muted)}
 .mx-tt .mx-chips .sp-chip.late{color:var(--bg)}
 .mx-tt .mx-chips .sp-chip.today,.mx-tt .mx-chips .sp-chip.hi{color:var(--accent)}
 .mx-tt .mx-chips .sp-chip.size b{color:var(--ink)}
-/* the project cards' progress bar was there but had no width */
+
 .mx-proj .mx-bar{align-self:stretch;width:100%}
 
-/* ===== Small designs, Dec 17: buttons that are links ===== */
-/* a link styled as a button (Read, Open…) centres its words like every other button */
+
+
 a.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;box-sizing:border-box}
-/* an emoji on its own has no bubble, so its time is grey and on one line (it was white on the light background) */
+
 .nc-b.emo .nc-meta,.nc-m.mine .nc-b.emo .nc-meta{color:var(--muted)!important;white-space:nowrap}
 
-/* ===== Today (Dec 24): the date over the title, the team's week, and sizing many tasks at once ===== */
+
 .td-hello .td-date{display:block;font-size:13px;color:var(--muted);font-weight:500}
 .td-hello h1{margin-top:2px}
 .td-week{display:grid;gap:8px;padding:12px 14px;margin:2px 0 6px}
@@ -2939,27 +2935,27 @@ a.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;box-
 .sp-next{border-left:3px solid var(--fill)}
 .pj-ideas{margin-top:10px}
 
-/* ===== One look for every page (Dec 24) ===== */
-/* plain Mist behind everything: the moving contour map is left out, so the cards are the only thing to look at */
+
+
 #stars{display:none!important}
-/* the app refreshes itself; Refresh this device stays in Settings */
+
 #refresh-btn{display:none!important}
-/* every main page starts the same way: where you are, the page's name, and one button */
+
 .pg-head{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;margin:8px 0 12px}
 .pg-t{display:flex;flex-direction:column;gap:2px;min-width:0}
 .pg-k{font-size:13px;color:var(--muted);font-weight:500}
 .pg-head h1{margin:0;font:800 clamp(28px,7.5vw,34px)/1.05 var(--display);letter-spacing:-.02em}
 .pg-head .btn{flex:none}
 .pg-sub{margin:-4px 0 8px;font-size:15px;color:var(--muted)}
-/* room under the last card, so the + button and the tab bar never cover it */
+
 .has-add main,.has-add #view-me,.has-add #view-projects,.has-add #view-money{padding-bottom:96px}
 
-/* ===== Bold layout (Dec 24, round 3) ===== */
-/* Today: the next step stands on its own on Graphite; everything else follows */
+
+
 .td-focus{background:#2A2D31;border-radius:18px;padding:14px 12px 12px;display:grid;gap:10px;margin:4px 0 6px}
 .td-fk{font:700 11.5px/1 var(--body);letter-spacing:.12em;text-transform:uppercase;color:#A8D8D0;padding:2px 4px 0}
 .td-focus .mx-card{border:0}
-/* Projects: a board. Three columns on a computer, three groups on a phone */
+
 .pb{display:grid;gap:18px;margin-top:4px}
 @media (min-width:900px){.pb{grid-template-columns:repeat(3,minmax(0,1fr));align-items:start}}
 .pb-col{display:grid;gap:10px;align-content:start}
@@ -2984,7 +2980,7 @@ a.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;box-
 .pt-steps i.now{background:linear-gradient(90deg,var(--fill) 50%,var(--accent-soft) 50%)}
 .pt-foot{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:13px;color:var(--muted)}
 .pt-avs{display:flex}.pt-avs .av{width:24px;height:24px;border-radius:50%;border:2px solid var(--surface);margin-right:-6px}
-/* a project's hero: state, stages and three numbers, on every tab */
+
 .sp-hero{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:16px 16px 14px;margin:6px 0 12px;display:grid;gap:10px}
 .sp-hero p{margin:0}
 .sh-top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
@@ -3000,12 +2996,12 @@ a.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;box-
 .sh-tile span{font-size:11.5px;color:var(--muted);letter-spacing:.04em}
 .sh-tile b{font:700 15px/1.25 var(--body);overflow:hidden;text-overflow:ellipsis}
 @media (min-width:1024px){.sh-tile b{font-size:17px}}
-/* Money: your balance stands out on Graphite; the money pages sit side by side on a computer */
+
 #money .mo-hero{background:#2A2D31;color:#fff;border:0}
 #money .mo-hero .mo-k{color:#A8D8D0}
 #money .mo-hero .mo-sub{color:#D5DADF}
 @media (min-width:1024px){#money>.setlist2:last-of-type{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}}
-/* Chat: Ideas and Everyone as two tiles, then Projects, People and Partners as groups */
+
 .nc-pins{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;padding:4px 2px 8px}
 .nc-pin{all:unset;box-sizing:border-box;cursor:pointer;display:grid;gap:6px;align-content:start;background:var(--field);border-radius:16px;padding:12px;min-width:0;font-family:var(--body);color:var(--ink)}
 .nc-pin[aria-current="true"]{outline:2px solid var(--fill)}
@@ -3016,7 +3012,7 @@ a.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;box-
 .nc-pin .nc-cprev{font-size:12.5px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;white-space:normal}
 .nc-pin.unread{background:var(--accent-soft)}
 .nc-sect{font:700 11.5px/1 var(--body)!important;letter-spacing:.12em!important;text-transform:uppercase;color:var(--muted)!important;padding:14px 10px 6px!important}
-/* More: tiles in two groups */
+
 .more-k{font:700 11px/1 var(--body);letter-spacing:.12em;text-transform:uppercase;color:var(--muted);padding:12px 6px 6px}
 .moregrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;padding:0 2px}
 .moretile{all:unset;box-sizing:border-box;cursor:pointer;display:grid;gap:4px;align-content:start;background:var(--field);border-radius:14px;padding:12px;min-height:96px;font-family:var(--body);color:var(--ink)}
@@ -3026,7 +3022,7 @@ a.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;box-
 .moretile b{font-size:15px}
 .moretile span:last-child{font-size:12.5px;color:var(--muted);line-height:1.35}
 @media (max-width:1023px){.morebox{width:auto!important;left:10px!important;right:10px!important}}
-/* Partner screen: the call to make now stands out on Graphite, like Today */
+
 .ph-hi2{margin-top:4px}
 #partner .ph-next{background:#2A2D31!important;color:#fff!important;border:0!important}
 #partner .ph-next .k{color:#A8D8D0!important}
@@ -3037,7 +3033,7 @@ a.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;box-
 .moretile .moreico{width:28px;height:28px;margin-bottom:2px}
 .moregrid>.moretile:last-child:nth-child(odd){grid-column:1/-1}
 .morebox{max-height:calc(100dvh - 150px);overflow-y:auto}
-/* ===== Today: one list (picked Dec 24) ===== */
+
 .tl-prog{display:grid;gap:8px;font-size:14px;color:var(--muted);margin:0 2px 4px}
 .tl-prog b{color:var(--ink);font-weight:600}
 .tl-n{min-width:22px;height:20px;padding:0 6px;border-radius:10px;background:var(--accent-soft);color:var(--accent);display:inline-grid;place-items:center;letter-spacing:0;flex:none!important}
@@ -3051,9 +3047,7 @@ a.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;box-
 .tl-proj b{font-size:14.5px;font-weight:600;color:var(--ink)}
 .tl-proj:focus-visible{outline:2px solid var(--fill)}
 
-/* ===== The glass look (Dec 28, Hamo's new look). Light theme only; dark stays as it was. =====
-   A light teal room with daylight from the top left. Glass panes hold things, raised keys are what you press,
-   sunk wells are where something goes. The open tab shows its name. Same pages and features underneath. */
+
 :root[data-theme="light"]{
   --bg:transparent; --surface:rgba(255,255,255,.58); --solid:rgba(244,250,249,.86); --hero:rgba(255,255,255,.58);
   --ink:#13292A; --muted:#3E5856; --line:rgba(15,94,88,.13); --accent:#0B5751; --fill:#0B5751; --accent-soft:#D6ECE8; --tone:#0B5751;
@@ -3076,62 +3070,45 @@ html[data-theme="light"] body{background:
   radial-gradient(90% 40% at -10% 88%,rgba(20,110,102,.2) 0,rgba(20,110,102,0) 100%),
   linear-gradient(172deg,#DDF2EE 0%,#BAE1DA 46%,#98D0C6 100%) fixed;
   background-attachment:fixed;min-height:100vh;color:var(--ink)}
-html[data-theme="light"] #stars,html[data-theme="light"] .bg-map{display:none!important}
-
-/* ----- glass: the panes that hold things ----- */
-html[data-theme="light"] :is(.mx-card,.idea,.setlist2,.tsheet,.mt-card,.ph-card,.ph-pcard,.cstatus,.notice,.goalform,.mform,.setdetails,.sched,.mstat,.mtile,.tl-list,.pt-card,.sp-hero,.sh-tile,.bs-card,.moretile,.task,.card,.pstat,.lcard,.pgcard,.qcard){
+html[data-theme="light"] #stars,html[data-theme="light"] .bg-map{display:none!important}html[data-theme="light"] .mx-card,html[data-theme="light"] .idea,html[data-theme="light"] .setlist2,html[data-theme="light"] .tsheet,html[data-theme="light"] .mt-card,html[data-theme="light"] .ph-card,html[data-theme="light"] .ph-pcard,html[data-theme="light"] .cstatus,html[data-theme="light"] .notice,html[data-theme="light"] .goalform,html[data-theme="light"] .mform,html[data-theme="light"] .setdetails,html[data-theme="light"] .sched,html[data-theme="light"] .mstat,html[data-theme="light"] .mtile,html[data-theme="light"] .tl-list,html[data-theme="light"] .pt-card,html[data-theme="light"] .sp-hero,html[data-theme="light"] .sh-tile,html[data-theme="light"] .bs-card,html[data-theme="light"] .moretile,html[data-theme="light"] .task,html[data-theme="light"] .card,html[data-theme="light"] .pstat,html[data-theme="light"] .lcard,html[data-theme="light"] .pgcard,html[data-theme="light"] .qcard{
   background:var(--gl-pane)!important;border:0!important;border-radius:var(--gl-r)!important;
   -webkit-backdrop-filter:blur(9px) saturate(1.3) brightness(1.04);backdrop-filter:blur(9px) saturate(1.3) brightness(1.04);
-  box-shadow:var(--gl-rim)!important}
-/* glass inside glass stays one pane */
-html[data-theme="light"] :is(.mx-card,.tl-list,.pt-card,.sp-hero,.card,.task,.td-focus) :is(.mx-card,.mt-card,.sh-tile,.mstat,.mtile,.card){
+  box-shadow:var(--gl-rim)!important}html[data-theme="light"] :is(.mx-card,.tl-list,.pt-card,.sp-hero,.card,.task,.td-focus) .mx-card,html[data-theme="light"] :is(.mx-card,.tl-list,.pt-card,.sp-hero,.card,.task,.td-focus) .mt-card,html[data-theme="light"] :is(.mx-card,.tl-list,.pt-card,.sp-hero,.card,.task,.td-focus) .sh-tile,html[data-theme="light"] :is(.mx-card,.tl-list,.pt-card,.sp-hero,.card,.task,.td-focus) .mstat,html[data-theme="light"] :is(.mx-card,.tl-list,.pt-card,.sp-hero,.card,.task,.td-focus) .mtile,html[data-theme="light"] :is(.mx-card,.tl-list,.pt-card,.sp-hero,.card,.task,.td-focus) .card{
   -webkit-backdrop-filter:none;backdrop-filter:none;box-shadow:none!important;background:rgba(255,255,255,.5)!important}
 html[data-theme="light"] .tl-list>.mx-card{background:none!important;border-radius:0!important;box-shadow:none!important}
-html[data-theme="light"] .tl-list>.mx-card+.mx-card{border-top:1px solid var(--line)!important}
-/* the dark panes (next step, money balance) become teal glass */
-html[data-theme="light"] :is(.td-focus,.mo-hero,.ph-next){background:linear-gradient(165deg,#1B776D 0%,#0E5F58 58%,#0B534D 100%)!important;color:#fff!important;border:0!important;border-radius:var(--gl-r)!important;box-shadow:var(--gl-tlift)!important}
+html[data-theme="light"] .tl-list>.mx-card+.mx-card{border-top:1px solid var(--line)!important}html[data-theme="light"] .td-focus,html[data-theme="light"] .mo-hero,html[data-theme="light"] .ph-next{background:linear-gradient(165deg,#1B776D 0%,#0E5F58 58%,#0B534D 100%)!important;color:#fff!important;border:0!important;border-radius:var(--gl-r)!important;box-shadow:var(--gl-tlift)!important}
 
-/* ----- raised keys: what you press ----- */
+
 html[data-theme="light"] .btn{background:var(--gl-key)!important;border:0!important;color:var(--ink)!important;border-radius:999px!important;box-shadow:var(--gl-lift)!important;transition:transform .13s cubic-bezier(.3,.7,.3,1),box-shadow .13s}
 html[data-theme="light"] .btn:active{transform:translateY(2px);box-shadow:var(--gl-down)!important}
 html[data-theme="light"] .btn.primary,html[data-theme="light"] .btn.primary:hover{background:var(--gl-tkey)!important;color:#fff!important;box-shadow:var(--gl-tlift)!important}
-html[data-theme="light"] .btn.primary:active{box-shadow:inset 0 1px 0 rgba(255,255,255,.4),0 1px 2px rgba(8,60,56,.3)!important}
-html[data-theme="light"] :is(.btn.ghost,.linkbtn){background:none!important;box-shadow:none!important;color:var(--accent)!important}
+html[data-theme="light"] .btn.primary:active{box-shadow:inset 0 1px 0 rgba(255,255,255,.4),0 1px 2px rgba(8,60,56,.3)!important}html[data-theme="light"] .btn.ghost,html[data-theme="light"] .linkbtn:not(._x){background:none!important;box-shadow:none!important;color:var(--accent)!important}
 html[data-theme="light"] .btn.small{height:38px;padding:0 14px}
-html[data-theme="light"] .btn.danger{color:#8E2A21!important}
-html[data-theme="light"] :is(.chip,.sp-chip,.pill,.mx-hi,.pt-h){background:#E1EFED!important;border:0!important;border-radius:999px!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.8)!important;color:#0A4F49}
+html[data-theme="light"] .btn.danger{color:#8E2A21!important}html[data-theme="light"] .chip,html[data-theme="light"] .sp-chip,html[data-theme="light"] .pill,html[data-theme="light"] .mx-hi,html[data-theme="light"] .pt-h{background:#E1EFED!important;border:0!important;border-radius:999px!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.8)!important;color:#0A4F49}html[data-theme="light"] input:not([type=checkbox]):not([type=radio]):not([type=range]),html[data-theme="light"] textarea:not(._x):not(._x):not(._x),html[data-theme="light"] select:not(._x):not(._x):not(._x){background:var(--field)!important;border:0!important;border-radius:18px!important;box-shadow:var(--gl-well)!important;color:var(--ink)}html[data-theme="light"] input::placeholder,html[data-theme="light"] textarea::placeholder{color:#2C4745;opacity:.8}html[data-theme="light"] .mx-bar,html[data-theme="light"] .td-bar,html[data-theme="light"] .bar{background:rgba(15,94,88,.15)!important;border-radius:9px!important;box-shadow:none!important}html[data-theme="light"] :is(.mx-bar,.td-bar,.bar)>i{background:linear-gradient(90deg,#0B5751,#2FA093)!important;border-radius:9px!important;box-shadow:0 0 6px rgba(42,180,162,.35)!important}
 
-/* ----- sunk wells: where something goes ----- */
-html[data-theme="light"] :is(input:not([type=checkbox]):not([type=radio]):not([type=range]),textarea,select){background:var(--field)!important;border:0!important;border-radius:18px!important;box-shadow:var(--gl-well)!important;color:var(--ink)}
-html[data-theme="light"] :is(input,textarea)::placeholder{color:#2C4745;opacity:.8}
-html[data-theme="light"] :is(.mx-bar,.td-bar,.bar){background:rgba(15,94,88,.15)!important;border-radius:9px!important;box-shadow:none!important}
-html[data-theme="light"] :is(.mx-bar,.td-bar,.bar)>i{background:linear-gradient(90deg,#0B5751,#2FA093)!important;border-radius:9px!important;box-shadow:0 0 6px rgba(42,180,162,.35)!important}
 
-/* ----- type ----- */
 html[data-theme="light"] .pg-head h1,html[data-theme="light"] .mx-hello h1{font-size:43px;line-height:1;letter-spacing:-.035em}
 @media (min-width:1024px){html[data-theme="light"] .pg-head h1{font-size:46px}}
 html[data-theme="light"] .mx-k span{text-transform:none;letter-spacing:0;font-size:15px;font-weight:600;color:var(--muted)}
 html[data-theme="light"] .mx-k::before,html[data-theme="light"] .mx-k>span::before{display:none!important}
 
-/* ----- top bar: no bar, the symbols stand on their own; your picture opens your menu ----- */
+
 html[data-theme="light"] #app>.topbar{background:transparent!important;border:0!important;-webkit-backdrop-filter:none;backdrop-filter:none}
-html[data-theme="light"].scrolled #app>.topbar,html[data-theme="light"] body.scrolled #app>.topbar{background:linear-gradient(180deg,rgba(240,250,248,.95),rgba(226,244,240,.8))!important;-webkit-backdrop-filter:blur(10px) saturate(1.4);backdrop-filter:blur(10px) saturate(1.4)}
-html[data-theme="light"] #app>.topbar :is(#more-btn,#refresh-btn,#asst-btn){display:none!important}
+html[data-theme="light"].scrolled #app>.topbar,html[data-theme="light"] body.scrolled #app>.topbar{background:linear-gradient(180deg,rgba(240,250,248,.95),rgba(226,244,240,.8))!important;-webkit-backdrop-filter:blur(10px) saturate(1.4);backdrop-filter:blur(10px) saturate(1.4)}html[data-theme="light"] #app>.topbar #more-btn,html[data-theme="light"] #app>.topbar #refresh-btn,html[data-theme="light"] #app>.topbar #asst-btn{display:none!important}
 html[data-theme="light"] #app>.topbar .bell{background:var(--gl-key)!important;box-shadow:var(--gl-lift)!important;border:0!important;border-radius:999px}
 html[data-theme="light"] #me-btn .av{box-shadow:0 0 0 2px #fff,0 4px 10px -3px rgba(8,60,56,.35)!important}
 html[data-theme="light"] #app .moretab{display:none!important}
-/* your menu drops down from your picture */
+
 html[data-theme="light"] .morebox{background:linear-gradient(180deg,rgba(240,250,248,.9),rgba(214,236,232,.86))!important;-webkit-backdrop-filter:blur(14px) saturate(1.6);backdrop-filter:blur(14px) saturate(1.6);border:0!important;border-radius:30px!important;box-shadow:inset 0 1.5px 0 #fff,0 20px 40px -10px rgba(8,60,56,.4)!important}
 html[data-theme="light"] .morebox .moretile{background:rgba(255,255,255,.62)!important;box-shadow:inset 0 1px 0 #fff!important;-webkit-backdrop-filter:none;backdrop-filter:none}
 
-/* ----- the tab bar, as in the sample: a thin bar of frosted glass with a raised lens under the open place.
-   Only the open place shows its name, under its symbol. The lens springs, follows a drag, and taps send rings out (src/feel.js). ----- */
+
 @media (max-width:1023px){
   html[data-theme="light"] #app>.nav{display:flex!important;left:24px!important;right:24px!important;bottom:calc(18px + env(safe-area-inset-bottom,0px))!important;top:auto!important;height:52px!important;padding:0 4px!important;gap:0!important;border:0!important;border-radius:26px!important;
     background:linear-gradient(180deg,rgba(255,255,255,.8),rgba(232,246,243,.62))!important;-webkit-backdrop-filter:blur(8px) saturate(1.6)!important;backdrop-filter:blur(8px) saturate(1.6)!important;touch-action:none;overflow:visible;
     box-shadow:inset 0 1px 0 #fff,inset 0 0 0 1px rgba(255,255,255,.5),0 1px 2px rgba(8,60,56,.08),0 8px 16px -6px rgba(8,60,56,.2),0 24px 34px -18px rgba(8,60,56,.36)!important}
   html[data-theme="light"] #app>.nav .tab{position:relative;z-index:2;flex:1 1 0;min-width:44px;height:100%;padding:0!important;border-radius:22px;background:none!important;box-shadow:none!important;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;
-    color:#6B7580;font:600 11px/1.1 "Inter",var(--body);letter-spacing:0;white-space:nowrap;-webkit-user-drag:none;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent;transition:flex-grow .45s cubic-bezier(.2,.8,.2,1),color .25s}
+    color:#6B7580;font:600 11px/1.1 "Inter",var(--body);letter-spacing:0;white-space:nowrap;-webkit-user-drag:none;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
   html[data-theme="light"] #app>.nav .tab[aria-selected="true"]{flex-grow:2.5;color:var(--accent);font-weight:700}
   html[data-theme="light"] #app>.nav .tab:active{transform:none}
   html[data-theme="light"] #app>.nav .tab .nm{display:none}
@@ -3156,50 +3133,43 @@ html[data-theme="light"] .morebox .moretile{background:rgba(255,255,255,.62)!imp
 @keyframes fgbump{0%{transform:scale(1.06)}35%{transform:translateY(-3px) scale(1.18)}70%{transform:scale(.98)}100%{transform:scale(1.06)}}
 @keyframes wring{from{transform:scale(1);opacity:1}to{transform:scale(22);opacity:0}}
 html[data-theme="light"] #app>.nav{grid-auto-columns:minmax(0,1fr)}
-/* on a computer the tab list is a tall glass pane on the left */
+
 @media (min-width:1024px){
-  /* the sample's rail: a thin veil of white over the page's own teal light, with a hairline on the right, and no blur */
+  
   html[data-theme="light"] #app>.nav{background:rgba(255,255,255,.34)!important;border-right:0!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;box-shadow:inset -1px 0 0 rgba(255,255,255,.5)!important}
   html[data-theme="light"] #app>.nav .tab{border-radius:18px}
   html[data-theme="light"] #app>.nav .tab[aria-selected="true"]{background:none!important;box-shadow:none!important;color:var(--accent);font-weight:700}
   html[data-theme="light"] #app>.nav .tab{border-radius:22px!important}
   html[data-theme="light"] #app>.nav .tab[aria-selected="true"] .ico{background:none!important}
-}
-
-/* ----- sheets and dialogs: frosted glass rising from the bottom ----- */
-html[data-theme="light"] :is(.add-panel,.alerts:not(.morebox),.asst,.bs-sheet){background:linear-gradient(180deg,rgba(240,250,248,.9),rgba(206,233,228,.86))!important;-webkit-backdrop-filter:blur(14px) saturate(1.6);backdrop-filter:blur(14px) saturate(1.6);border:0!important;box-shadow:inset 0 1.5px 0 #fff,0 -20px 40px -10px rgba(8,60,56,.4)!important}
+}html[data-theme="light"] .add-panel:not(._x),html[data-theme="light"] .alerts:not(.morebox),html[data-theme="light"] .asst:not(._x),html[data-theme="light"] .bs-sheet:not(._x){background:linear-gradient(180deg,rgba(240,250,248,.9),rgba(206,233,228,.86))!important;-webkit-backdrop-filter:blur(14px) saturate(1.6);backdrop-filter:blur(14px) saturate(1.6);border:0!important;box-shadow:inset 0 1.5px 0 #fff,0 -20px 40px -10px rgba(8,60,56,.4)!important}
 html[data-theme="light"] .add-panel{border-radius:34px 34px 0 0!important}
 @media (min-width:1024px){html[data-theme="light"] .add-panel{border-radius:34px!important}}
-html[data-theme="light"] .add-scrim{background:rgba(9,52,48,.3)!important}
-html[data-theme="light"] :is(.add-tile,.moreitem){background:var(--gl-key)!important;box-shadow:var(--gl-lift)!important;border:0!important;border-radius:22px!important}
+html[data-theme="light"] .add-scrim{background:rgba(9,52,48,.3)!important}html[data-theme="light"] .add-tile,html[data-theme="light"] .moreitem{background:var(--gl-key)!important;box-shadow:var(--gl-lift)!important;border:0!important;border-radius:22px!important}
 
-/* ----- chat: my bubbles are teal glass, theirs are white glass ----- */
+
 html[data-theme="light"] .nc-b{background:rgba(255,255,255,.66)!important;border:0!important;box-shadow:inset 0 0 0 1px rgba(255,255,255,.7),0 6px 14px -10px rgba(8,60,56,.4)!important;border-radius:22px!important}
 html[data-theme="light"] .nc-m.mine .nc-b{background:#12665E!important;color:#fff!important}
 
-/* ----- the tick: a sunk well that fills with a teal bead ----- */
+
 html[data-theme="light"] .mx-tick:not(.on){background:rgba(255,255,255,.7)!important;box-shadow:inset 0 0 0 1.75px #5F958E!important;border:0!important}
 
-/* ----- Today: the first task is the one to start with, so it reads first ----- */
+
 html[data-theme="light"] .tl-lead>.mx-card:first-child .mx-tt b{font:700 21px/1.15 var(--display);letter-spacing:-.02em}
 html[data-theme="light"] .tl-lead>.mx-card:first-child{padding-top:18px;padding-bottom:18px}
 html[data-theme="light"] .tl-prog{font-size:15px}
 
-/* ----- fixes: your picture is the way into your menu, on phones too; the open tab keeps its symbol ----- */
+
 html[data-theme="light"] #app>.topbar #me-btn{display:inline-flex!important}
-html[data-theme="light"] #app .tab[aria-selected="true"] .ico{background:none!important;color:var(--accent)!important;box-shadow:none!important}
-html[data-theme="light"] :is(.mx-chips,.chips)>*{color:#0A4F49!important}
-html[data-theme="light"] :is(.mx-chips,.chips)>.late{color:#13292A!important;background:#D3E5E2!important;font-weight:700}
-html[data-theme="light"] .mo-hero :is(.mo-k,.label,span,p){color:#DDF3EF!important}
+html[data-theme="light"] #app .tab[aria-selected="true"] .ico{background:none!important;color:var(--accent)!important;box-shadow:none!important}html[data-theme="light"] :is(.mx-chips,.chips)>*{color:#0A4F49!important}html[data-theme="light"] :is(.mx-chips,.chips)>.late{color:#13292A!important;background:#D3E5E2!important;font-weight:700}html[data-theme="light"] .mo-hero :is(.mo-k,.label,span,p){color:#DDF3EF!important}
 html[data-theme="light"] .mo-hero b,html[data-theme="light"] .mo-hero h2{color:#fff!important}
 
-/* ----- segmented switches (project tabs, filters): a sunk tray with a raised key for the one that's on ----- */
+
 html[data-theme="light"] .ptabs{background:rgba(255,255,255,.4)!important;border:0!important;border-radius:25px!important;padding:5px!important;box-shadow:inset 0 0 0 1px rgba(15,94,88,.08)!important}
 html[data-theme="light"] .ptab{border-radius:20px!important;color:#1D3B39!important;background:none!important}
 html[data-theme="light"] .ptab[aria-current="page"]{background:var(--gl-key)!important;color:var(--accent)!important;font-weight:700;box-shadow:0 1px 0 #A9CAC5,0 3px 7px rgba(8,60,56,.14)!important}
 html[data-theme="light"] .ptab[aria-current="page"] *{color:var(--accent)!important}
 
-/* ----- Today, as in the sample ----- */
+
 html[data-theme="light"] .td-lede{margin:6px 2px 4px;font-size:16px;color:var(--muted)}
 .td-morerow{all:unset;box-sizing:border-box;cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;padding:15px 18px;margin-top:10px}
 .td-morerow>span{display:grid;gap:2px}.td-morerow b{font-size:16px;font-weight:600;color:var(--ink)}.td-morerow small{font-size:14px;color:var(--muted)}
@@ -3214,7 +3184,7 @@ html[data-theme="light"] .td-lede{margin:6px 2px 4px;font-size:16px;color:var(--
 .td-fold.plain .tl-list{margin-top:6px}
 #me .mx-k .linkbtn{margin-left:auto;font-size:15px}
 
-/* ----- Projects, as in the sample ----- */
+
 .pj-stack{display:grid;gap:12px}
 @media (min-width:1024px){.pj-stack{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .pj-card{all:unset;box-sizing:border-box;cursor:pointer;display:grid;gap:10px;padding:19px 18px 18px;width:100%}
@@ -3229,7 +3199,7 @@ html[data-theme="light"] .td-lede{margin:6px 2px 4px;font-size:16px;color:var(--
 .pj-rt{display:grid;gap:2px;flex:1;min-width:0}.pj-rt span{font-size:14px;color:var(--muted)}
 #projects .mx-k{margin-top:22px}
 
-/* ----- the project page, as in the sample ----- */
+
 .sh-bar{display:block;margin:14px 0 8px}
 .sh-where{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:14px;color:var(--muted);margin:0!important}
 .sp-stage{margin-top:18px}
@@ -3246,23 +3216,22 @@ html[data-theme="light"] .td-lede{margin:6px 2px 4px;font-size:16px;color:var(--
 .sp-other .chip{height:34px;padding:0 13px;cursor:pointer;font:600 14px var(--body)}
 html[data-theme="light"] .sp-other .chip.solid{background:var(--gl-tkey)!important;color:#fff!important}
 
-/* ----- Vote on ideas sheet ----- */
+
 .vs-card{display:grid;gap:8px;padding:18px!important;margin-top:12px}
 .vs-t{font:700 19px/1.2 var(--display);color:var(--ink)}
 .vs-c{font-size:14px;color:var(--muted)}
 .vs-p{margin:0;font-size:15px;line-height:1.45}
 .vs-btns{display:flex;gap:8px;margin-top:4px}.vs-btns .btn{flex:1}
-.vs-m{font-size:13px;color:var(--muted)}
-html[data-theme="light"] .nc-m.mine .nc-b :is(span,small,p,em,div,b):not(.chip):not(.itag){color:#E8F7F4!important}
+.vs-m{font-size:13px;color:var(--muted)}html[data-theme="light"] .nc-m.mine .nc-b span:not(.chip):not(.itag),html[data-theme="light"] .nc-m.mine .nc-b small:not(.chip):not(.itag),html[data-theme="light"] .nc-m.mine .nc-b p:not(.chip):not(.itag),html[data-theme="light"] .nc-m.mine .nc-b em:not(.chip):not(.itag),html[data-theme="light"] .nc-m.mine .nc-b div:not(.chip):not(.itag),html[data-theme="light"] .nc-m.mine .nc-b b:not(.chip):not(.itag){color:#E8F7F4!important}
 html[data-theme="light"] .nc-m.mine .nc-b .itag,html[data-theme="light"] .nc-m.mine .nc-b .itag *{color:#0A4F49!important}
 html[data-theme="light"] .nc-m.mine .nc-b .btn{color:var(--ink)!important}
 html[data-theme="light"] .nc-m.mine .nc-b .btn.primary{color:#fff!important}
 
-/* ===== Copied from the sample (Dec 28, round 3) ===== */
+
 :root[data-theme="light"]{--body:"Inter","Instrument Sans",ui-sans-serif,system-ui,sans-serif}
 html[data-theme="light"] body{font-family:var(--body);letter-spacing:-.008em}
 
-/* ----- Chat list: the big title on the room, search beside New chat, a tray of filters, one pane per group ----- */
+
 html[data-theme="light"] .nc-list{background:none!important;border-right:0!important}
 html[data-theme="light"] .nc-lhead{display:block;padding:6px 20px 2px}
 html[data-theme="light"] .nc-h1{font:700 43px/1 var(--display);letter-spacing:-.035em;margin:0}
@@ -3304,7 +3273,7 @@ html[data-theme="light"] .nc-count{background:var(--accent)!important;color:#fff
 .nc-fold .nc-group .nc-row:first-child{border-top:0}
 @media (min-width:1024px){html[data-theme="light"] .nc-chats{padding-bottom:24px!important}}
 
-/* ----- an open chat: "‹ Chats" on a thin bar, the face and the name large, bubbles of glass ----- */
+
 html[data-theme="light"] .nc-head{display:block!important;padding:0 14px 12px 8px!important;background:none!important;border-bottom:0!important;min-height:0}
 html[data-theme="light"].scrolled .nc-head,html[data-theme="light"] .nc-head{position:relative}
 .nc-hbar{display:flex;align-items:center;gap:6px;height:56px}
@@ -3325,23 +3294,22 @@ html[data-theme="light"] .nc-m.g{margin-top:4px}
 html[data-theme="light"] .nc-m:not(.mine) .nc-b{background:rgba(255,255,255,.58)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.95),inset 0 0 0 1px rgba(255,255,255,.55),0 1px 1px rgba(8,60,56,.05),0 4px 8px -3px rgba(8,60,56,.07),0 18px 28px -16px rgba(8,60,56,.2)!important}
 html[data-theme="light"] .nc-m.mine .nc-b{box-shadow:none!important;background:#12665E!important}
 html[data-theme="light"] .nc-mname{font-size:13px;font-weight:700;color:var(--ink)}
-/* the writing bar: frosted glass at the bottom, + and the smile on the left, the field in a well, the microphone a teal key */
+
 html[data-theme="light"] .nc-compose{background:linear-gradient(180deg,rgba(240,250,248,.78),rgba(226,243,240,.9))!important;-webkit-backdrop-filter:blur(12px) saturate(1.5);backdrop-filter:blur(12px) saturate(1.5);border-top:1px solid rgba(255,255,255,.95)!important;box-shadow:0 -12px 24px -14px rgba(8,60,56,.3);padding:10px 12px calc(12px + env(safe-area-inset-bottom,0px))!important}
 html[data-theme="light"] .nc-bar{align-items:center!important;gap:8px!important}
 html[data-theme="light"] .nc-bar .nc-ib{width:44px;height:44px;border-radius:22px;background:var(--gl-key)!important;box-shadow:var(--gl-lift)!important;color:var(--ink)}
-html[data-theme="light"] .nc #chat-input{min-height:44px;border-radius:22px!important;padding:11px 16px!important;background:rgba(232,244,242,.9)!important;box-shadow:inset 0 1px 3px rgba(8,60,56,.2)!important}
-html[data-theme="light"] .nc-bar :is(.nc-send,.nc-mic,#chat-send,#chat-mic){background:var(--gl-tkey)!important;color:#fff!important;box-shadow:var(--gl-tlift)!important}
+html[data-theme="light"] .nc #chat-input{min-height:44px;border-radius:22px!important;padding:11px 16px!important;background:rgba(232,244,242,.9)!important;box-shadow:inset 0 1px 3px rgba(8,60,56,.2)!important}html[data-theme="light"] .nc-bar :is(.nc-send,.nc-mic,#chat-send,#chat-mic){background:var(--gl-tkey)!important;color:#fff!important;box-shadow:var(--gl-tlift)!important}
 @media (max-width:1023px){
   html[data-theme="light"] .nc{border:0!important;border-radius:0!important;background:none!important;margin:0 -4px}
   html[data-theme="light"].nc-full .nc{margin:0!important}
   html[data-theme="light"]:not(.nc-full) .nc{height:calc(100dvh - 70px - env(safe-area-inset-top,0px))!important}
   html[data-theme="light"] .nc-srow .nc-search{min-width:0}
 }
-/* ----- top bar: search and alerts stand on their own, your picture is a soft round ----- */
+
 html[data-theme="light"] #app>.topbar .bell{background:none!important;box-shadow:none!important}
 html[data-theme="light"] #app>.topbar .bell .count{border:2px solid #EAF7F4}
 html[data-theme="light"] #me-btn .av{box-shadow:none!important;border:2px solid rgba(255,255,255,.75)}
-/* ----- rows and ticks, as in the sample: one pane per group, hairlines between rows, a small round tick ----- */
+
 html[data-theme="light"] .mx-tick{width:28px!important;height:28px!important;margin:0 4px;position:relative}
 html[data-theme="light"] .mx-tick::after{content:"";position:absolute;inset:-8px}
 html[data-theme="light"] .mx-tick:not(.on){background:rgba(255,255,255,.7)!important;box-shadow:inset 0 0 0 1.75px #5F958E!important;border:0!important}
@@ -3352,7 +3320,7 @@ html[data-theme="light"] .tl-lead>.mx-card:first-child{min-height:96px;gap:16px!
 html[data-theme="light"] .tl-lead>.mx-card:first-child .mx-tick{width:36px!important;height:36px!important;margin-left:0}
 html[data-theme="light"] .tl-lead>.mx-card:first-child .mx-tt b{font:700 22px/1.12 var(--display);letter-spacing:-.025em}
 html[data-theme="light"] .nc-srow .nc-search input{border:0!important;outline:0!important;min-height:0!important}
-/* ----- section heads and two-to-a-row tiles, as in the sample ----- */
+
 html[data-theme="light"] .gl-sech{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin:34px 4px 12px}
 html[data-theme="light"] .gl-sech h2{font:700 20px/1.2 var(--display);letter-spacing:-.02em;margin:0;color:var(--ink)}
 html[data-theme="light"] .gl-sech span{font-size:15px;color:var(--muted)}
@@ -3369,13 +3337,13 @@ html[data-theme="light"] .gl-tile.attn .gl-tval{color:#0F5E58;font-weight:700}
 html[data-theme="light"] .mo-hero .mo-big{font:700 60px/1 var(--display)!important;letter-spacing:-.04em}
 html[data-theme="light"] .mo-hero{padding:24px 24px 22px!important;gap:8px!important}
 @media (min-width:1024px){html[data-theme="light"] .gl-tiles{grid-template-columns:repeat(4,1fr)}}
-/* Today on a computer: the projects stand one under another, as in the laptop sample */
+
 @media (min-width:1024px){
   html[data-theme="light"] .td-projs{display:grid!important;grid-template-columns:minmax(0,1fr)!important;gap:10px!important}
   html[data-theme="light"] .td-projs .mx-proj{padding:18px!important}
   html[data-theme="light"] .td-fold{margin-top:12px}
 }
-/* ===== Chat on a computer, copied from the laptop sample: a list column beside the open chat, no outer frame ===== */
+
 @media (min-width:1024px){
   html[data-theme="light"] #view-chat .nc{border:0!important;border-radius:0!important;background:none!important;box-shadow:none!important;grid-template-columns:348px minmax(0,1fr)!important;height:calc(100dvh - 92px)!important;margin:0 -24px -24px}
   html[data-theme="light"] #view-chat .nc.info-open{grid-template-columns:348px minmax(0,1fr) 320px!important}
@@ -3386,7 +3354,7 @@ html[data-theme="light"] .mo-hero{padding:24px 24px 22px!important;gap:8px!impor
   html[data-theme="light"] .nc-srow{display:block!important;padding:0!important}
   html[data-theme="light"] .nc-srow .nc-newbtn{position:absolute;top:22px;right:16px;height:36px!important;padding:0 14px!important;font-size:14px!important;border-radius:18px!important;background:linear-gradient(180deg,#FFFFFF 0%,#F3F9F8 62%,#E9F3F1 100%)!important;box-shadow:inset 0 1px 0 #fff,0 1px 1px rgba(8,60,56,.12),0 3px 5px -1px rgba(8,60,56,.1),0 9px 14px -7px rgba(8,60,56,.22)!important;border:0!important}
   html[data-theme="light"] .nc-srow .nc-search{width:100%;min-height:44px;border-radius:16px!important;background:rgba(232,244,242,.9)!important;box-shadow:inset 0 1px 3px rgba(8,60,56,.2)!important;border:0!important}
-  /* the filters are separate keys, the picked one dark */
+  
   html[data-theme="light"] .nc-filters{background:none!important;box-shadow:none!important;padding:0!important;margin:10px 0 0!important;gap:6px!important;display:flex!important;flex-wrap:wrap}
   html[data-theme="light"] .nc-filters button{height:34px!important;padding:0 13px!important;border-radius:17px!important;font-size:14px!important;font-weight:600!important;flex:none!important;background:linear-gradient(180deg,#FFFFFF 0%,#F3F9F8 62%,#E9F3F1 100%)!important;box-shadow:inset 0 1px 0 #fff,0 1px 1px rgba(8,60,56,.12),0 3px 5px -1px rgba(8,60,56,.1),0 9px 14px -7px rgba(8,60,56,.22)!important;color:var(--ink)!important}
   html[data-theme="light"] .nc-filters button[aria-pressed="true"]{background:#13292A!important;color:#fff!important;box-shadow:none!important}
@@ -3394,19 +3362,17 @@ html[data-theme="light"] .mo-hero{padding:24px 24px 22px!important;gap:8px!impor
   html[data-theme="light"] .nc-chats{padding:0 0 24px!important}
   html[data-theme="light"] .nc-grp{font:700 17px/1.2 var(--display)!important;letter-spacing:-.015em!important;color:var(--ink)!important;margin:20px 0 10px!important;text-transform:none!important}
   html[data-theme="light"] .nc-group{padding:4px 10px!important;border-radius:24px!important}
-  html[data-theme="light"] .nc-group .nc-row{min-height:62px!important;padding:10px!important;margin:0 -10px;border-radius:14px!important;gap:13px!important}
-  html[data-theme="light"] .nc-group .nc-row :is(.nc-av,.av){width:42px!important;height:42px!important;font-size:16px!important}
+  html[data-theme="light"] .nc-group .nc-row{min-height:62px!important;padding:10px!important;margin:0 -10px;border-radius:14px!important;gap:13px!important}html[data-theme="light"] .nc-group .nc-row .nc-av,html[data-theme="light"] .nc-group .nc-row .av{width:42px!important;height:42px!important;font-size:16px!important}
   html[data-theme="light"] .nc-group .nc-row[aria-current="true"]{background:rgba(15,94,88,.11)!important}
   html[data-theme="light"] .nc-group .nc-row:hover{background:rgba(15,94,88,.075)}
   html[data-theme="light"] .nc-group .nc-tag.vote{display:none!important}
   html[data-theme="light"] .nc-group .nc-count{background:#0B5751!important;color:#fff!important;min-width:21px;height:21px;border-radius:11px;font:700 12px/21px var(--body)!important}
-  /* the open chat: a small header, plain day labels, bubbles with a tail corner, a round message box */
+  
   html[data-theme="light"] .nc-conv{background:none!important}
   html[data-theme="light"] .nc-head{display:flex!important;flex-direction:row-reverse;align-items:center;gap:13px;padding:18px 32px 14px!important;background:none!important;border:0!important}
   html[data-theme="light"] .nc-head .nc-hbar{padding:0!important;flex:none;gap:8px}
   html[data-theme="light"] .nc-head .nc-hbar .spacer{display:none}
-  html[data-theme="light"] .nc-head .nc-hmain{flex:1;padding:0!important;gap:13px}
-  html[data-theme="light"] .nc-head .nc-hmain :is(.nc-av,.av){width:42px!important;height:42px!important;font-size:16px!important}
+  html[data-theme="light"] .nc-head .nc-hmain{flex:1;padding:0!important;gap:13px}html[data-theme="light"] .nc-head .nc-hmain .nc-av,html[data-theme="light"] .nc-head .nc-hmain .av{width:42px!important;height:42px!important;font-size:16px!important}
   html[data-theme="light"] .nc-head .nc-ctitle b{font:700 20px/1.2 var(--display)!important;letter-spacing:-.02em!important}
   html[data-theme="light"] .nc-head .nc-ctitle span{font-size:14px!important}
   html[data-theme="light"] .nc-log{padding:6px 32px 18px!important}
@@ -3435,17 +3401,17 @@ html[data-theme="light"] .nc-search #nc-q{background:transparent!important;box-s
   html[data-theme="light"] .side-mine small{font-size:13px;color:var(--muted)}
   html[data-theme="light"] .side-mine .mx-bar{display:block;height:4px;margin:6px 0 5px}
 }
-/* ===== computer: the laptop sample's side bar and frame ===== */
+
 .i3d-d,.side-foot{display:none}
 @media (min-width:1024px){
-  /* no top bar: the page starts at the very top; search, alerts and you are at the foot of the side bar */
+  
   html[data-theme="light"] #app>.topbar{height:0!important;min-height:0!important;padding:0!important;margin:0 0 30px!important;background:none!important;border:0!important;box-shadow:none!important}
   html[data-theme="light"] #app>.topbar>:not(.brand){display:none!important}
   html[data-theme="light"] #app>.topbar .brand{top:22px!important;left:24px!important;font-size:21px!important}
   html[data-theme="light"] .brand-sub,html[data-theme="light"] #app>.nav::before{display:none!important}
   html[data-theme="light"] #app>.nav{padding-top:74px!important}
   html[data-theme="light"] html.has-add #app>.nav,html.has-add[data-theme="light"] #app>.nav{padding-top:128px!important}
-  /* the sample's bigger 3D symbols */
+  
   html[data-theme="light"] #app>.nav .tab .ico{width:30px!important;height:30px!important}
   html[data-theme="light"] #app>.nav .tab .ico svg{width:24px!important;height:24px!important}
   html[data-theme="light"] #app>.nav .tab .ico:has(.i3d-d) .i3d{display:none!important}
@@ -3453,7 +3419,7 @@ html[data-theme="light"] .nc-search #nc-q{background:transparent!important;box-s
   html[data-theme="light"] #app>.nav .tab[aria-selected="true"] .ico{transform:scale(1.08)}
   html[data-theme="light"] #app>.nav .tab{height:44px;font-size:15px!important}
   html[data-theme="light"] #app>.nav .tab .count{min-width:21px;height:21px;border-radius:11px;font:700 12px/21px var(--body)!important;padding:0 6px!important}
-  /* the foot */
+  
   html[data-theme="light"] .side-foot{display:grid;gap:2px;margin-top:auto;padding-top:10px}
   html[data-theme="light"] .side-foot .sf-row{display:flex;align-items:center;gap:11px;width:100%;height:42px;border-radius:21px;padding:0 12px;border:0;background:none;color:var(--ink);font:500 15px var(--body);cursor:pointer}
   html[data-theme="light"] .side-foot .sf-row:hover{background:rgba(255,255,255,.62)}
@@ -3468,39 +3434,39 @@ html[data-theme="light"] .nc-search #nc-q{background:transparent!important;box-s
   html[data-theme="light"] .side-foot .sf-who b{font-weight:600;line-height:1.25}
   html[data-theme="light"] .side-foot .sf-who small{font-size:13px;color:var(--muted);white-space:nowrap}
   html[data-theme="light"] .side-foot .sf-dots{color:var(--muted);letter-spacing:1px;font-weight:700}
-  /* menus that used to open under the top bar now open beside the foot of the side bar */
+  
   html[data-theme="light"] #alerts:not(.searchbox),html[data-theme="light"] .alerts.morebox{top:auto!important;right:auto!important;left:calc(var(--side) + 12px)!important;bottom:20px!important}
 
-  /* the chat list column sits flush to the top, its search fits, the filters stay on one line */
+  
   html[data-theme="light"] #view-chat .nc{height:calc(100dvh - 30px)!important;margin-top:-30px!important}
   html[data-theme="light"] .nc-list{border-radius:0!important}
   html[data-theme="light"] .nc-srow .nc-search{box-sizing:border-box;max-width:100%}
   html[data-theme="light"] .nc-filters{flex-wrap:nowrap!important;overflow-x:auto;scrollbar-width:none}
   html[data-theme="light"] .nc-filters::-webkit-scrollbar{display:none}
-  /* the open chat: no buttons in the header unless you point at it; the name opens the chat's details */
+  
   html[data-theme="light"] .nc-head .nc-hbar .nc-ib{opacity:0;transition:opacity .2s}
   html[data-theme="light"] .nc-head:hover .nc-hbar .nc-ib,html[data-theme="light"] .nc-head:focus-within .nc-hbar .nc-ib{opacity:1}
   html[data-theme="light"] .nc-head .nc-hmain .nc-av.team{border-radius:13px!important;background:rgba(15,94,88,.11)!important;color:#0B5751!important}
-  /* time on its own line under the text, as in the sample */
+  
   html[data-theme="light"] .nc-b.tm{display:block!important}
   html[data-theme="light"] .nc-b .nc-meta{justify-content:flex-start!important;margin-top:3px!important;float:none!important;position:static!important;font-size:12.5px!important}
   html[data-theme="light"] .nc-m.mine .nc-b .nc-meta{color:#DDF3EF!important}
-  /* the weekly summary reads like a message from the team */
+  
   html[data-theme="light"] .nc-weekly{border:0!important;border-left:0!important;max-width:min(560px,74%)!important;border-radius:20px 20px 20px 6px!important;background:rgba(255,255,255,.62)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.95),inset 0 0 0 1px rgba(255,255,255,.55),0 1px 1px rgba(8,60,56,.05),0 4px 8px -3px rgba(8,60,56,.07),0 18px 28px -16px rgba(8,60,56,.2)!important;padding:11px 15px!important}
-  /* the message box: a round field and the round teal send button */
+  
   html[data-theme="light"] #chat-emoji{width:36px!important;height:36px!important;border-radius:18px!important;background:none!important;box-shadow:none!important;color:#5F958E!important;display:inline-grid!important;place-items:center}
   html[data-theme="light"] .nc-bar{position:relative}
   html[data-theme="light"] .nc-bar #chat-attach{position:absolute;left:8px;top:50%;transform:translateY(-50%);z-index:2;width:32px!important;height:32px!important;background:none!important;box-shadow:none!important;color:var(--muted)!important}
   html[data-theme="light"] .nc-bar #chat-input{padding-left:44px!important}
 }
-/* the sample's progress rail: slanted pieces, one per stage, the lit part with a slow sweep */
+
 .rail{--h:7px;--gap:3px;position:relative;display:block;height:var(--h);container-type:inline-size;margin:6px 0 5px}
 .rail:before,.rail>i:before{--p:calc((100cqw + var(--gap))/var(--n,1)*.9397);--cut:repeating-linear-gradient(110deg,#000 0 calc(var(--p) - var(--gap)),transparent calc(var(--p) - var(--gap) + .4px) calc(var(--p) - .4px),#000 var(--p));content:"";position:absolute;inset:0;border-radius:3.5px;-webkit-mask:var(--cut);mask:var(--cut)}
 .rail:not([style*="--n"]):before,.rail:not([style*="--n"])>i:before{-webkit-mask:none;mask:none}
 .rail:before{background:linear-gradient(180deg,rgba(8,60,56,.24),rgba(8,60,56,.1) 55%,rgba(255,255,255,.35))}
 .rail>i{position:relative;display:block;height:var(--h);max-width:100%;filter:drop-shadow(0 1px 1px rgba(8,60,56,.2)) drop-shadow(0 0 5px rgba(42,180,162,.42))}
 .rail>i:before{background:linear-gradient(180deg,rgba(255,255,255,.5) 0,rgba(255,255,255,.06) 42%,rgba(4,50,46,.16) 100%),linear-gradient(90deg,#0B5751,#17877B 55%,#43CDB9);clip-path:polygon(0 0,100% 0,calc(100% - 3.3px) 100%,0 100%)}
-/* the sweep moves by transform only, so the browser slides one picture instead of painting the bar again on every frame */
+
 .rail>i>b{--p:calc((100cqw + var(--gap))/var(--n,1)*.9397);--cut:repeating-linear-gradient(110deg,#000 0 calc(var(--p) - var(--gap)),transparent calc(var(--p) - var(--gap) + .4px) calc(var(--p) - .4px),#000 var(--p));position:absolute;inset:0;overflow:hidden;border-radius:3.5px;-webkit-mask:var(--cut);mask:var(--cut);clip-path:polygon(0 0,100% 0,calc(100% - 3.3px) 100%,0 100%);pointer-events:none}
 .rail:not([style*="--n"])>i>b{-webkit-mask:none;mask:none}
 .rail>i[style*="width:100%"]>b{clip-path:none}
@@ -3511,12 +3477,12 @@ html[data-theme="light"] .nc-search #nc-q{background:transparent!important;box-s
 @media (prefers-reduced-motion:reduce){.rail>i:before,.rail>i>b:after{animation:none}}
 @media (min-width:1024px){
   html[data-theme="light"] #me-btn,html[data-theme="light"] #app>.topbar #me-av{display:none!important}
-  /* Chat uses the whole width beside the side bar, top to bottom */
+  
   html[data-theme="light"] #app>#view-chat{max-width:none!important;margin:0 calc(-1 * var(--gut))!important}
   html[data-theme="light"] #view-chat .nc{height:100dvh!important;margin:-30px 0 -64px!important}
   html[data-theme="light"] #view-chat .nc-list{padding-top:24px!important}
 }
-/* a short computer screen: the side bar tightens, as the sample does */
+
 @media (min-width:1024px) and (max-height:820px){
   html[data-theme="light"] #app>.nav .tab{height:40px}
   html[data-theme="light"] .side-mine{margin:12px 0 4px;gap:0}
@@ -3528,18 +3494,18 @@ html[data-theme="light"] .nc-search #nc-q{background:transparent!important;box-s
   html[data-theme="light"] .nc-srow .nc-search{margin:0!important;width:100%!important}
 }
 .rail.lg{--h:9px;--gap:4px;margin:12px 0 10px}
-/* the phone sample's tab bar uses the same sun, folder and coin as the side bar */
+
 @media (max-width:1023px){html[data-theme="light"] #app>.nav .tab .ico:has(.i3d-d) .i3d{display:none!important}html[data-theme="light"] #app>.nav .tab .ico svg.i3d-d{display:block!important;width:26px!important;height:26px!important;overflow:visible}}
 
 @media (min-width:1024px){
   html[data-theme="light"] #view-chat .nc-av.ideas{background:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2032%2032%22%3E%3Cdefs%3E%3CradialGradient%20id%3D%22g%22%20cx%3D%2240%25%22%20cy%3D%2232%25%22%20r%3D%2270%25%22%3E%3Cstop%20offset%3D%220%22%20stop-color%3D%22%23FFF6C8%22/%3E%3Cstop%20offset%3D%22.55%22%20stop-color%3D%22%23FBC93F%22/%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%23E08A12%22/%3E%3C/radialGradient%3E%3ClinearGradient%20id%3D%22b%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%220%22%20y2%3D%221%22%3E%3Cstop%20offset%3D%220%22%20stop-color%3D%22%235F6B75%22/%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%232A2D32%22/%3E%3C/linearGradient%3E%3Cfilter%20id%3D%22s%22%20x%3D%22-30%25%22%20y%3D%22-30%25%22%20width%3D%22160%25%22%20height%3D%22170%25%22%3E%3CfeDropShadow%20dx%3D%220%22%20dy%3D%221.6%22%20stdDeviation%3D%221.1%22%20flood-color%3D%22%232B1A02%22%20flood-opacity%3D%22.4%22/%3E%3C/filter%3E%3C/defs%3E%3Cg%20filter%3D%22url%28%23s%29%22%3E%3Cpath%20d%3D%22M16%202.5a9.5%209.5%200%200%200-5.6%2017.2c1%20.8%201.6%201.8%201.6%203v.8h8v-.8c0-1.2.6-2.2%201.6-3A9.5%209.5%200%200%200%2016%202.5z%22%20fill%3D%22url%28%23g%29%22/%3E%3Crect%20x%3D%2211.6%22%20y%3D%2223.6%22%20width%3D%228.8%22%20height%3D%224.6%22%20rx%3D%221.6%22%20fill%3D%22url%28%23b%29%22/%3E%3Cpath%20d%3D%22M13%2030h6%22%20stroke%3D%22%232A2D32%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22/%3E%3Cpath%20d%3D%22M10.6%209.2a6.4%206.4%200%200%201%204.4-4%22%20stroke%3D%22%23fff%22%20stroke-opacity%3D%22.9%22%20stroke-width%3D%221.6%22%20stroke-linecap%3D%22round%22%20fill%3D%22none%22/%3E%3C/g%3E%3C/svg%3E") center/30px no-repeat!important;box-shadow:none!important;border:0!important}
   html[data-theme="light"] #view-chat .nc-av.ideas>*{display:none!important}
   html[data-theme="light"] #view-chat .nc-av.team{border-radius:13px!important;background:rgba(15,94,88,.11)!important;color:#0B5751!important;box-shadow:none!important}
-  /* the messages sit at the bottom, above the message box, as in the sample */
+  
   html[data-theme="light"] #chatlog{display:flex!important;flex-direction:column}
   html[data-theme="light"] #chatlog>:first-child{margin-top:auto!important}
 }
-/* ===== Projects on a computer: the list in a column, the open project beside it (laptop sample) ===== */
+
 .pj-rest{display:none}
 @media (min-width:1024px){
   html.pj-split[data-theme="light"] #app>#view-projects{position:fixed;z-index:3;top:0;bottom:0;left:var(--side);width:348px;margin:0!important;max-width:none!important;overflow-y:auto;scrollbar-width:thin;box-sizing:border-box;padding:26px 16px 32px 20px;background:rgba(255,255,255,.34);box-shadow:inset -1px 0 0 rgba(255,255,255,.45)}
@@ -3559,7 +3525,7 @@ html[data-theme="light"] .nc-search #nc-q{background:transparent!important;box-s
 }
 html .pj-rest[hidden]{display:none!important}
 @media (min-width:1024px){html.pj-split[data-theme="light"] #view-project .pp-side{display:none!important}html.pj-split[data-theme="light"] #view-project .pp-split{display:block!important}}
-/* ===== a task opens in a panel on the right on a computer (laptop sample) ===== */
+
 @media (min-width:1024px){
   html[data-theme="light"] .ts-scrim{background:rgba(18,22,26,.08)!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
   html[data-theme="light"] .tsheet{left:auto!important;right:0!important;top:0!important;bottom:0!important;transform:none!important;width:min(470px,100vw)!important;max-height:none!important;height:100dvh;border-radius:28px 0 0 28px!important;padding:18px 24px 24px!important;background:#F7FCFB!important;box-shadow:0 1px 2px rgba(8,60,56,.08),0 12px 24px -8px rgba(8,60,56,.2),0 40px 70px -24px rgba(8,60,56,.42)!important}
@@ -3567,7 +3533,7 @@ html .pj-rest[hidden]{display:none!important}
   html[data-theme="light"] .tsheet .ts-title{font:700 28px/1.1 var(--display)!important;letter-spacing:-.03em;margin:4px 0 10px!important}
 }
 @keyframes ts-side{from{transform:translateX(104%)}to{transform:none}}
-/* ===== the profile menu on a computer: a tall sheet from the left (laptop sample) ===== */
+
 @media (min-width:1024px){
   html[data-theme="light"] #more.mside{top:auto!important;left:14px!important;bottom:14px!important;right:auto!important;width:324px!important;max-height:calc(100dvh - 28px)!important;height:auto;padding:24px 24px 18px!important;border-radius:26px!important;background:#F7FCFB!important;border:0!important;box-shadow:0 1px 2px rgba(8,60,56,.08),0 12px 24px -8px rgba(8,60,56,.2),0 40px 70px -24px rgba(8,60,56,.42)!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;display:block!important;animation:msin .3s cubic-bezier(.2,.8,.2,1)}
   html[data-theme="light"] #more.mside[hidden]{display:none!important}
@@ -3586,7 +3552,7 @@ html .pj-rest[hidden]{display:none!important}
 @keyframes msin{from{opacity:0;transform:translateY(14px) scale(.985)}}
 .i3w svg{display:block;overflow:visible}
 .rail{width:100%;box-sizing:border-box}
-/* ===== Company, as in the laptop sample ===== */
+
 html[data-theme="light"] .cg-head h1{font:700 40px/1 var(--display);letter-spacing:-.035em;margin:0}
 html[data-theme="light"] .cg-head p{margin:7px 0 0;color:var(--muted)}
 html[data-theme="light"] .cg-hero{display:flex;align-items:center;gap:18px;margin-top:24px;padding:22px 24px;border-radius:26px;background:rgba(255,255,255,.62);box-shadow:inset 0 1px 0 rgba(255,255,255,.95),inset 0 0 0 1px rgba(255,255,255,.55),0 1px 1px rgba(8,60,56,.05),0 4px 8px -3px rgba(8,60,56,.07),0 18px 28px -16px rgba(8,60,56,.2)}
@@ -3618,7 +3584,7 @@ html[data-theme="light"] .cg-empty{padding:18px 20px;display:grid;gap:4px}
 html[data-theme="light"] .cg-empty small{color:var(--muted)}
 html[data-theme="light"] .cg-acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
 html[data-theme="light"] .cg-acts .btn{width:auto!important;flex:none!important;height:42px;padding:0 18px}
-/* ===== open project on a computer, as in the laptop sample ===== */
+
 @media (min-width:1024px){
 html[data-theme="light"] #view-project .sp-top .btn.primary{display:none!important}
 html[data-theme="light"] #view-project .sp-hero{background:none!important;box-shadow:none!important;border:0!important;padding:0!important;margin:4px 0 18px!important;gap:8px!important}
@@ -3631,31 +3597,31 @@ html[data-theme="light"] .sp-hero > p:not(.sh-where){color:var(--muted);font-siz
 html[data-theme="light"] .sp-hero .sh-bar{margin:8px 0 2px;max-width:none}
 html[data-theme="light"] .sp-hero .sh-where{display:flex;gap:10px;align-items:baseline;font-size:15px}
 html[data-theme="light"] .sp-hero .sh-where .pt-h{background:none!important;padding:0!important;color:#0B5751!important;font-weight:600;box-shadow:none!important}
-/* text tabs with a teal line under the open one */
+
 html[data-theme="light"] .ptabs.ptabs-line{background:none!important;box-shadow:none!important;border-radius:0!important;padding:0!important;gap:26px!important;border-bottom:1px solid rgba(15,94,88,.14)!important;margin:0 0 22px!important;display:flex!important;width:auto!important}
 html[data-theme="light"] .ptabs-line .ptab{flex:none!important;background:none!important;box-shadow:none!important;border-radius:0!important;padding:0 0 12px!important;margin-bottom:-1px;color:var(--muted)!important;font-weight:600!important;font-size:15px!important;border-bottom:2px solid transparent!important;min-height:0!important;height:auto!important}
 html[data-theme="light"] .ptabs-line .ptab:hover{color:var(--ink)!important}
 html[data-theme="light"] .ptabs-line .ptab[aria-current="page"]{color:var(--ink)!important;border-bottom-color:#0F5E57!important}
 html[data-theme="light"] .ptabs-line .ptab-n{background:#0F5E57!important;color:#fff!important;min-width:18px;height:18px;font-size:11px;border-radius:9px;display:inline-grid;place-items:center;margin-left:6px;padding:0 5px}
 html[data-theme="light"] .ptabs-line::before,html[data-theme="light"] .ptabs-line .lens{display:none!important}
-/* round stage chips */
+
 html[data-theme="light"] .sp-dots{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 22px}
 html[data-theme="light"] .sp-dot{height:36px;min-width:36px;padding:0;border-radius:999px;border:0;display:inline-grid;place-items:center;font:600 14px/1 var(--body);color:var(--muted);background:rgba(255,255,255,.62);box-shadow:inset 0 1px 0 #fff,inset 0 0 0 1px rgba(15,94,88,.12);cursor:pointer;transition:transform .2s}
 html[data-theme="light"] .sp-dot:hover{transform:translateY(-1px)}
 html[data-theme="light"] .sp-dot.done{background:#E3F1EE;color:#0F5E57;box-shadow:inset 0 0 0 1px rgba(15,94,88,.18)}
 html[data-theme="light"] .sp-dot.done svg{width:15px;height:15px}
 html[data-theme="light"] .sp-dot.on{padding:0 16px;background:#22262B;color:#fff;box-shadow:0 6px 14px -6px rgba(8,30,30,.45)}
-/* stage heading: name left, count right */
+
 html[data-theme="light"] #view-project .sp-stage{display:grid;grid-template-columns:1fr auto;align-items:end;margin:0 0 14px}
 html[data-theme="light"] #view-project .sp-stage .mx-k{grid-column:1/-1;margin:0 0 2px}
 html[data-theme="light"] #view-project .sp-stage .sp-sname{font:700 26px/1.15 var(--display);letter-spacing:-.025em;margin:0}
 html[data-theme="light"] #view-project .sp-stage .sp-scount{margin:0;color:var(--muted);font-size:15px}
-/* Yours and The team's side by side */
+
 html[data-theme="light"] .sp-cols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px;align-items:start}
 html[data-theme="light"] .sp-col > .mx-k{margin:0 4px 10px;display:flex;justify-content:space-between}
 html[data-theme="light"] .sp-col > .mx-k > span:first-child{font:700 18px/1.2 var(--display);color:var(--ink);text-transform:none;letter-spacing:-.015em}
 html[data-theme="light"] .sp-col .tl-n{background:none!important;color:var(--muted)!important;padding:0!important;font-weight:600}
-/* simple task rows: circle, name, person under it, then priority and day on the right */
+
 html[data-theme="light"] #view-project .sp-list2 .sp-row{grid-template-columns:auto 1fr!important;display:grid!important;align-items:center;gap:13px;min-height:62px}
 html[data-theme="light"] #view-project .sp-list2 .sp-size,html[data-theme="light"] #view-project .sp-list2 .sp-who{display:none!important}
 html[data-theme="light"] #view-project .sp-list2 .sp-main{display:grid!important;grid-template-columns:1fr auto;column-gap:12px;align-items:center}
@@ -3669,20 +3635,17 @@ html[data-theme="light"] #view-project .sp-list2 .sp-chip svg{display:none}
 html[data-theme="light"] #view-project .sp-list2 .sp-chip.hi,html[data-theme="light"] #view-project .sp-list2 .sp-chip.prio{color:#0B5751!important;font-weight:600}
 html[data-theme="light"] #view-project .sp-list2 .sp-chip.today{background:#E3F1EE!important;color:#0B5751!important;padding:3px 10px!important;border-radius:999px;font-weight:600}
 html[data-theme="light"] #view-project .sp-list2 .sp-chip.late{color:#8A5A12!important;font-weight:600}
-/* the add field */
+
 html[data-theme="light"] .sp-addform{display:flex;gap:10px;align-items:center;padding:8px 8px 8px 20px!important;margin-top:16px;border-radius:999px!important}
 html[data-theme="light"] .sp-addin{flex:1;border:0!important;background:none!important;box-shadow:none!important;font:inherit;font-size:15px;outline:none;min-width:0;height:40px;padding:0!important}
 html[data-theme="light"] .sp-addform .btn{flex:none;height:40px;padding:0 20px;border-radius:999px}
-/* the size reminder: one quiet line, not a banner */
+
 html[data-theme="light"] #view-project .sp-next{background:none!important;box-shadow:none!important;border:0!important;padding:0!important;margin:-8px 0 18px!important;color:var(--muted);font-size:14px;display:flex;gap:10px;align-items:center}
 html[data-theme="light"] #view-project .sp-next .btn{height:auto!important;padding:0!important;background:none!important;box-shadow:none!important;color:#0B5751!important;font-weight:600;border:0!important}
 }
-/* project list: status as plain teal words, counts as plain numbers */
+
 html[data-theme="light"] .pj-card .pt-h{background:none!important;box-shadow:none!important;padding:0!important;color:#0B5751!important;font-weight:600;font-size:14px}
-html[data-theme="light"] .pj-card.bad .pt-h{color:#8A5A12!important}
-html[data-theme="light"] :is(#view-projects,#pj-rest) .tl-n,html[data-theme="light"] :is(#view-projects) .mx-k .tl-n{background:none!important;box-shadow:none!important;padding:0!important;color:var(--muted)!important;font-weight:600;min-width:0!important}
-html[data-theme="light"] :is(#view-projects,#pj-rest) .btn{display:inline-flex!important;align-items:center!important;justify-content:center;gap:7px}
-html[data-theme="light"] :is(#view-projects,#pj-rest) .btn svg{width:16px;height:16px;flex:none;margin:0!important;vertical-align:0!important}
+html[data-theme="light"] .pj-card.bad .pt-h{color:#8A5A12!important}html[data-theme="light"] :is(#view-projects,#pj-rest) .tl-n,html[data-theme="light"] :is(#view-projects) .mx-k .tl-n{background:none!important;box-shadow:none!important;padding:0!important;color:var(--muted)!important;font-weight:600;min-width:0!important}html[data-theme="light"] :is(#view-projects,#pj-rest) .btn{display:inline-flex!important;align-items:center!important;justify-content:center;gap:7px}html[data-theme="light"] :is(#view-projects,#pj-rest) .btn svg{width:16px;height:16px;flex:none;margin:0!important;vertical-align:0!important}
 @media (min-width:1024px){
 html[data-theme="light"] #view-project header.sp-hero{background:transparent!important;background-image:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
 html[data-theme="light"] .sp-addform input.sp-addin{background:transparent!important;box-shadow:none!important;border:0!important;border-radius:0!important}
@@ -3692,9 +3655,9 @@ html[data-theme="light"] #view-project .sp-list2 .sp-sub{gap:12px;white-space:no
 }
 html[data-theme="light"] .pj-card.bad .pt-h{color:#0B5751!important}
 html[data-theme="light"] #view-project .sp-addform input.sp-addin{background:transparent!important;box-shadow:none!important;border-radius:0!important}
-/* ===== second batch: Money, Settings, project More, Search, Alerts, Add, Sales, Meetings, as in the laptop sample ===== */
+
 @media (min-width:1024px){
-/* Money: balance, team fund and deals side by side, tiles in two columns */
+
 html[data-theme="light"] .mw-g3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;align-items:stretch;margin-top:20px}
 html[data-theme="light"] .mw-g3 .mo-hero{margin:0!important}
 html[data-theme="light"] .mw-card{border-radius:24px!important;padding:18px!important;display:flex!important;flex-direction:column;gap:6px;min-height:0}
@@ -3715,31 +3678,31 @@ html[data-theme="light"] .mw-g2 .gl-tiles{grid-template-columns:repeat(2,minmax(
 html[data-theme="light"] .mw-g2 .gl-tile{position:relative;min-height:128px}
 html[data-theme="light"] .mw-g2 .gl-tic{background:none!important;box-shadow:none!important;width:36px!important;height:36px!important}
 html[data-theme="light"] .gl-tch{position:absolute;top:16px;right:16px;color:#5F958E}
-/* Settings in two columns */
+
 html[data-theme="light"] .set-cols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px;align-items:start}
 html[data-theme="light"] .set-cols .setgroup:first-child{margin-top:0}
-/* project More: one small card per row, three to a line */
+
 html[data-theme="light"] .sp-parts .setlist2{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;background:none!important;box-shadow:none!important;padding:0!important}
 html[data-theme="light"] .sp-parts .setrow2{background:rgba(255,255,255,.62)!important;border-radius:24px!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.95),inset 0 0 0 1px rgba(255,255,255,.55),0 1px 1px rgba(8,60,56,.05),0 4px 8px -3px rgba(8,60,56,.07),0 18px 28px -16px rgba(8,60,56,.2)!important;min-height:72px;padding:12px 18px!important;border:0!important}
 html[data-theme="light"] .sp-parts .setrow2::before{display:none!important}
 html[data-theme="light"] .sp-parts .seticon2{background:none!important;box-shadow:none!important}
 html[data-theme="light"] .sp-parts .setrow2{flex-wrap:wrap}
-/* Meetings: plain headings, a quiet New meeting button */
+
 html[data-theme="light"] .ptab-h h2{font:700 20px/1.2 var(--display)!important;letter-spacing:-.02em;color:var(--ink)!important;text-transform:none!important}
 html[data-theme="light"] .ptab-h .kick{display:none!important}
 html[data-theme="light"] .ptab-h .btn.primary{background:linear-gradient(180deg,#FFFFFF 0%,#F3F9F8 62%,#E9F3F1 100%)!important;color:var(--ink)!important;box-shadow:inset 0 1px 0 #fff,0 1px 1px rgba(8,60,56,.12),0 3px 5px -1px rgba(8,60,56,.1),0 9px 14px -7px rgba(8,60,56,.22)!important}
-/* Search: a window in the middle, as in the sample */
+
 html[data-theme="light"] #search.searchbox:not([hidden]){position:fixed!important;top:12vh!important;left:50%!important;right:auto!important;bottom:auto!important;transform:translateX(-50%);width:min(660px,calc(100vw - 32px))!important;max-height:min(760px,calc(100vh - 24vh))!important;border-radius:28px!important;background:#F7FCFB!important;padding:22px 24px 24px!important;box-shadow:0 0 0 100vmax rgba(20,26,28,.42),0 12px 24px -8px rgba(8,60,56,.2),0 40px 70px -24px rgba(8,60,56,.42)!important;z-index:60!important;animation:srpop .3s cubic-bezier(.2,.8,.2,1)}
 @keyframes srpop{from{opacity:0;transform:translate(-50%,14px) scale(.985)}}
 html[data-theme="light"] #search.searchbox::before{content:"Search";display:block;font:700 23px/1.2 var(--display);letter-spacing:-.02em;margin:0 0 14px}
-/* Alerts: the tall sheet at the bottom left, like the profile menu */
+
 html[data-theme="light"] #alerts:not(.searchbox):not([hidden]){left:14px!important;bottom:14px!important;top:auto!important;right:auto!important;width:324px!important;max-height:calc(100vh - 28px)!important;border-radius:26px!important;background:#F7FCFB!important;padding:22px 16px 16px!important;box-shadow:0 0 0 100vmax rgba(20,26,28,.32),0 12px 24px -8px rgba(8,60,56,.2),0 40px 70px -24px rgba(8,60,56,.42)!important;z-index:60!important;animation:msin .32s cubic-bezier(.2,.8,.2,1)}
 html[data-theme="light"] #alerts .alerts-h,html[data-theme="light"] #alerts h2,html[data-theme="light"] #alerts > header b{font:700 23px/1.2 var(--display)!important;letter-spacing:-.02em}
-/* Add window */
+
 html[data-theme="light"] #add-h{font:700 23px/1.2 var(--display)!important;letter-spacing:-.02em}
 html[data-theme="light"] .add-x:has(.nic){width:42px;height:42px;border-radius:21px;display:grid;place-items:center;background:rgba(15,94,88,.11)!important;color:#0A4541!important;padding:0!important}
 html[data-theme="light"] .add-x .nic svg{width:18px;height:18px}
-/* Sales */
+
 html[data-theme="light"] .phub .ph-head{display:grid!important;grid-template-columns:1fr auto;align-items:start;gap:7px 16px;margin-bottom:22px}
 html[data-theme="light"] .phub .ph-head .ph-h1{font:700 40px/1 var(--display)!important;letter-spacing:-.035em;margin:0;grid-column:1;border:0!important;padding:0!important}
 html[data-theme="light"] .phub .ph-head .ph-h1::before{display:none!important}
@@ -3794,7 +3757,7 @@ html[data-theme="light"] .pl-main .nowtag{background:none!important;color:#0B575
 html[data-theme="light"] .pl-main .phase-h h3{font:700 23px/1.15 var(--display)!important;letter-spacing:-.025em}
 }
 @media (min-width:1024px){
-/* Today: "When you have a minute" as two tiles, as in the laptop sample */
+
 html[data-theme="light"] .tl-list.td-min{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;background:none!important;box-shadow:none!important;padding:0!important}
 html[data-theme="light"] .tl-list.td-min>.mx-card{display:flex!important;flex-direction:column;align-items:flex-start!important;gap:9px;min-height:128px;padding:16px 18px 17px!important;border-radius:24px!important;background:rgba(255,255,255,.62)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.95),inset 0 0 0 1px rgba(255,255,255,.55),0 1px 1px rgba(8,60,56,.05),0 4px 8px -3px rgba(8,60,56,.07),0 18px 28px -16px rgba(8,60,56,.2)!important;border:0!important}
 html[data-theme="light"] .tl-list.td-min>.mx-card::before{display:none!important}
@@ -3802,7 +3765,7 @@ html[data-theme="light"] .tl-list.td-min>.mx-card .btn{margin-top:auto;width:100
 }
 html[data-theme="light"] .phase-h .nowtag{background:rgba(15,94,88,.11)!important;color:#0B5751!important;font-weight:600;font-size:13px;padding:2px 10px!important;border-radius:13px;box-shadow:none!important}
 @media (min-width:1024px){html[data-theme="light"] .pl-main .phase-h .nowtag{background:none!important;padding:0!important}}
-/* ===== the open task, copied from the laptop sample's #panel ===== */
+
 html[data-theme="light"] .tsheet{background:#F7FCFB!important}
 html[data-theme="light"] .tsheet .ts-bar{display:flex!important;align-items:center;gap:8px;padding:18px 20px 6px 24px!important;margin:0!important}
 html[data-theme="light"] .tsheet .ts-bar .spacer{flex:1}
@@ -3849,7 +3812,7 @@ html[data-theme="light"] .tread input.tr-in{flex:1;min-height:44px;padding:10px 
 html[data-theme="light"] .tread .tr-add .btn{height:36px!important;padding:0 14px!important;border-radius:18px!important;font-size:14px;background:rgba(15,94,88,.11)!important;color:#0A4541!important;box-shadow:none!important;border:0!important}
 html[data-theme="light"] .tread .tr-none{color:#213E3C;margin:4px 10px}
 html[data-theme="light"] .tread textarea{min-height:88px;border-radius:16px!important;background:rgba(232,244,242,.9)!important;box-shadow:inset 0 1px 3px rgba(8,60,56,.2)!important;border:0!important;padding:10px 14px!important}
-/* Start and Done at the bottom, as the sample's .end */
+
 html[data-theme="light"] .tread .ts-foot{position:sticky;bottom:0;z-index:2;display:flex!important;gap:8px;padding:14px 24px 20px!important;margin:22px -24px 0!important;border-top:1px solid rgba(15,94,88,.13);background:#F7FCFB!important}
 html[data-theme="light"] .tread .ts-foot>.btn{flex:1;height:48px!important;border-radius:24px!important;font-size:15px;white-space:normal;line-height:1.2}
 html[data-theme="light"] .tread .ts-foot>.btn:not(.primary){background:rgba(15,94,88,.11)!important;color:#0A4541!important;box-shadow:none!important;border:0!important}
@@ -3867,22 +3830,18 @@ html[data-theme="light"] .tsheet .tread{flex:1 0 auto;display:flex!important;fle
 html[data-theme="light"] .tread .ts-foot{margin-top:auto!important}
 html[data-theme="light"] .tread .tr-foot-gap{flex:1}
 }
-/* ===== Edit details, as the sample's edit window: label over each field, pick chips, one Save button ===== */
+
 html[data-theme="light"] .tsheet .tdetail:not(.tread){display:grid!important;gap:15px;padding:6px 24px 24px!important}
 html[data-theme="light"] .tsheet .tdetail:not(.tread) .tfield{display:block!important;border:0!important;padding:0!important;margin:0!important}
 html[data-theme="light"] .tsheet .tdetail:not(.tread) .tfield::before,html[data-theme="light"] .tsheet .tdetail:not(.tread) .tfield::after{display:none!important}
 html[data-theme="light"] .tsheet .tdetail:not(.tread) .tlabel{display:block!important;font-weight:600!important;font-size:14px!important;margin:0 0 6px!important;color:#13292A!important;text-transform:none!important;letter-spacing:0!important;width:auto!important}
-html[data-theme="light"] .tsheet .tdetail:not(.tread) .tval{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
-html[data-theme="light"] .tsheet .tdetail:not(.tread) :is(input:not([type=checkbox]):not([type=radio]),select,textarea){min-height:44px;padding:10px 14px!important;border-radius:16px!important;border:0!important;background-color:rgba(232,244,242,.9)!important;box-shadow:inset 0 1px 3px rgba(8,60,56,.2)!important;font:inherit;font-size:15px}
-html[data-theme="light"] .tsheet .tdetail:not(.tread) input.te-name{width:100%}
-html[data-theme="light"] .tsheet .tdetail:not(.tread) :is(.qd,.seg>button,.sizebtn,.sz,.tval>button:not(.linkbtn):not(.x)){height:34px!important;border-radius:17px!important;padding:0 13px!important;font-size:14px!important;font-weight:600!important;background:rgba(15,94,88,.11)!important;color:#0A4541!important;box-shadow:none!important;border:0!important}
-html[data-theme="light"] .tsheet .tdetail:not(.tread) :is(.qd,.seg>button,.sizebtn,.sz,.tval>button:not(.linkbtn):not(.x))[aria-pressed="true"]{background:#13292A!important;color:#fff!important}
+html[data-theme="light"] .tsheet .tdetail:not(.tread) .tval{display:flex;flex-wrap:wrap;gap:6px;align-items:center}html[data-theme="light"] .tsheet .tdetail:not(.tread) input:not([type=checkbox]):not([type=radio]),html[data-theme="light"] .tsheet .tdetail:not(.tread) select:not(._x):not(._x),html[data-theme="light"] .tsheet .tdetail:not(.tread) textarea:not(._x):not(._x){min-height:44px;padding:10px 14px!important;border-radius:16px!important;border:0!important;background-color:rgba(232,244,242,.9)!important;box-shadow:inset 0 1px 3px rgba(8,60,56,.2)!important;font:inherit;font-size:15px}
+html[data-theme="light"] .tsheet .tdetail:not(.tread) input.te-name{width:100%}html[data-theme="light"] .tsheet .tdetail:not(.tread) :is(.qd,.seg>button,.sizebtn,.sz,.tval>button:not(.linkbtn):not(.x)){height:34px!important;border-radius:17px!important;padding:0 13px!important;font-size:14px!important;font-weight:600!important;background:rgba(15,94,88,.11)!important;color:#0A4541!important;box-shadow:none!important;border:0!important}html[data-theme="light"] .tsheet .tdetail:not(.tread) :is(.qd,.seg>button,.sizebtn,.sz,.tval>button:not(.linkbtn):not(.x))[aria-pressed="true"]{background:#13292A!important;color:#fff!important}
 html[data-theme="light"] .tsheet .tdetail:not(.tread) .seg{background:none!important;box-shadow:none!important;padding:0!important;gap:6px!important;display:flex!important}
 html[data-theme="light"] .tsheet .tdetail:not(.tread) .te-end{display:flex;margin-top:4px}
 html[data-theme="light"] .tsheet .tdetail:not(.tread) .te-end .btn{flex:1;height:48px!important;border-radius:24px!important;background:linear-gradient(180deg,#1D7D73 0%,#0F6A62 48%,#0D5C55 100%)!important;color:#fff!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.38),0 1px 1px rgba(8,60,56,.28),0 4px 7px -2px rgba(8,60,56,.24),0 12px 18px -9px rgba(8,60,56,.42)!important}
 html[data-theme="light"] .tsheet .tdetail:not(.tread) .tmore{border-radius:16px!important;background:rgba(15,94,88,.075)!important;box-shadow:none!important;border:0!important}
-html[data-theme="light"] .tsheet .tdetail:not(.tread) .tmore-body{display:grid;gap:15px}
-html[data-theme="light"] .tsheet .tdetail:not(.tread) :is(input:not([type=checkbox]):not([type=radio]),select){height:44px!important;min-height:44px!important}
+html[data-theme="light"] .tsheet .tdetail:not(.tread) .tmore-body{display:grid;gap:15px}html[data-theme="light"] .tsheet .tdetail:not(.tread) input:not([type=checkbox]):not([type=radio]),html[data-theme="light"] .tsheet .tdetail:not(.tread) select:not(._x):not(._x){height:44px!important;min-height:44px!important}
 @media (max-width:1023px){
 html[data-theme="light"] .tsheet{padding-left:0!important;padding-right:0!important;overflow-x:hidden}
 html[data-theme="light"] .tsheet .ts-bar{padding:10px 16px 6px 20px!important}
@@ -3900,7 +3859,7 @@ html[data-theme="light"] .tsheet .ts-back>:not(.nic){overflow:hidden;text-overfl
 html[data-theme="light"] .tsheet .ts-edit,html[data-theme="light"] .tsheet .ts-x{flex:none}
 @media (max-width:1023px){html[data-theme="light"] .tsheet{display:block!important}html[data-theme="light"] .tsheet .ts-back{max-width:none}}
 html[data-theme="light"] .tsheet .tread .tr-add input.tr-in:not([type=checkbox]){height:44px!important;min-height:44px!important;padding:0 14px!important;line-height:44px}
-/* ===== Money's own pages, as the sample's mpage ===== */
+
 html[data-theme="light"] .mw-back{display:inline-flex;align-items:center;gap:4px;font-weight:600;margin:-6px 0 8px -5px;height:32px;color:#0B5751;text-decoration:none}
 html[data-theme="light"] .mw-back .nic svg{width:18px;height:18px}
 html[data-theme="light"] .mw-head{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;margin-bottom:22px}
@@ -3936,23 +3895,14 @@ html[data-theme="light"] .mw-tw tr.sub td{color:#213E3C;font-size:14px}
 html[data-theme="light"] .mw-tw tr.sub td:first-child{padding-left:26px}
 html[data-theme="light"] .mw-who{display:inline-flex;align-items:center;gap:9px}
 html[data-theme="light"] .mw-who .av{width:32px;height:32px;border-radius:50%}
-html[data-theme="light"] .mw-link{color:#0B5751;font-weight:600;text-decoration:none}
-/* inner cards of Settings and Money pages, in the sample's panes */
-html[data-theme="light"] :is(#view-settings,#view-money) .idea{border-radius:24px!important}
-html[data-theme="light"] :is(#view-settings,#view-money) .idea h3{font:700 17px/1.25 var(--display)!important;letter-spacing:-.015em}
-html[data-theme="light"] :is(#view-settings) .setrow{min-height:62px;padding:10px 0}
-html[data-theme="light"] :is(#view-settings) .setrow+.setrow{border-top:1px solid rgba(15,94,88,.13)}
-html[data-theme="light"] :is(#view-settings) .setrow-t b{font-weight:600}
-html[data-theme="light"] :is(#view-settings) .setrow-t span{color:#213E3C;font-size:14px}
+html[data-theme="light"] .mw-link{color:#0B5751;font-weight:600;text-decoration:none}html[data-theme="light"] :is(#view-settings,#view-money) .idea{border-radius:24px!important}html[data-theme="light"] :is(#view-settings,#view-money) .idea h3{font:700 17px/1.25 var(--display)!important;letter-spacing:-.015em}html[data-theme="light"] :is(#view-settings) .setrow{min-height:62px;padding:10px 0}html[data-theme="light"] :is(#view-settings) .setrow+.setrow{border-top:1px solid rgba(15,94,88,.13)}html[data-theme="light"] :is(#view-settings) .setrow-t b{font-weight:600}html[data-theme="light"] :is(#view-settings) .setrow-t span{color:#213E3C;font-size:14px}
 @media (min-width:1024px){html[data-theme="light"] #view-settings,html[data-theme="light"] #view-money{max-width:1180px}}
 html[data-theme="light"] .tread .tr-wait{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:10px}
 html[data-theme="light"] .tread .tr-wl{font-weight:600;font-size:14px;color:#213E3C}
 
-/* ===== Chat on a computer: resting line, Ideas page, Agent row (laptop sample: .rest, ideasPage, Agent chat) ===== */
+
 @media (min-width:1024px){
-  html[data-theme="light"] #nc .nc-page{display:none}
-  html[data-theme="light"] #nc:is(.nc-resting,.nc-ideaspage) .nc-conv>:is(#chat-head,#nc-find,#nc-pin,#nc-tray,#chatlog,#nc-jump,#nc-compose){display:none!important}
-  html[data-theme="light"] #nc:is(.nc-resting,.nc-ideaspage) #nc-page{display:block;height:100%;overflow-y:auto}
+  html[data-theme="light"] #nc .nc-page{display:none}html[data-theme="light"] #nc:is(.nc-resting,.nc-ideaspage) .nc-conv>#chat-head,html[data-theme="light"] #nc:is(.nc-resting,.nc-ideaspage) .nc-conv>#nc-find,html[data-theme="light"] #nc:is(.nc-resting,.nc-ideaspage) .nc-conv>#nc-pin,html[data-theme="light"] #nc:is(.nc-resting,.nc-ideaspage) .nc-conv>#nc-tray,html[data-theme="light"] #nc:is(.nc-resting,.nc-ideaspage) .nc-conv>#chatlog,html[data-theme="light"] #nc:is(.nc-resting,.nc-ideaspage) .nc-conv>#nc-jump,html[data-theme="light"] #nc:is(.nc-resting,.nc-ideaspage) .nc-conv>#nc-compose{display:none!important}html[data-theme="light"] #nc:is(.nc-resting,.nc-ideaspage) #nc-page{display:block;height:100%;overflow-y:auto}
   html[data-theme="light"] #nc .nc-rest{height:100%;display:grid;place-content:center;justify-items:center;text-align:center;gap:18px;padding:32px}
   html[data-theme="light"] #nc .nc-rest h2{font:700 24px/1.25 var(--display);letter-spacing:-.02em;max-width:22em;text-wrap:balance;margin:0;color:#13292A}
   html[data-theme="light"] #nc .nc-rest .btn{height:42px;padding:0 18px;border-radius:21px;gap:7px}
@@ -3977,9 +3927,7 @@ html[data-theme="light"] .tread .tr-wl{font-weight:600;font-size:14px;color:#213
   html[data-theme="light"] #nc .ip-vs{margin:0;font-size:14px;color:#213E3C}
   html[data-theme="light"] #nc .ip-votes{display:flex;gap:8px;margin-top:auto;padding-top:6px}
   html[data-theme="light"] #nc .ip-votes .btn{flex:1;height:44px;border-radius:22px;font-weight:600;background:rgba(15,94,88,.11)!important;color:#0A4541!important;box-shadow:none!important;border:0!important}
-  html[data-theme="light"] #nc .ip-votes .btn[aria-pressed=true]{background:linear-gradient(180deg,#1D7D73 0%,#0F6A62 48%,#0D5C55 100%)!important;color:#fff!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.38),0 1px 1px rgba(8,60,56,.28),0 4px 7px -2px rgba(8,60,56,.24),0 12px 18px -9px rgba(8,60,56,.42)!important}
-  html[data-theme="light"] #nc :is(.ip-page .mw-head,.nc-rest) .btn{gap:7px!important}
-  html[data-theme="light"] #nc :is(.ip-page .mw-head,.nc-rest) .btn .nic{width:18px;height:18px}
+  html[data-theme="light"] #nc .ip-votes .btn[aria-pressed=true]{background:linear-gradient(180deg,#1D7D73 0%,#0F6A62 48%,#0D5C55 100%)!important;color:#fff!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.38),0 1px 1px rgba(8,60,56,.28),0 4px 7px -2px rgba(8,60,56,.24),0 12px 18px -9px rgba(8,60,56,.42)!important}html[data-theme="light"] #nc :is(.ip-page .mw-head,.nc-rest) .btn{gap:7px!important}html[data-theme="light"] #nc :is(.ip-page .mw-head,.nc-rest) .btn .nic{width:18px;height:18px}
   html[data-theme="light"] #nc .ip-rm{align-self:flex-start}
   html[data-theme="light"] #nc .ip-empty{background:rgba(15,94,88,.075);border-radius:16px;padding:22px;text-align:center;color:#213E3C}
   html[data-theme="light"] #nc .ip-empty b{display:block;color:#13292A}
@@ -3999,7 +3947,7 @@ html[data-theme="light"] .tread .tr-wl{font-weight:600;font-size:14px;color:#213
 }
 html[data-theme="light"] #view-agent .ag-foot{letter-spacing:-.006em!important;text-transform:none!important;font:400 13.5px/1.45 var(--body,inherit)!important;color:#213E3C!important;max-width:80ch;margin:10px 4px 0!important}
 
-/* the New window on a computer: four choices, two by two, as in the laptop sample (.newg) */
+
 @media (min-width:1024px){
   html[data-theme="light"] #add-sheet .add-panel[data-kind=menu] .add-body{display:none}
   html[data-theme="light"] #add-sheet .add-newg{display:grid;grid-template-columns:1fr 1fr;gap:10px}
@@ -4010,7 +3958,7 @@ html[data-theme="light"] #view-agent .ag-foot{letter-spacing:-.006em!important;t
   html[data-theme="light"] #add-sheet .add-ng small{display:block;color:#213E3C;font-size:14px;margin-top:1px}
   html[data-theme="light"] #add-sheet .add-panel:not([data-kind=menu]) .add-tiles:empty{display:none}
 }
-/* Pitch an idea: a window in the middle of the screen, as the sample's dialogs (.dlg) */
+
 .pt-lab{display:none}
 @media (min-width:1024px){
   html[data-theme="light"] #nc-scrim:not([hidden]){position:fixed!important;inset:0!important;z-index:80!important;background:rgba(20,26,28,.42)!important;backdrop-filter:none!important}
@@ -4021,16 +3969,14 @@ html[data-theme="light"] #view-agent .ag-foot{letter-spacing:-.006em!important;t
   html[data-theme="light"] #nc-pitch .nc-pitchh h3{font:700 23px/1.2 var(--display)!important;letter-spacing:-.02em;color:#13292A;margin:0}
   html[data-theme="light"] #nc-pitch .nc-pitchh h3:before{display:none!important}
   html[data-theme="light"] #nc-pitch #nc-pitch-x{width:42px!important;height:42px!important;border-radius:21px!important;background:rgba(15,94,88,.11)!important;box-shadow:none!important;border:0!important;color:#0A4541}
-  html[data-theme="light"] #nc-pitch .pt-lab{display:block;font-weight:600;font-size:14px;color:#13292A;margin-top:9px}
-  html[data-theme="light"] #nc-pitch :is(input,select,textarea){display:block;width:100%!important;min-height:44px!important;padding:10px 14px!important;border-radius:16px!important;border:0!important;outline-offset:-1px;background-color:rgba(232,244,242,.9)!important;box-shadow:inset 0 1px 3px rgba(8,60,56,.2)!important;font:15px/1.45 var(--body,inherit)!important;color:#13292A!important}
-  html[data-theme="light"] #nc-pitch :is(input,select,textarea):focus{outline:2px solid #0B5751!important}
+  html[data-theme="light"] #nc-pitch .pt-lab{display:block;font-weight:600;font-size:14px;color:#13292A;margin-top:9px}html[data-theme="light"] #nc-pitch input,html[data-theme="light"] #nc-pitch select,html[data-theme="light"] #nc-pitch textarea{display:block;width:100%!important;min-height:44px!important;padding:10px 14px!important;border-radius:16px!important;border:0!important;outline-offset:-1px;background-color:rgba(232,244,242,.9)!important;box-shadow:inset 0 1px 3px rgba(8,60,56,.2)!important;font:15px/1.45 var(--body,inherit)!important;color:#13292A!important}html[data-theme="light"] #nc-pitch input:focus,html[data-theme="light"] #nc-pitch select:focus,html[data-theme="light"] #nc-pitch textarea:focus{outline:2px solid #0B5751!important}
   html[data-theme="light"] #nc-pitch textarea{min-height:88px!important;resize:vertical}
   html[data-theme="light"] #nc-pitch .row{display:flex!important;gap:8px!important;margin-top:16px!important;align-items:center}
   html[data-theme="light"] #nc-pitch .row .spacer{display:none}
   html[data-theme="light"] #nc-pitch #f-help{height:42px;padding:0 18px;border-radius:21px;background:rgba(15,94,88,.11)!important;box-shadow:none!important;color:#0A4541!important;border:0!important;font-weight:600}
   html[data-theme="light"] #nc-pitch #f-submit{flex:1;height:42px;border-radius:21px;font-weight:600}
 }
-/* the sample's windows (dialog, .dlg) */
+
 html[data-theme="light"] dialog.sdlg{border:0;padding:0;color:#13292A;background:#F7FCFB;box-shadow:0 1px 2px rgba(8,60,56,.08),0 12px 24px -8px rgba(8,60,56,.2),0 40px 70px -24px rgba(8,60,56,.42);border-radius:28px;width:min(520px,calc(100vw - 32px));max-height:min(760px,calc(100vh - 40px));overflow:auto}
 html[data-theme="light"] dialog.sdlg::backdrop{background:rgba(20,26,28,.42)}
 html[data-theme="light"] dialog.sdlg[open]{animation:ptpop .3s cubic-bezier(.2,.8,.2,1)}
@@ -4040,22 +3986,17 @@ html[data-theme="light"] .sdlg-h h2{font:700 23px/1.2 var(--display);letter-spac
 html[data-theme="light"] .sdlg-x{width:42px;height:42px;border-radius:21px;display:grid;place-items:center;background:rgba(15,94,88,.11);color:#0A4541;border:0;cursor:pointer;flex:none}
 html[data-theme="light"] .sdlg-form{display:grid;gap:6px}
 html[data-theme="light"] .sdlg-form label{font-weight:600;font-size:14px;margin-top:9px}
-html[data-theme="light"] .sdlg-form label:first-child{margin-top:0}
-html[data-theme="light"] .sdlg-form :is(input,select,textarea){display:block;width:100%;box-sizing:border-box;min-height:44px;padding:10px 14px;border-radius:16px;border:0;background-color:rgba(232,244,242,.9);box-shadow:inset 0 1px 3px rgba(8,60,56,.2);font:15px/1.45 var(--body,inherit);color:#13292A}
+html[data-theme="light"] .sdlg-form label:first-child{margin-top:0}html[data-theme="light"] .sdlg-form input,html[data-theme="light"] .sdlg-form select,html[data-theme="light"] .sdlg-form textarea{display:block;width:100%;box-sizing:border-box;min-height:44px;padding:10px 14px;border-radius:16px;border:0;background-color:rgba(232,244,242,.9);box-shadow:inset 0 1px 3px rgba(8,60,56,.2);font:15px/1.45 var(--body,inherit);color:#13292A}
 html[data-theme="light"] .sdlg-form select{appearance:none;padding-inline-end:36px;background:rgba(232,244,242,.9) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%237F8A94' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 6l4 4 4-4'/%3E%3C/svg%3E") no-repeat right 13px center}
-html[data-theme="light"] .sdlg-form textarea{min-height:88px;resize:vertical}
-html[data-theme="light"] .sdlg-form :is(input,select,textarea):focus{outline:2px solid #0B5751;outline-offset:-1px}
+html[data-theme="light"] .sdlg-form textarea{min-height:88px;resize:vertical}html[data-theme="light"] .sdlg-form input:focus,html[data-theme="light"] .sdlg-form select:focus,html[data-theme="light"] .sdlg-form textarea:focus{outline:2px solid #0B5751;outline-offset:-1px}
 html[data-theme="light"] .sdlg-go{margin-top:16px;width:100%;height:42px;border-radius:21px;font-weight:600}
 html[data-theme="light"] #add-h:focus{outline:none}
-/* forms that open from a button sit in a window over the page on a computer, as the sample's dialogs */
+
 @media (min-width:1024px){
   html[data-theme="light"] :is(#view-project,#view-money) :is(section.mform2,.moneyinform){position:fixed!important;z-index:70!important;left:50%!important;top:50%!important;translate:-50% -50%;width:min(560px,calc(100vw - 32px))!important;max-height:min(760px,calc(100vh - 40px))!important;overflow:auto!important;margin:0!important;background:#F7FCFB!important;border:0!important;border-radius:28px!important;padding:22px 24px 24px!important;box-shadow:0 0 0 100vmax rgba(20,26,28,.42),0 1px 2px rgba(8,60,56,.08),0 12px 24px -8px rgba(8,60,56,.2),0 40px 70px -24px rgba(8,60,56,.42)!important;animation:ptpop2 .3s cubic-bezier(.2,.8,.2,1)!important;backdrop-filter:none!important}
-  @keyframes ptpop2{from{opacity:0;transform:translateY(14px) scale(.985)}}
-  html[data-theme="light"] :is(#view-project,#view-money) section.mform2 .mform2-h h3,html[data-theme="light"] :is(#view-project,#view-money) .moneyinform>.row:first-child h3{font:700 23px/1.2 var(--display)!important;letter-spacing:-.02em;margin:0}
-  html[data-theme="light"] :is(#view-project,#view-money) section.mform2 .mform2-h{margin-bottom:12px}
-  html[data-theme="light"] :is(#view-project,#view-money) :is(section.mform2 .mclose,.moneyinform>.row:first-child .x){width:42px!important;height:42px!important;border-radius:21px!important;background:rgba(15,94,88,.11)!important;box-shadow:none!important;border:0!important;display:grid;place-items:center;color:#0A4541}
+  @keyframes ptpop2{from{opacity:0;transform:translateY(14px) scale(.985)}}html[data-theme="light"] :is(#view-project,#view-money) section.mform2 .mform2-h h3,html[data-theme="light"] :is(#view-project,#view-money) .moneyinform>.row:first-child h3{font:700 23px/1.2 var(--display)!important;letter-spacing:-.02em;margin:0}html[data-theme="light"] :is(#view-project,#view-money) section.mform2 .mform2-h{margin-bottom:12px}html[data-theme="light"] :is(#view-project,#view-money) :is(section.mform2 .mclose,.moneyinform>.row:first-child .x){width:42px!important;height:42px!important;border-radius:21px!important;background:rgba(15,94,88,.11)!important;box-shadow:none!important;border:0!important;display:grid;place-items:center;color:#0A4541}
 }
-/* Sales on a computer: tables as in the laptop sample (.tw, th, td), a light Needs you panel */
+
 @media (min-width:1024px){
   html[data-theme="light"] #view-partners .ph-tw{background:rgba(255,255,255,.62);border-radius:24px;padding:6px 10px;overflow-x:auto;box-shadow:inset 0 1px 0 rgba(255,255,255,.95),inset 0 0 0 1px rgba(255,255,255,.55),0 1px 1px rgba(8,60,56,.05),0 4px 8px -3px rgba(8,60,56,.07),0 18px 28px -16px rgba(8,60,56,.2);margin-top:2px}
   html[data-theme="light"] #view-partners .ph-tw table{width:100%;border-collapse:collapse}
@@ -4078,7 +4019,7 @@ html[data-theme="light"] #add-h:focus{outline:none}
   html[data-theme="light"] #view-partners .ph-attn .ic{background:rgba(255,255,255,.6)!important;color:#0B5751!important}
   html[data-theme="light"] #view-partners .ph-attn .btn{background:linear-gradient(180deg,#FFFFFF 0%,#F3F9F8 62%,#E9F3F1 100%)!important;color:#13292A!important}
 }
-/* Sales on every size: no bar before the title, and Needs you on light glass like the rest of the app */
+
 html[data-theme="light"] .phub .ph-h1::before{display:none!important}
 html[data-theme="light"] .phub .ph-h1{font:700 34px/1.05 var(--display);letter-spacing:-.03em}
 html[data-theme="light"] .phub .ph-attn{background:rgba(15,94,88,.11)!important;color:#13292A!important;box-shadow:none!important;border-radius:18px!important}
@@ -4086,10 +4027,9 @@ html[data-theme="light"] .phub .ph-attn .t{color:#13292A!important}
 html[data-theme="light"] .phub .ph-attn .ic{background:rgba(255,255,255,.6)!important;color:#0B5751!important}
 html[data-theme="light"] .phub .ph-attn .tx,html[data-theme="light"] .phub .ph-attn .tx b{color:#13292A!important}
 html[data-theme="light"] .phub .ph-attn .btn{background:linear-gradient(180deg,#FFFFFF 0%,#F3F9F8 62%,#E9F3F1 100%)!important;color:#13292A!important;box-shadow:inset 0 1px 0 #fff,0 1px 1px rgba(8,60,56,.12),0 3px 5px -1px rgba(8,60,56,.1)!important}
-/* How Pitch Room works, on a computer: the sample's two cards at the top */
+
 html[data-theme="light"] .guide .gd-top{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px;align-items:start;margin-bottom:28px}
-html[data-theme="light"] .guide .gd-h{font:700 20px/1.2 var(--display);letter-spacing:-.02em;margin:0 0 11px}
-html[data-theme="light"] .guide :is(.gd-list,.gd-keys){background:rgba(255,255,255,.62);border-radius:24px;padding:4px 10px;box-shadow:inset 0 1px 0 rgba(255,255,255,.95),inset 0 0 0 1px rgba(255,255,255,.55),0 1px 1px rgba(8,60,56,.05),0 4px 8px -3px rgba(8,60,56,.07),0 18px 28px -16px rgba(8,60,56,.2)}
+html[data-theme="light"] .guide .gd-h{font:700 20px/1.2 var(--display);letter-spacing:-.02em;margin:0 0 11px}html[data-theme="light"] .guide .gd-list,html[data-theme="light"] .guide .gd-keys{background:rgba(255,255,255,.62);border-radius:24px;padding:4px 10px;box-shadow:inset 0 1px 0 rgba(255,255,255,.95),inset 0 0 0 1px rgba(255,255,255,.55),0 1px 1px rgba(8,60,56,.05),0 4px 8px -3px rgba(8,60,56,.07),0 18px 28px -16px rgba(8,60,56,.2)}
 html[data-theme="light"] .guide .gd-keys{padding:8px 18px}
 html[data-theme="light"] .guide .gd-row{position:relative;display:flex;align-items:center;gap:13px;min-height:62px;padding:10px}
 html[data-theme="light"] .guide .gd-row+.gd-row:before{content:"";position:absolute;top:0;left:10px;right:10px;height:1px;background:rgba(15,94,88,.13)}
@@ -4098,16 +4038,13 @@ html[data-theme="light"] .guide .gd-row small{display:block;font-size:14px;color
 html[data-theme="light"] .guide .gd-n{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font-size:13px;font-weight:700;background:rgba(15,94,88,.11);color:#0B5751;flex:none}
 html[data-theme="light"] .guide .gd-kv{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:9px 0}
 html[data-theme="light"] .guide .gd-kv+.gd-kv{border-top:1px solid rgba(15,94,88,.13)}
-html[data-theme="light"] .guide .gd-kv kbd{font:500 12px/1 var(--body,inherit);border-radius:6px;padding:4px 7px;background:rgba(15,94,88,.075);color:#213E3C}
-/* segmented choices: the picked one is the white raised key with teal text, as in the sample (.seg>[aria-pressed=true]) */
-html[data-theme="light"] :is(.seg,.seg-wide)>button[aria-pressed="true"]{background:linear-gradient(180deg,#FFFFFF,#EDF6F4)!important;color:#0B5751!important;box-shadow:inset 0 1px 0 #fff,0 1px 1px rgba(8,60,56,.1),0 3px 6px -1px rgba(8,60,56,.14),0 12px 18px -12px rgba(8,60,56,.24)!important}
-html[data-theme="light"] :is(.seg,.seg-wide){background:rgba(255,255,255,.4)!important;box-shadow:inset 0 0 0 1px rgba(15,94,88,.08)!important}
-/* the sample's focus ring for keyboard users, everywhere */
+html[data-theme="light"] .guide .gd-kv kbd{font:500 12px/1 var(--body,inherit);border-radius:6px;padding:4px 7px;background:rgba(15,94,88,.075);color:#213E3C}html[data-theme="light"] :is(.seg,.seg-wide)>button[aria-pressed="true"]{background:linear-gradient(180deg,#FFFFFF,#EDF6F4)!important;color:#0B5751!important;box-shadow:inset 0 1px 0 #fff,0 1px 1px rgba(8,60,56,.1),0 3px 6px -1px rgba(8,60,56,.14),0 12px 18px -12px rgba(8,60,56,.24)!important}html[data-theme="light"] .seg,html[data-theme="light"] .seg-wide{background:rgba(255,255,255,.4)!important;box-shadow:inset 0 0 0 1px rgba(15,94,88,.08)!important}
+
 html[data-theme="light"] :focus-visible{outline:2px solid #0B5751;outline-offset:2px}
 html[data-theme="light"] [tabindex="-1"]:focus{outline:none}
-/* phones: text fields at 16px so an iPhone doesn't zoom in when you tap one */
+
 @media (pointer:coarse){html[data-theme="light"] :is(input:not([type=checkbox]):not([type=radio]):not([type=range]),textarea,select){font-size:max(16px,1em)!important}}
-/* Today on a computer, as in the laptop sample: the head runs across, section titles are 20 px headings, tiles carry a 3D symbol and a quiet full-width key */
+
 @media (min-width:1024px){
   html[data-theme="light"] #me .mx-head{margin:0 0 22px}
   html[data-theme="light"] #me .mx-head .td-lede{margin:7px 0 0!important}
@@ -4127,12 +4064,12 @@ html[data-theme="light"] [tabindex="-1"]:focus{outline:none}
   html[data-theme="light"] .tl-list.td-min>.mx-card .mx-sym{width:42px;height:42px;margin:-3px 0 0 -4px;flex:none}
   html[data-theme="light"] .tl-list.td-min>.mx-card .mx-sym .i3w,html[data-theme="light"] .tl-list.td-min>.mx-card .mx-sym svg{width:42px!important;height:42px!important;margin:0!important;display:block}
 }
-/* the sample's frame on a computer: a 236 px side bar, pages 36 px in from it (26 px on a narrower laptop), up to 1180 px wide */
+
 @media (min-width:1024px){html[data-theme="light"]{--side:236px;--gut:36px}html[data-theme="light"] #app>section{max-width:1180px}}
 @media (min-width:1024px) and (max-width:1240px){html[data-theme="light"]{--gut:26px}}
-/* the laptop sample's own background (the phone keeps the phone sample's) */
+
 @media (min-width:1024px){html[data-theme="light"] body{background:radial-gradient(70% 60% at 14% 0,#FFFFFF 0,rgba(246,253,251,.72) 42%,rgba(214,240,235,0) 100%),radial-gradient(55% 45% at 102% 58%,rgba(255,255,255,.5) 0,rgba(255,255,255,0) 100%),radial-gradient(50% 50% at 0 100%,rgba(20,110,102,.14) 0,rgba(20,110,102,0) 100%),linear-gradient(168deg,#E1F4F0 0%,#C2E5DE 50%,#A2D5CB 100%) fixed!important}}
-/* Projects column on a computer, as in the laptop sample (.col .t2 17px, .row with symbol and count) */
+
 @media (min-width:1024px){
   html[data-theme="light"] #view-projects .mx-k{display:flex;align-items:center;justify-content:space-between;margin:20px 0 11px!important;min-height:26px}
   html[data-theme="light"] #view-projects .mx-k>span:first-child{font:700 17px/1.2 var(--display)!important;letter-spacing:-.02em!important;color:#13292A!important;text-transform:none!important}
@@ -4143,7 +4080,7 @@ html[data-theme="light"] [tabindex="-1"]:focus{outline:none}
   html[data-theme="light"] #view-projects .pj-n{font-size:14px;color:#213E3C;margin-inline-start:auto;padding-inline:6px}
 }
 @media (min-width:1024px){html[data-theme="light"] #view-projects>#projects{margin-top:0!important}html[data-theme="light"] #view-projects .pg-head{margin-top:0!important;margin-bottom:18px!important}html[data-theme="light"] #view-projects .mx-k:first-of-type{margin-top:0!important}}
-/* project page on a computer: the sample's short stage bar (.pline max 460px) and its task rows (name and who on the left, chips on the right) */
+
 @media (min-width:1024px){
   html[data-theme="light"] .sp-hero .sh-bar{max-width:316px!important}
   html[data-theme="light"] .sp-hero .sh-top{margin-bottom:6px}
@@ -4156,7 +4093,7 @@ html[data-theme="light"] [tabindex="-1"]:focus{outline:none}
   html[data-theme="light"] .sp-list2 .sp-row>.sp-who,html[data-theme="light"] .sp-list2 .sp-row>.sp-size:not(.set){display:none}
 }
 @media (min-width:1024px){html[data-theme="light"] .sp-list2 .sp-main>.sp-sub{flex-direction:column;align-items:flex-end;gap:3px;font-size:12.5px}}
-/* Plan on a computer, as in the laptop sample */
+
 @media (min-width:1024px){
   html[data-theme="light"] .pl-intro{display:flex;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;gap:8px 16px;margin:0 0 14px}
   html[data-theme="light"] .pl-intro p{max-width:60ch;font-size:13.5px;color:#213E3C;margin:0}
@@ -4172,7 +4109,7 @@ html[data-theme="light"] [tabindex="-1"]:focus{outline:none}
   html[data-theme="light"] .pl-opts .linkbtn{border-radius:999px;padding:6px 12px;background:rgba(255,255,255,.7);box-shadow:inset 0 0 0 1px rgba(15,94,88,.14);font-size:13px;font-weight:600;color:#0B5751;text-decoration:none}
   html[data-theme="light"] .pl-opts .linkbtn.danger{color:#A3352B}
   html[data-theme="light"] .pl-note{font-size:12.5px;color:#4E6463;margin:6px 0 0}
-  /* the stage's tasks: a round tick, the name, who under it, the chips on the right */
+  
   html[data-theme="light"] .pl-main .phase .task{display:grid!important;grid-template-columns:26px minmax(0,1fr) auto;column-gap:12px;align-items:center;padding:11px 4px!important;border-top:1px solid rgba(15,94,88,.1);background:none!important;box-shadow:none!important;border-radius:0!important}
   html[data-theme="light"] .pl-main .phase .task>input[type=checkbox]{grid-row:1/span 2;width:24px;height:24px;border-radius:50%!important;margin:0}
   html[data-theme="light"] .pl-main .phase .task>.ttext{grid-column:2;font-weight:600;font-size:14.5px;text-align:left}
@@ -4180,7 +4117,7 @@ html[data-theme="light"] [tabindex="-1"]:focus{outline:none}
   html[data-theme="light"] .pl-main .phase .task>.meta{grid-column:2/span 2;display:flex;gap:10px;font-size:13px;margin:2px 0 0!important}
   html[data-theme="light"] .pl-main .phase .task>.meta .av{display:none}
   html[data-theme="light"] .pl-main .phase .task>.meta .tbit.strong{color:#0B5751;font-weight:600}
-  /* Add a stage: one row, as in the sample */
+  
   html[data-theme="light"] .pl-side .addphase>h3{display:none}
   html[data-theme="light"] .pl-side .addphase{padding:8px!important}
   html[data-theme="light"] .pl-side .addphase .addtask{flex-wrap:nowrap!important;gap:8px;align-items:center}
@@ -4196,7 +4133,7 @@ html[data-theme="light"] [tabindex="-1"]:focus{outline:none}
   html[data-theme="light"] .pl-side .addphase .addtask input{min-width:0;flex:1 1 auto}
   html[data-theme="light"] .pl-side .addphase .addtask .btn{flex:none}
 }
-/* Sales on a computer, as in the laptop sample */
+
 @media (min-width:1024px){
   html[data-theme="light"] .ph-head .ph-art{display:grid;place-items:center;margin:-14px 8px -10px 0}
   html[data-theme="light"] .ph-docline{font-size:13.5px;color:#213E3C;margin:0 0 16px}
@@ -4214,7 +4151,7 @@ html[data-theme="light"] [tabindex="-1"]:focus{outline:none}
   html[data-theme="light"] .phub>.ph-head>.ph-acts{grid-column:3;grid-row:1}
 }
 html[data-theme="light"] .nc-grp .nc-gn{font-weight:500;font-size:12.5px;color:#213E3C;margin-inline-start:2px}
-/* Money on a computer, as in the laptop sample (.num 40px, .lab 14px, tiles 128px with the text under the symbol) */
+
 @media (min-width:1024px){
   html[data-theme="light"] #view-money .pg-k{display:none}
   html[data-theme="light"] .mw-card .mo-big,html[data-theme="light"] .mw-card .mw-big{font:700 40px/1 var(--display)!important;letter-spacing:-.035em!important;margin:8px 0 10px!important}
@@ -4222,7 +4159,7 @@ html[data-theme="light"] .nc-grp .nc-gn{font-weight:500;font-size:12.5px;color:#
   html[data-theme="light"] #view-money .gl-tile{min-height:128px;padding:16px 18px 17px;gap:9px}
   html[data-theme="light"] #view-money .gl-tile .gl-tic{margin-bottom:0}
 }
-/* Company on a computer, as in the laptop sample: two columns and the company card */
+
 html[data-theme="light"] .cg-cols.cg-two{grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important}
 html[data-theme="light"] .cg-hero h2{font:700 21px/1.2 var(--display)!important;letter-spacing:-.02em;margin:0 0 4px!important}
 html[data-theme="light"] .cg-hero p{font-size:13px!important;color:#213E3C!important;margin:0!important;line-height:1.45}
@@ -4236,7 +4173,7 @@ html[data-theme="light"] .cg-row .cg-t b{font-size:14.5px;line-height:1.3}
 html[data-theme="light"] .cg-row .cg-t small{font-size:13px;line-height:1.35}
 html[data-theme="light"] .cg-hero .cg-mark{width:30px;height:50px}
 html[data-theme="light"] .cg-row{box-sizing:border-box;min-height:62px}
-/* Settings on a computer, as in the laptop sample */
+
 @media (min-width:1024px){
   html[data-theme="light"] #settings .set-cols .setgroup-h{font:700 21px/1.2 var(--display)!important;letter-spacing:-.02em!important;text-transform:none!important;color:#13292A!important;margin:22px 2px 12px!important;padding:0!important}
   html[data-theme="light"] #settings .set-cols>div>.setgroup:first-child .setgroup-h{margin-top:0!important}
@@ -4255,7 +4192,7 @@ html[data-theme="light"] .cg-row{box-sizing:border-box;min-height:62px}
   html[data-theme="light"] #settings .set-mlist{margin-top:22px;max-width:760px}
 }
 html[data-theme="light"] #settings .seticon2.s3{background:none!important;box-shadow:none!important;width:28px!important;height:28px!important;display:grid;place-items:center}
-/* All my tasks and Size the tasks on a computer, as in the laptop sample */
+
 html[data-theme="light"] .mt-head{display:flex;align-items:flex-start;justify-content:space-between;gap:16px}
 html[data-theme="light"] .mt-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px 18px;margin-top:24px;align-items:start}
 html[data-theme="light"] .mt-h{display:flex;align-items:baseline;justify-content:space-between;margin:0 2px 11px}
@@ -4280,7 +4217,7 @@ html[data-theme="light"] .sz-kh{font-weight:700;font-size:15px}
 html[data-theme="light"] .sz-k{display:grid;gap:2px;padding:10px 0;border-top:1px solid rgba(15,94,88,.12)}
 html[data-theme="light"] .sz-k:first-of-type{margin-top:8px}
 @media (min-width:1024px){
-  /* All my tasks rows: a round tick, the name, who under it, the chips on the right */
+  
   html[data-theme="light"] .mt-list .task{display:grid!important;grid-template-columns:26px minmax(0,1fr) auto;column-gap:12px;align-items:center;padding:11px 4px!important;border-top:1px solid rgba(15,94,88,.1);background:none!important;box-shadow:none!important;border-radius:0!important}
   html[data-theme="light"] .mt-list .task>input[type=checkbox]{grid-row:1/span 2;width:24px;height:24px;border-radius:50%!important;margin:0}
   html[data-theme="light"] .mt-list .task>.ttext{grid-column:2;font-weight:600;font-size:14.5px;text-align:left}
@@ -4297,7 +4234,7 @@ html[data-theme="light"] .sz-k:first-of-type{margin-top:8px}
   html[data-theme="light"] #me>.sp-top{margin:-8px 0 4px!important}
   html[data-theme="light"] .mt-head .sh-add{white-space:nowrap;flex:none}
 }
-/* Vote on a computer: the note as the page line, cards three to a row; the guide's cards two to a row */
+
 @media (min-width:1024px){
   html[data-theme="light"] .vt-body{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;align-items:start;margin-top:-14px}
   html[data-theme="light"] .vt-body>.add-note{grid-column:1/-1;font-size:14px;color:#213E3C;margin:0 0 10px}
@@ -4310,17 +4247,14 @@ html[data-theme="light"] .sz-k:first-of-type{margin-top:8px}
   html[data-theme="light"] #settings .guide>.seg>button{padding-inline:18px!important}
 }
 html[data-theme="light"] .vt-body>.td-morerow{display:none}
-/* the phone, as in the phone sample: the round + in the top bar, the 3D search and bell, section heads in bold with the count beside them, no kickers over Projects, Money and Settings */
+
 html[data-theme="light"] #app>.topbar .tb-add{width:40px;height:40px;border-radius:50%;border:0;display:grid;place-items:center;background:radial-gradient(60% 44% at 36% 20%,rgba(255,255,255,.55),rgba(255,255,255,0) 100%),linear-gradient(180deg,#1D7D73,#0B5751);color:#fff;font:600 26px/1 var(--body,inherit);box-shadow:0 6px 14px -4px rgba(5,60,55,.55),inset 0 1px 0 rgba(255,255,255,.35);cursor:pointer;transition:transform .14s}
 html[data-theme="light"] #app>.topbar .tb-add:active{transform:scale(.92)}
 html[data-theme="light"] #app>.topbar .tb-add span{margin-top:-2px}
 @media (min-width:1024px){html[data-theme="light"] #app>.topbar .tb-add{display:none}}
-html[data-theme="light"] #app>.topbar #search-btn svg,html[data-theme="light"] #app>.topbar #bell svg{width:26px;height:26px}
-html[data-theme="light"] :is(#view-projects,#view-money,#settings) .pg-k{display:none}
+html[data-theme="light"] #app>.topbar #search-btn svg,html[data-theme="light"] #app>.topbar #bell svg{width:26px;height:26px}html[data-theme="light"] :is(#view-projects,#view-money,#settings) .pg-k{display:none}
 @media (max-width:1023px){
-  html[data-theme="light"] :is(#me,#view-projects,#view-money) .mx-k{display:flex;align-items:baseline;gap:8px;justify-content:flex-start!important;margin:22px 2px 11px!important}
-  html[data-theme="light"] :is(#me,#view-projects,#view-money) .mx-k>span:first-child{font:700 18px/1.2 var(--display)!important;letter-spacing:-.02em!important;color:#13292A!important;text-transform:none!important}
-  html[data-theme="light"] :is(#me,#view-projects,#view-money) .mx-k .tl-n{font:500 14px/1 var(--body,inherit)!important;color:#213E3C!important;background:none!important;padding:0!important}
+  html[data-theme="light"] :is(#me,#view-projects,#view-money) .mx-k{display:flex;align-items:baseline;gap:8px;justify-content:flex-start!important;margin:22px 2px 11px!important}html[data-theme="light"] :is(#me,#view-projects,#view-money) .mx-k>span:first-child{font:700 18px/1.2 var(--display)!important;letter-spacing:-.02em!important;color:#13292A!important;text-transform:none!important}html[data-theme="light"] :is(#me,#view-projects,#view-money) .mx-k .tl-n{font:500 14px/1 var(--body,inherit)!important;color:#213E3C!important;background:none!important;padding:0!important}
   html[data-theme="light"] .mw-card .mo-k,html[data-theme="light"] .mo-hero .mo-k{text-transform:none!important;letter-spacing:0!important;font-size:14px!important;font-weight:600!important}
   html[data-theme="light"] #settings .set-cols{display:block}
   html[data-theme="light"] #settings .set-cols>div+div{margin-top:4px}
@@ -4356,7 +4290,7 @@ html[data-theme="light"] :is(#view-projects,#view-money,#settings) .pg-k{display
   html[data-theme="light"] .ph-pbtns{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
   html[data-theme="light"] .ph-dempty{border-radius:18px;background:rgba(15,94,88,.08);padding:18px;text-align:center;font-size:14px;color:#213E3C}
 }
-/* Company on the phone, as in the phone sample: the tagline large, About the company as tiles two to a row */
+
 @media (max-width:1023px){
   html[data-theme="light"] .cg-hero{align-items:flex-start}
   html[data-theme="light"] .cg-hero h2{font:700 16px/1.2 var(--display)!important;margin:0 0 6px!important}
@@ -4374,36 +4308,33 @@ html[data-theme="light"] :is(#view-projects,#view-money,#settings) .pg-k{display
 @media (max-width:1023px){html[data-theme="light"] :is(#me,#view-projects,#view-money) .mx-k>span:first-child{flex:none!important}html[data-theme="light"] #me .td-lede{margin-bottom:4px!important}}
 @media (max-width:1023px){html[data-theme="light"] #me .pg-head{margin-bottom:2px!important}html[data-theme="light"] #me .td-lede{margin-top:2px!important}}
 
-/* ===== weak points, Dec 31 ===== */
-/* the Company profile cover is a dark card: the glass look made it white, so its light words disappeared */
+
+
 html[data-theme="light"] .mx-card.co-cover{background:radial-gradient(120% 90% at 85% 0%,#0D5E63 0%,rgba(13,94,99,0) 60%),#2A2D31!important;box-shadow:0 18px 40px -22px rgba(10,30,30,.6)!important}
-/* chat list lines end in "…" instead of being cut mid-letter */
+
 html[data-theme="light"] .nc-cprev{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
-/* the message box on a computer: emoji inside the field on the right, the + inside on the left, nothing on top of each other */
+
 @media (min-width:1024px){
   html[data-theme="light"] .nc-bar #chat-emoji{position:absolute!important;right:58px;top:50%;transform:translateY(-50%);z-index:2}
   html[data-theme="light"] .nc-bar #chat-input{padding-right:46px!important}
   html[data-theme="light"] #view-chat .nc-find,html[data-theme="light"] #view-chat .nc-search{margin-left:0!important;margin-right:0!important}
 }
-/* bigger places to tap on a phone (44 px, as Apple and Google advise) without changing how they look */
+
 @media (pointer:coarse),(max-width:1023px){
-  html[data-theme="light"] :is(.mx-tick,.linkbtn,.linkdel,.chev,.phase .task>input[type=checkbox],.sp-tick){position:relative}
-  html[data-theme="light"] :is(.mx-tick,.linkdel,.chev,.phase .task>input[type=checkbox],.sp-tick)::after{content:"";position:absolute;inset:-9px}
+  html[data-theme="light"] :is(.mx-tick,.linkbtn,.linkdel,.chev,.phase .task>input[type=checkbox],.sp-tick){position:relative}html[data-theme="light"] .mx-tick:not(._x):not(._x):not(x-x)::after,html[data-theme="light"] .linkdel:not(._x):not(._x):not(x-x)::after,html[data-theme="light"] .chev:not(._x):not(._x):not(x-x)::after,html[data-theme="light"] .phase .task>input[type=checkbox]::after,html[data-theme="light"] .sp-tick:not(._x):not(._x):not(x-x)::after{content:"";position:absolute;inset:-9px}
   html[data-theme="light"] .linkbtn{padding-block:10px!important;margin-block:-10px!important}
-}
-/* pop-ups that drop down (search, alerts, your menu) dim the page behind them, so they read as on top and the page does not show through */
-html[data-theme="light"] #app>:is(#alerts,#search,#more):not([hidden]){box-shadow:0 0 0 100vmax rgba(9,38,36,.22),0 24px 60px -18px rgba(5,40,38,.5)!important}
-/* on a computer, Alerts and your menu open beside the side bar, next to the buttons that open them, not over the side bar */
+}html[data-theme="light"] #app>#alerts:not([hidden]),html[data-theme="light"] #app>#search:not([hidden]),html[data-theme="light"] #app>#more:not([hidden]){box-shadow:0 0 0 100vmax rgba(9,38,36,.22),0 24px 60px -18px rgba(5,40,38,.5)!important}
+
 @media (min-width:1024px){
   html[data-theme="light"] #app>#alerts,html[data-theme="light"] #app>#more{left:calc(var(--side,236px) + 12px)!important;top:auto!important;bottom:16px!important;width:380px!important;max-height:min(680px,calc(100vh - 32px))!important;overflow:auto!important;border-radius:22px!important;transform-origin:left bottom}
 }
-/* on a computer, an open task panel makes room instead of covering the page: the project list steps aside and the page ends where the panel starts (as Linear and Asana do) */
+
 @media (min-width:1024px){
   html[data-theme="light"] body.sheet-open #app{padding-right:calc(470px + 8px)!important;transition:padding .28s cubic-bezier(.2,.8,.2,1)}
   html.pj-split[data-theme="light"] body.sheet-open #app>#view-projects{opacity:0;pointer-events:none;transform:translateX(-12px);transition:opacity .2s,transform .28s}
   html.pj-split[data-theme="light"] body.sheet-open #app>#view-project{margin-left:0!important}
 }
-/* the Plan on a phone: Stage options folded, round ticks, as on a computer */
+
 @media (max-width:1023px){
   html[data-theme="light"] .phase .pl-opts{margin-top:10px;border-top:1px solid rgba(15,94,88,.12);padding-top:4px}
   html[data-theme="light"] .phase .pl-opts>summary{list-style:none;display:flex;align-items:center;justify-content:space-between;cursor:pointer;font-weight:600;font-size:15px;padding:10px 2px;color:#13292A;min-height:44px}
@@ -4416,27 +4347,86 @@ html[data-theme="light"] #app>:is(#alerts,#search,#more):not([hidden]){box-shado
   html[data-theme="light"] .phase .task>input[type=checkbox]:checked{background:radial-gradient(circle at 50% 50%,#fff 0 0) no-repeat,linear-gradient(180deg,#239083,#0B5751)!important;border-color:transparent!important}
 }
 html[data-theme="light"] .add-tile .i3w,html[data-theme="light"] .add-tile>svg{width:28px;height:28px}
-/* the page's soft background sits on its own fixed layer: a fixed background on the page itself made the browser repaint the whole
-   screen on every scroll and every page change (the usual cause of scroll stutter on phones) */
+
 html[data-theme="light"] body{background:transparent!important}
 html[data-theme="light"] body::after{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;transform:translateZ(0);
   background:radial-gradient(95% 44% at 8% 0,#FFFFFF 0,rgba(246,253,251,.72) 42%,rgba(214,240,235,0) 100%),radial-gradient(80% 34% at 104% 60%,rgba(255,255,255,.5) 0,rgba(255,255,255,0) 100%),radial-gradient(90% 40% at -10% 88%,rgba(20,110,102,.2) 0,rgba(20,110,102,0) 100%),linear-gradient(172deg,#DDF2EE 0%,#BAE1DA 46%,#98D0C6 100%)}
 @media (min-width:1024px){html[data-theme="light"] body::after{background:radial-gradient(70% 60% at 14% 0,#FFFFFF 0,rgba(246,253,251,.72) 42%,rgba(214,240,235,0) 100%),radial-gradient(55% 45% at 102% 58%,rgba(255,255,255,.5) 0,rgba(255,255,255,0) 100%),radial-gradient(50% 50% at 0 100%,rgba(20,110,102,.14) 0,rgba(20,110,102,0) 100%),linear-gradient(168deg,#E1F4F0 0%,#C2E5DE 50%,#A2D5CB 100%)}}
-/* the progress bar shine runs twice when a page opens and then rests: running forever kept the phone drawing a new frame
-   every 16 ms on Projects and Today, which is what made scrolling and tapping there feel heavy (iOS and Material both keep
-   looping motion for things that are loading, not for things at rest) */
+
 .rail>i>b:after{animation-iteration-count:2!important}
 @media (prefers-reduced-motion:reduce){.rail>i>b:after{animation:none!important}}
-/* the tab bar's widening tab and its lens only lay out the tab bar, never the page under it (CSS containment) */
+
 @media (max-width:1023px){html[data-theme="light"] #app>.nav{contain:layout style}}
-/* Computer: the top bar has no height here and the name and torch sit fixed at the top left. A blur
-   on the bar once the page scrolls made the bar their frame, so they jumped right, behind the page.
-   The bar keeps no background or blur on a computer, so they stay put like on the live site. */
+
 @media (min-width:1024px){html[data-theme="light"].scrolled #app>.topbar,html[data-theme="light"] body.scrolled #app>.topbar{background:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}}
-/* Opening intro: the light that grows out of the torch is the page colour, and the new look keeps
-   its page colour on a layer behind everything, so the light came out see-through and the torch
-   lit nothing. It now grows in the new look's own pale mint and hands over to the room behind it. */
+
 html[data-theme="light"] .tb-disc{background:radial-gradient(circle closest-side,#F2FAF8 0%,#E4F4F0 46%,#D6EEE9 62%,rgba(214,238,233,0) 78%)}
+
+
+.pm{display:grid;gap:16px;min-width:0}
+.pm-head{display:grid;gap:6px;justify-items:start}
+.pm-head h2{font:700 26px/1.12 var(--display);letter-spacing:-.025em;margin:0;color:var(--ink)}
+.pm-head p{margin:0;max-width:60ch;color:var(--muted);font-size:15px;line-height:1.45}
+.pm-ways,.pm-grid,.pm-stages{display:grid;gap:14px;grid-template-columns:minmax(0,1fr);align-items:start}
+.pm-ways{align-items:stretch}
+.pm-way{display:grid;grid-template-rows:auto auto auto 1fr auto;gap:8px;justify-items:start;text-align:left;padding:22px!important;font:inherit;color:var(--ink);cursor:pointer}
+.pm-way>b{font:700 21px/1.15 var(--display);letter-spacing:-.02em;margin-top:4px}
+.pm-p{color:var(--muted);font-size:15px;line-height:1.45}
+.pm-way ul{list-style:none;margin:4px 0 10px;padding:0;display:grid;gap:7px;align-content:start;font-size:14.5px}
+.pm-way li{display:flex;gap:8px;align-items:center}
+.pm-way li svg{width:16px;height:16px;color:var(--accent)}
+.pm-way .btn{width:100%;display:flex;align-items:center;justify-content:center;min-height:46px;box-sizing:border-box}
+.pm-foot{margin:0;color:var(--muted);font-size:14px;line-height:1.5}
+.pm-acts{display:flex;gap:8px;flex-wrap:wrap}
+.pm-tpl{display:grid;gap:10px;text-align:left;padding:16px 18px!important;font:inherit;color:var(--ink);cursor:pointer;align-content:start;height:100%;box-sizing:border-box}
+.pm-tt{display:flex;gap:8px;align-items:flex-start;justify-content:space-between}
+.pm-tt b{font-size:16.5px;line-height:1.25;overflow-wrap:anywhere;min-width:0}
+.pm-flow{display:flex;flex-wrap:wrap;gap:6px}
+.pm-flow>span{font-size:13px;font-weight:600;padding:4px 10px;border-radius:999px;background:var(--accent-soft);color:var(--accent)}
+.pm-c{font-size:13.5px;color:var(--muted)}
+.pm-stage{display:grid;gap:10px;padding:16px!important;min-width:0}
+.pm-sh{display:flex;align-items:center;gap:8px;min-width:0}
+.pm-num{flex:none;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font-size:13px;font-weight:700;background:var(--fill);color:var(--on-accent,#fff)}
+.pm input,.pm select{box-sizing:border-box;border:1px solid var(--line);background:var(--surface);color:var(--ink);min-height:44px;font:500 16px/1.2 var(--body)}
+.pm .pm-name{flex:1 1 0;min-width:0;width:0;padding:0 14px;font-weight:700}
+.pm-tasks{display:grid;gap:8px}
+.pm-task{display:flex;align-items:center;gap:6px;min-width:0}
+.pm-task>input{flex:1 1 0;min-width:0;width:0;padding:0 14px}
+.pm .pm-size{flex:none;width:68px;padding:0 8px}
+.pm-chk{flex:none;font-size:12px;font-weight:600;color:var(--accent)}
+.pm-x{flex:none;width:36px;height:44px;border:0;background:none;color:var(--muted);display:grid;place-items:center;cursor:pointer;border-radius:12px;font:600 16px/1 var(--body);padding:0}
+.pm-x svg{width:16px;height:16px}
+.pm-x:hover{background:var(--accent-soft);color:var(--accent)}
+.pm-add{justify-self:start;display:inline-flex;align-items:center;gap:6px;min-height:40px}
+.pm-add svg,.pm-newstage svg{width:16px;height:16px}
+.pm-newstage{min-height:60px;border-radius:26px;border:1.5px dashed var(--accent);background:none;color:var(--accent);font:600 15px/1 var(--body);display:flex;align-items:center;justify-content:center;gap:8px;cursor:pointer}
+.pm-bar{position:sticky;z-index:6;bottom:calc(82px + env(safe-area-inset-bottom,0px));display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 10px 10px 20px;border-radius:999px;background:var(--solid,var(--surface));box-shadow:0 1px 2px rgba(8,60,56,.1),0 12px 24px -12px rgba(8,60,56,.35)}
+html[data-theme="light"] .pm-bar{background:rgba(246,252,251,.97)}
+.pm-sum{font-weight:600;font-size:14.5px;color:var(--ink)}
+.pm-bar .btn{min-height:46px;padding:0 22px}
+@media (min-width:700px){.pm-ways,.pm-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (min-width:1024px){.pm-stages{grid-template-columns:repeat(2,minmax(0,1fr))}.pm-bar{bottom:20px}.pm-ways{max-width:860px}}
+@media (min-width:1360px){.pm-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media (hover:hover){.pm-way,.pm-tpl{transition:transform .2s cubic-bezier(.2,.8,.2,1)}.pm-way:hover,.pm-tpl:hover{transform:translateY(-3px)}}
+.pm-way:active,.pm-tpl:active{transform:scale(.985)}
+
+@media (prefers-reduced-motion:no-preference){
+  .pm-in :is(.pm-way,.pm-tpl,.pm-stage){animation:pmup .34s cubic-bezier(.2,.8,.2,1) backwards}.pm-in .pm-way:nth-child(2),.pm-in .pm-tpl:nth-child(2),.pm-in .pm-stage:nth-child(2){animation-delay:.04s}.pm-in .pm-way:nth-child(3),.pm-in .pm-tpl:nth-child(3),.pm-in .pm-stage:nth-child(3){animation-delay:.08s}.pm-in .pm-way:nth-child(n+4),.pm-in .pm-tpl:nth-child(n+4),.pm-in .pm-stage:nth-child(n+4){animation-delay:.12s}
+}
+@keyframes pmup{from{opacity:0;transform:translateY(12px)}}
+
+@media (max-width:1023px){.rail>i>b:after{animation-iteration-count:2}}
+
+
+html[data-theme="light"] .toast{color:#fff!important;border-radius:999px;padding:12px 20px;box-shadow:0 14px 30px -12px rgba(8,40,38,.6)}
+html[data-theme="light"] .ph-attn .more{color:#0B5751!important;background:rgba(255,255,255,.6)!important;border-color:transparent!important}
+html[data-theme="light"] .setprofile{margin-top:16px}
+html[data-theme="light"] #money>.sp-line{margin-bottom:16px}
+html[data-theme="light"] .ptab-body>.idea+.idea{margin-top:16px}
+
+@media (min-width:1024px){html[data-theme="light"] .pl-side{min-width:0}html[data-theme="light"] .pl-side .addphase{min-width:0;overflow:hidden}html[data-theme="light"] .pl-side .addphase .addtask input{width:0;min-width:0!important;flex:1 1 0!important;padding-left:14px;padding-right:8px}}
+@media (min-width:1024px){.pm-acts{flex-wrap:nowrap}}
+@media (min-width:1024px){html[data-theme="light"] .pl-main .pstages,html[data-theme="light"] .pl-main .phase{margin-top:0!important;padding-top:16px}html[data-theme="light"] .pl-main .pstages{padding-top:0;gap:0}html[data-theme="light"] .setprofile{margin-top:16px!important}}
 
 </style>
 </head>
@@ -4946,7 +4936,7 @@ html.tb-up #app{visibility:hidden}
     setTimeout(function () { stuck(false) }, 20000);
   })();
 </script>
-<script type="module" src="assets/app-20261231105241.js"></script>
+<script type="module" src="assets/app-20270101141226.js"></script>
     <svg width="0" height="0" style="position:absolute" aria-hidden="true" id="nc-icons">
       <symbol id="ni-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></symbol>
       <symbol id="ni-edit" viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></symbol>

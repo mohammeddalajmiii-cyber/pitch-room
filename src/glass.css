@@ -78,7 +78,7 @@ html[data-theme="light"] .morebox .moretile{background:rgba(255,255,255,.62)!imp
     background:linear-gradient(180deg,rgba(255,255,255,.8),rgba(232,246,243,.62))!important;-webkit-backdrop-filter:blur(8px) saturate(1.6)!important;backdrop-filter:blur(8px) saturate(1.6)!important;touch-action:none;overflow:visible;
     box-shadow:inset 0 1px 0 #fff,inset 0 0 0 1px rgba(255,255,255,.5),0 1px 2px rgba(8,60,56,.08),0 8px 16px -6px rgba(8,60,56,.2),0 24px 34px -18px rgba(8,60,56,.36)!important}
   html[data-theme="light"] #app>.nav .tab{position:relative;z-index:2;flex:1 1 0;min-width:44px;height:100%;padding:0!important;border-radius:22px;background:none!important;box-shadow:none!important;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;
-    color:#6B7580;font:600 11px/1.1 "Inter",var(--body);letter-spacing:0;white-space:nowrap;-webkit-user-drag:none;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent;transition:flex-grow .45s cubic-bezier(.2,.8,.2,1),color .25s}
+    color:#6B7580;font:600 11px/1.1 "Inter",var(--body);letter-spacing:0;white-space:nowrap;-webkit-user-drag:none;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
   html[data-theme="light"] #app>.nav .tab[aria-selected="true"]{flex-grow:2.5;color:var(--accent);font-weight:700}
   html[data-theme="light"] #app>.nav .tab:active{transform:none}
   html[data-theme="light"] #app>.nav .tab .nm{display:none}
@@ -1384,3 +1384,72 @@ html[data-theme="light"] body::after{content:"";position:fixed;inset:0;z-index:-
    its page colour on a layer behind everything, so the light came out see-through and the torch
    lit nothing. It now grows in the new look's own pale mint and hands over to the room behind it. */
 html[data-theme="light"] .tb-disc{background:radial-gradient(circle closest-side,#F2FAF8 0%,#E4F4F0 46%,#D6EEE9 62%,rgba(214,238,233,0) 78%)}
+
+/* ===== Making a plan (src/plan.js): two choices, the templates, and the editor ===== */
+.pm{display:grid;gap:16px;min-width:0}
+.pm-head{display:grid;gap:6px;justify-items:start}
+.pm-head h2{font:700 26px/1.12 var(--display);letter-spacing:-.025em;margin:0;color:var(--ink)}
+.pm-head p{margin:0;max-width:60ch;color:var(--muted);font-size:15px;line-height:1.45}
+.pm-ways,.pm-grid,.pm-stages{display:grid;gap:14px;grid-template-columns:minmax(0,1fr);align-items:start}
+.pm-ways{align-items:stretch}
+.pm-way{display:grid;grid-template-rows:auto auto auto 1fr auto;gap:8px;justify-items:start;text-align:left;padding:22px!important;font:inherit;color:var(--ink);cursor:pointer}
+.pm-way>b{font:700 21px/1.15 var(--display);letter-spacing:-.02em;margin-top:4px}
+.pm-p{color:var(--muted);font-size:15px;line-height:1.45}
+.pm-way ul{list-style:none;margin:4px 0 10px;padding:0;display:grid;gap:7px;align-content:start;font-size:14.5px}
+.pm-way li{display:flex;gap:8px;align-items:center}
+.pm-way li svg{width:16px;height:16px;color:var(--accent)}
+.pm-way .btn{width:100%;display:flex;align-items:center;justify-content:center;min-height:46px;box-sizing:border-box}
+.pm-foot{margin:0;color:var(--muted);font-size:14px;line-height:1.5}
+.pm-acts{display:flex;gap:8px;flex-wrap:wrap}
+.pm-tpl{display:grid;gap:10px;text-align:left;padding:16px 18px!important;font:inherit;color:var(--ink);cursor:pointer;align-content:start;height:100%;box-sizing:border-box}
+.pm-tt{display:flex;gap:8px;align-items:flex-start;justify-content:space-between}
+.pm-tt b{font-size:16.5px;line-height:1.25;overflow-wrap:anywhere;min-width:0}
+.pm-flow{display:flex;flex-wrap:wrap;gap:6px}
+.pm-flow>span{font-size:13px;font-weight:600;padding:4px 10px;border-radius:999px;background:var(--accent-soft);color:var(--accent)}
+.pm-c{font-size:13.5px;color:var(--muted)}
+.pm-stage{display:grid;gap:10px;padding:16px!important;min-width:0}
+.pm-sh{display:flex;align-items:center;gap:8px;min-width:0}
+.pm-num{flex:none;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font-size:13px;font-weight:700;background:var(--fill);color:var(--on-accent,#fff)}
+.pm input,.pm select{box-sizing:border-box;border:1px solid var(--line);background:var(--surface);color:var(--ink);min-height:44px;font:500 16px/1.2 var(--body)}
+.pm .pm-name{flex:1 1 0;min-width:0;width:0;padding:0 14px;font-weight:700}
+.pm-tasks{display:grid;gap:8px}
+.pm-task{display:flex;align-items:center;gap:6px;min-width:0}
+.pm-task>input{flex:1 1 0;min-width:0;width:0;padding:0 14px}
+.pm .pm-size{flex:none;width:68px;padding:0 8px}
+.pm-chk{flex:none;font-size:12px;font-weight:600;color:var(--accent)}
+.pm-x{flex:none;width:36px;height:44px;border:0;background:none;color:var(--muted);display:grid;place-items:center;cursor:pointer;border-radius:12px;font:600 16px/1 var(--body);padding:0}
+.pm-x svg{width:16px;height:16px}
+.pm-x:hover{background:var(--accent-soft);color:var(--accent)}
+.pm-add{justify-self:start;display:inline-flex;align-items:center;gap:6px;min-height:40px}
+.pm-add svg,.pm-newstage svg{width:16px;height:16px}
+.pm-newstage{min-height:60px;border-radius:26px;border:1.5px dashed var(--accent);background:none;color:var(--accent);font:600 15px/1 var(--body);display:flex;align-items:center;justify-content:center;gap:8px;cursor:pointer}
+.pm-bar{position:sticky;z-index:6;bottom:calc(82px + env(safe-area-inset-bottom,0px));display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 10px 10px 20px;border-radius:999px;background:var(--solid,var(--surface));box-shadow:0 1px 2px rgba(8,60,56,.1),0 12px 24px -12px rgba(8,60,56,.35)}
+html[data-theme="light"] .pm-bar{background:rgba(246,252,251,.97)}
+.pm-sum{font-weight:600;font-size:14.5px;color:var(--ink)}
+.pm-bar .btn{min-height:46px;padding:0 22px}
+@media (min-width:700px){.pm-ways,.pm-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (min-width:1024px){.pm-stages{grid-template-columns:repeat(2,minmax(0,1fr))}.pm-bar{bottom:20px}.pm-ways{max-width:860px}}
+@media (min-width:1360px){.pm-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media (hover:hover){.pm-way,.pm-tpl{transition:transform .2s cubic-bezier(.2,.8,.2,1)}.pm-way:hover,.pm-tpl:hover{transform:translateY(-3px)}}
+.pm-way:active,.pm-tpl:active{transform:scale(.985)}
+/* a step opens with its boxes rising one after another, once: a redraw while you type doesn't replay it */
+@media (prefers-reduced-motion:no-preference){
+  .pm-in :is(.pm-way,.pm-tpl,.pm-stage){animation:pmup .34s cubic-bezier(.2,.8,.2,1) backwards}
+  .pm-in :is(.pm-way,.pm-tpl,.pm-stage):nth-child(2){animation-delay:.04s}
+  .pm-in :is(.pm-way,.pm-tpl,.pm-stage):nth-child(3){animation-delay:.08s}
+  .pm-in :is(.pm-way,.pm-tpl,.pm-stage):nth-child(n+4){animation-delay:.12s}
+}
+@keyframes pmup{from{opacity:0;transform:translateY(12px)}}
+/* the light on a progress bar sweeps twice when a page opens, then rests, so a phone isn't drawing all the time */
+@media (max-width:1023px){.rail>i>b:after{animation-iteration-count:2}}
+
+/* ===== Tidying: messages you can read, room between cards, buttons that fit ===== */
+html[data-theme="light"] .toast{color:#fff!important;border-radius:999px;padding:12px 20px;box-shadow:0 14px 30px -12px rgba(8,40,38,.6)}
+html[data-theme="light"] .ph-attn .more{color:#0B5751!important;background:rgba(255,255,255,.6)!important;border-color:transparent!important}
+html[data-theme="light"] .setprofile{margin-top:16px}
+html[data-theme="light"] #money>.sp-line{margin-bottom:16px}
+html[data-theme="light"] .ptab-body>.idea+.idea{margin-top:16px}
+/* Add a stage: the box gives way, so the button never slides under the stage beside it */
+@media (min-width:1024px){html[data-theme="light"] .pl-side{min-width:0}html[data-theme="light"] .pl-side .addphase{min-width:0;overflow:hidden}html[data-theme="light"] .pl-side .addphase .addtask input{width:0;min-width:0!important;flex:1 1 0!important;padding-left:14px;padding-right:8px}}
+@media (min-width:1024px){.pm-acts{flex-wrap:nowrap}}
+@media (min-width:1024px){html[data-theme="light"] .pl-main .pstages,html[data-theme="light"] .pl-main .phase{margin-top:0!important;padding-top:16px}html[data-theme="light"] .pl-main .pstages{padding-top:0;gap:0}html[data-theme="light"] .setprofile{margin-top:16px!important}}

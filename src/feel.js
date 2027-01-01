@@ -30,7 +30,7 @@ function feelPlaceOf(hash) {
 }
 
 /* ---- the lens: a small spring, so it overshoots a little and settles like the sample ---- */
-const lens = { el: null, x: 0, w: 0, vx: 0, vw: 0, raf: 0, until: 0, drag: null, hover: null, placed: false };
+const lens = { el: null, x: 0, w: 0, vx: 0, vw: 0, raf: 0, until: 0, slideEnd: 0, drag: null, hover: null, placed: false };
 function lensEnsure() {
   const n = feelNav(); if (!n) return null;
   if (!lens.el || !n.contains(lens.el)) { lens.el = document.createElement("i"); lens.el.className = "lens"; lens.el.setAttribute("aria-hidden", "true"); n.prepend(lens.el); lens.placed = false }
@@ -60,7 +60,7 @@ function lensFrame() {
   const t = lens.tc; if (!t) { if (!lens.mq) lens.el.style.opacity = "0"; return }
   const V = !feelPhone(); if (lens.v !== V) { lens.v = V; lens.placed = false; lens.el.style.cssText = "" }
   lens.el.style.opacity = "1";
-  if (!lens.placed) { lens.x = t.x; lens.w = t.w; lens.vx = lens.vw = 0; lens.placed = true }
+  if (!lens.placed) { lens.x = t.x; lens.w = t.w; lens.vx = lens.vw = 0; lens.placed = true; setTimeout(lensMeasure, 0) }
   // stiffness and damping chosen to overshoot a touch (the sample's cubic-bezier(.34,1.45,.5,1) feel)
   const k = V ? 110 : 330, c = V ? 12.5 : 23, dt = 1 / 60;
   for (let i = 0; i < 2; i++) {
@@ -74,18 +74,46 @@ function lensFrame() {
   // the open tab widens over .45s, so the target moves too: keep following for a moment after it settles
   if (moving || performance.now() < lens.until || (lens.drag && lens.drag.on)) lens.raf = requestAnimationFrame(lensFrame);
 }
-addEventListener("resize", () => { lens.tc = null });
+addEventListener("resize", () => { lens.tc = null; lensGeo = null; setTimeout(lensMeasure, 200) });
 function lensKick(ms = 700) { lens.tc = null; lens.until = Math.max(lens.until, performance.now() + ms); if (!lens.raf) lens.raf = requestAnimationFrame(lensFrame) }
 let lensSel = null;
+/* A tap on a phone's tab bar: where everything ends up is worked out once, then the lens and the tabs slide there as plain
+   moves the phone's graphics chip does alone. Moving them from script made the browser lay out and paint the page again on
+   each of the 40 frames after a tap, just while the new page was opening. Dragging still follows the finger by script. */
+let lensGeo = null;   // { w, tabs }: the bar's inner width and its tabs, read when nothing is moving
+function lensMeasure() { const n = feelNav(); lensGeo = n && feelPhone() && n.offsetWidth ? { w: n.clientWidth - 8, tabs: feelTabs() } : null }
+// the same sums as the stylesheet: 4 px at each end, the open tab 2.5 shares wide, the others one share and at least 44 px
+function lensPlaces(sel) {
+  const n = lensGeo.tabs.length, one = Math.max(44, lensGeo.w / (n + 1.5)), open = lensGeo.w - one * (n - 1); let x = 4;
+  return lensGeo.tabs.map(b => { const w = b === sel ? open : one, r = { x, w }; x += w; return r });
+}
+function lensSlide(from, to) {
+  if (!lensGeo || !lens.placed || !lens.el || !lens.el.animate || !feelPhone() || (lens.drag && lens.drag.on)) return false;
+  const a = lensGeo.tabs.indexOf(from), b = lensGeo.tabs.indexOf(to); if (a < 0 || b < 0) return false;
+  const old = lensPlaces(from), now = lensPlaces(to), t = now[b], still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  // tapped again while still moving: carry on from where the lens is
+  const x0 = performance.now() < lens.slideEnd ? new DOMMatrix(getComputedStyle(lens.el).transform).m41 : lens.x;
+  cancelAnimationFrame(lens.raf); lens.raf = 0; clearTimeout(lens.mq); lens.mq = 0; lens.until = 0;
+  Object.assign(lens, { x: t.x, w: t.w, vx: 0, vw: 0, tc: t, tcAt: performance.now(), slideEnd: still ? 0 : performance.now() + 480 });
+  lens.el.style.opacity = "1"; lens.el.style.transform = `translateX(${t.x.toFixed(2)}px)`; lens.el.style.width = t.w.toFixed(2) + "px";
+  for (const m of lens.slides || []) m.cancel(); lens.slides = [];
+  if (still) return true;
+  lens.slides.push(lens.el.animate([{ transform: `translateX(${x0}px)` }, { transform: `translateX(${t.x}px)` }], { duration: 460, easing: "cubic-bezier(.34,1.35,.5,1)" }));
+  lensGeo.tabs.forEach((el, i) => { const d = old[i].x + old[i].w / 2 - now[i].x - now[i].w / 2; if (Math.abs(d) > .5) lens.slides.push(el.animate([{ transform: `translateX(${d}px)` }, { transform: "none" }], { duration: 420, easing: "cubic-bezier(.2,.8,.2,1)" })) });
+  clearTimeout(lens.slideT); lens.slideT = setTimeout(() => { lensMeasure(); lensSync() }, 520);   // settled: check the spot once
+  return true;
+}
 // called after every page change: the lens goes to the open place, and its symbol bounces once
 function lensSync() {
   const n = feelNav(); if (!n) return;
   const sel = n.querySelector('.tab[aria-selected="true"]');
-  const changed = sel !== lensSel;
+  const changed = sel !== lensSel, was = lensSel;
+  if (!changed && performance.now() < lens.slideEnd) return;   // already on its way there
   if (changed) {
     // restart the bounce without asking the browser to lay the page out first (that forced layout cost 20 to 100 ms per switch)
     if (lensSel && sel && lens.placed) { const ic = sel.querySelector(".ico"); if (ic) { ic.classList.remove("bump"); requestAnimationFrame(() => ic.classList.add("bump")) } }
     lensSel = sel;
+    if (was && sel && lensSlide(was, sel)) return;
   }
   lens.tc = null;
   // follow the widening tab for a moment only when the place changed on a phone; any other redraw checks the spot once and stops
@@ -95,7 +123,7 @@ function lensSync() {
 }
 
 /* ---- dragging along the bar, rings where you tap, the mouse hovering ---- */
-let lensSwallow = false;
+let lensSwallow = false, lensTapped = 0;
 function lensTabAt(x) {
   let best = null, bd = 1e9;
   for (const b of feelTabs()) { const r = b.getBoundingClientRect(), d = Math.abs(x - (r.left + r.width / 2)); if (d < bd) { bd = d; best = b } }
@@ -115,7 +143,7 @@ function feelNavSetup() {
     if (!feelPhone() || e.button > 0) return;
     const t = lensTabAt(e.clientX); if (!t) return;
     const r = t.getBoundingClientRect(), nr = n.getBoundingClientRect();
-    lens.drag = { id: e.pointerId, x0: e.clientX, on: false, x: r.left - nr.left, w: r.width, start: t };
+    lens.drag = { id: e.pointerId, x0: e.clientX, on: false, x: r.left - nr.left, w: r.width, start: (e.target.closest && e.target.closest(".tab")) || t };
     feelRings(n, e.clientX, e.clientY);
   });
   n.addEventListener("pointermove", e => {
@@ -125,7 +153,7 @@ function feelNavSetup() {
       return;
     }
     if (d.id !== e.pointerId) return;
-    if (!d.on && Math.abs(e.clientX - d.x0) > 8) { d.on = true; try { n.setPointerCapture(e.pointerId) } catch { } if (lens.el) lens.el.classList.add("held") }
+    if (!d.on && Math.abs(e.clientX - d.x0) > 8) { d.on = true; for (const m of lens.slides || []) m.finish(); lens.slideEnd = 0; try { n.setPointerCapture(e.pointerId) } catch { } if (lens.el) lens.el.classList.add("held") }
     if (!d.on) return;
     const nr = n.getBoundingClientRect(), t = lensTabAt(e.clientX);
     if (t) { d.w = t.getBoundingClientRect().width }
@@ -141,13 +169,19 @@ function feelNavSetup() {
       lensSwallow = true; setTimeout(() => { lensSwallow = false }, 350);
       const t = lensTabAt(e.clientX);
       if (t && t.getAttribute("aria-selected") !== "true") { feelNextDir = feelDirTo(t.dataset.view); location.hash = t.dataset.view }
+      lensKick();
+    } else if (e.type === "pointerup" && e.pointerType === "touch") {
+      // a tap opens the tab the finger touched, the moment it lifts. The tabs slide after a tap, and a browser can drop or
+      // misplace the click of a quick second tap on something that's moving
+      lensTapped = performance.now(); d.start.click();
     }
-    lensKick();
   };
   n.addEventListener("pointerup", end); n.addEventListener("pointercancel", end);
   n.addEventListener("pointerleave", e => { if (e.pointerType === "mouse" && !lens.drag && lens.hover) { lens.hover.classList.remove("hov"); lens.hover = null; lensKick(400) } });
   // a drag that ends on a tab mustn't also count as a tap on the tab it started on
-  n.addEventListener("click", e => { if (lensSwallow) { e.stopPropagation(); e.preventDefault(); lensSwallow = false } }, true);
+  n.addEventListener("click", e => { if (lensSwallow) { e.stopPropagation(); e.preventDefault(); lensSwallow = false; return }
+    if (e.isTrusted && e.detail && performance.now() - lensTapped < 600) { e.stopPropagation(); e.preventDefault() }   // already opened when the finger lifted
+  }, true);
   for (const b of n.querySelectorAll(".tab")) b.addEventListener("click", () => { if (b.dataset.view) feelNextDir = feelDirTo(b.dataset.view) }, true);
   addEventListener("resize", () => { lens.placed = false; lensKick() });
 }
@@ -240,6 +274,6 @@ document.addEventListener("pointerdown", e => {
   addEventListener("pointermove", mv); addEventListener("pointerup", up); addEventListener("pointercancel", up);
 });
 
-function feelStart() { feelNavSetup(); lensSync() }
+function feelStart() { feelNavSetup(); lensSync(); setTimeout(lensMeasure, 1500) }
 if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", feelStart); else feelStart();
 new MutationObserver(() => lensSync()).observe(document.documentElement, { subtree: true, attributes: true, attributeFilter: ["aria-selected"] });

@@ -142,7 +142,7 @@ function closeForms() {
   confirmDone = null; confirmDelProject = null; confirmDelIdea = null; newCatFor = null; fundForm = null; goalEdit = null; subPay = null; subEdit = null; delFund = null; cvOpen = {};
 }
 const routeKey = h => { const r = route.call(null, h); return r.view + ":" + (r.id || r.sub || r.ch || r.dm || r.gid || r.cid || "") };
-function leavePage() { closeForms(); showSettings = null; openTask = null; openNote = null; editCheckin = null; projTab = pendingTab || "tasks"; pendingTab = null }
+function leavePage() { closeForms(); if (planMake && planMake.step === "pick" && planMake.pid !== route().id) planMake = null; showSettings = null; openTask = null; openNote = null; editCheckin = null; projTab = pendingTab || "tasks"; pendingTab = null }
 addEventListener("hashchange", () => {
   prevHash = curHash; curHash = location.hash;
   if (routeKey(prevHash) !== routeKey(curHash)) leavePage();
@@ -676,7 +676,7 @@ function projMoreList(box, p, ctx) {
 let planSel = {};
 function planSplit(body, p, st) {
   const wrap = body.querySelector(".pstages"); if (!wrap || !st.list.length) return;
-  const secs = [...wrap.querySelectorAll(":scope > section.phase")]; if (secs.length !== st.list.length) return;
+  const secs = [...wrap.querySelectorAll(":scope > section.phase[id]")]; if (secs.length !== st.list.length) return;
   const cur = st.cur ? st.cur.i : st.list.length - 1;
   let sel = planSel[p.id]; if (sel == null || sel >= secs.length) sel = cur;
   secs.forEach((x, i) => { x.hidden = i !== sel });
@@ -694,7 +694,7 @@ function planSplit(body, p, st) {
   // as in the sample: a line on what the plan is, Import a plan beside it, a stage line under each title, and each stage's options folded behind Stage options
   const planner = canPlan(p), n = st.list.length;
   grid.before(el("div", { class: "pl-intro" }, el("p", {}, `${n} ${n === 1 ? "stage" : "stages"}. ${st.cur ? `You're on stage ${st.cur.i + 1}, ${st.cur.ph.name}.` : "All stages done."}${planner ? " Rename or move stages, add new ones, and add tasks inside them. Each stage's options are behind Stage options." : ""}`),
-    planner ? el("button", { class: "btn small", onclick: () => openImport(p) }, nIc("upload"), "Import a plan") : null));
+    planner ? el("div", { class: "pm-acts" }, el("button", { class: "btn small", onclick: () => planOpen(p, "pick") }, "Use a template"), el("button", { class: "btn small", onclick: () => openImport(p) }, nIc("upload"), "Import a plan")) : null));
   secs.forEach((x, i) => { const s2 = st.list[i], ts = s2.tasks || [], h = x.querySelector(":scope > .phase-h");
     if (h && !h.querySelector("input")) h.after(el("p", { class: "pl-sub" }, `Stage ${i + 1} of ${n} · ${ts.filter(t => t.done).length} of ${ts.length} done`));
     const tools = x.querySelector(":scope > .phase-tools");
@@ -731,7 +731,10 @@ function renderProjectPart(box, p, part, ctx) {
   const back = el("a", { class: "pp-back sp-backto", href: "#project-" + p.id, onclick: () => { planEdit = null } }, nIc("back"), p.title);
   box.append(el("div", { class: "sp-top" }, back), el("header", { class: "sp-head" }, el("h1", {}, PROJ_PARTS[part] || "")));
   const body = el("div", { class: "sp-part" }); box.append(body);
-  if (part === "plan") { if (canPlan(p) && planEdit !== p.id) planEdit = p.id; body.append(planBody(p, { st: stageMap(p), planPage: true })); planTidy(body); return }
+  if (part === "plan") { if (canPlan(p) && planEdit !== p.id) planEdit = p.id; body.append(planBody(p, { st: stageMap(p), planPage: true })); planTidy(body);
+    // while a plan is being made, its own title and way back are the only ones on screen
+    if (body.querySelector(".pm")) { box.querySelector(".sp-head").remove(); if (body.querySelector(".pm .pp-back")) box.querySelector(".sp-top").remove() }
+    return }
   if (part === "money") { renderMoney(body, p); return }
   if (part === "client") { if (!inTeam(p)) body.append(el("div", { class: "empty" }, "The client view is run by this project's team.")); else renderShare(body, p); return }
   if (part === "notes") { renderMeetings(body, p); return }
@@ -1175,8 +1178,9 @@ function importPanel(p) {
 function openImport(p, text) {
   importState[p.id] = { open: true, text: text || (importState[p.id] || {}).text || "", preview: null };
   if (text) importState[p.id].preview = parsePlan(text, p);
-  projTab = "tasks"; pendingTab = "tasks"; taskFilter[p.id] = null;
-  if (location.hash !== "#project-" + p.id) location.hash = "project-" + p.id; else render();
+  planMake = null; projTab = "tasks"; pendingTab = "tasks"; taskFilter[p.id] = null;
+  // the import box lives on the Plan page
+  if (location.hash !== "#part-plan-" + p.id) location.hash = "part-plan-" + p.id; else render();
 }
 
 /* this week: goal + check-ins */
@@ -1774,7 +1778,8 @@ const PROJECT_PLANS = [
     ["Plan", [["Content calendar for the month", 1], "Collect photos and info from the client"]],
     ["Make", [["Design the posts", 1], "Write the captions", "Make the reels"]],
     ["Post", ["Schedule the posts", "Reply to comments and messages", "Month results for the client"]]] },
-  { id: "empty", name: "Start empty", short: "Project", stages: [] },
+  { id: "past", name: "Use a past project", short: "Project", line: "Copy the stages and tasks from a project you already did, then change them for this client", stages: [] },
+  { id: "empty", name: "Create a new plan", short: "Project", stages: [] },
 ];
 let npPlan = "brand", npTeam = new Set(), npBusy = false;
 function renderNewProject(box) {
@@ -1788,10 +1793,10 @@ function renderNewProject(box) {
     el("div", { class: "np-intro" }, el("h1", {}, "New client project"), el("p", {}, "The client already said yes, so there's no vote. Pick a plan, and change anything after.")),
     el("div", { class: "np-f" }, el("label", { for: "np-client" }, "Client"), client),
     el("div", { class: "np-f" }, el("label", { for: "np-title" }, "Project name (optional)"), title),
-    el("div", { class: "np-f" }, el("span", { class: "np-k", id: "np-plan-l" }, "Ready-made plan"),
+    el("div", { class: "np-f" }, el("span", { class: "np-k", id: "np-plan-l" }, "Plan"),
       el("div", { class: "np-plans", role: "radiogroup", "aria-labelledby": "np-plan-l" }, PROJECT_PLANS.map(x => el("button", { class: "np-plan", role: "radio", "aria-checked": String(x.id === plan.id), onclick: () => { npPlan = x.id; render() } },
         el("span", { class: "rd", "aria-hidden": "true" }),
-        el("span", {}, el("b", {}, x.name), el("span", { class: "s" }, x.stages.length ? x.stages.map(s => s[0]).join(" → ") : "No stages yet. Build your own plan"),
+        el("span", {}, el("b", {}, x.name), el("span", { class: "s" }, x.stages.length ? x.stages.map(s => s[0]).join(" → ") : x.line || "Start empty and write your own stages and tasks"),
           x.note ? el("span", { class: "s" }, x.note) : null,
           x.id === plan.id && x.stages.length ? el("span", { class: "s ok" }, `${x.stages.reduce((a, s) => a + s[1].length, 0)} tasks ready, with checks on the key ones`) : null))))),
     el("div", { class: "np-f" }, el("span", { class: "np-k" }, "Team"),
@@ -1820,6 +1825,8 @@ function createClientProject(clientRaw, titleRaw, plan) {
     if (!ok) { render(); return }
     npTeam = new Set(); projTab = "tasks"; pendingTab = "tasks";
     for (const sel of ["#np-client", "#np-title"]) { const n = $(sel); if (n) n.value = "" }
+    // no stages yet: go straight to the Plan page, where the plan gets made
+    if (!plan.stages.length) { planMake = { pid: id, step: "pick", fresh: true }; if (plan.id === "empty") planBlank({ id, client }); location.hash = "part-plan-" + id; return }
     location.hash = "project-" + id;
   });
 }
@@ -2147,23 +2154,19 @@ function planBody(p, opts = {}) {
         el("p", { style: "margin:6px auto 0;max-width:46ch" }, `${name(p.author)} and the planners will add the stages and tasks here.`)));
       return wrap;
     }
-    const suggested = templateFor(p.category);
-    const card = el("section", { class: "idea", style: "gap:14px" },
-      el("h3", {}, "Build the plan"),
-      el("p", {}, "Split the project into stages, the big steps it goes through. Then add tasks inside each stage and give each one to someone. Start from scratch, or start from one of these and change anything:"),
-      el("div", { class: "row", style: "gap:8px" }, PLAN_TEMPLATES.map(tp => el("button", { class: "btn" + (tp === suggested ? " primary" : ""), title: tp.phases.join(" → "), onclick: () => usePlanTemplate(p, tp) }, tp.name))),
-      el("p", { style: "font-size:13px" }, "Each one only adds stage names, like " + suggested.phases.join(" → ") + ". You add the tasks."),
-      addPhaseRow(p, phases, "Or type your first stage, e.g. Brainstorm"),
-      el("div", { class: "row", style: "gap:8px" }, el("span", { class: "label" }, "Planned it with Claude or the assistant?"), el("button", { class: "btn small", onclick: () => openImport(p) }, "Import a plan")));
+    // two ways to start: a new plan, or a template made yours (src/plan.js)
     if ((importState[p.id] || {}).open) wrap.append(importPanel(p));
-    wrap.append(card);
+    else wrap.append(planStart(p));
     return wrap;
   }
+  // a template can also add its stages to a plan that already has some
+  if (planner && planMake && planMake.pid === p.id) { wrap.append(planStart(p)); return wrap }
 
   const editing = planner && planEdit === p.id;
   // on the Plan page planners are always editing, so the bar only offers Import
   wrap.append(el("div", { class: "st-bar" }, opts.planPage ? el("p", { class: "label", style: "margin:0;text-transform:none;letter-spacing:0" }, planner ? "Rename or move stages, add new ones, and add tasks inside them." : "The stages this project goes through.") : el("h2", {}, "Stages"), el("span", { class: "spacer" }),
     opts.canFilter && !editing && !opts.planPage ? el("button", { class: "btn small" + (opts.filter ? " primary" : ""), "aria-pressed": String(!!opts.filter), onclick: () => { onlyMine = !onlyMine; render() } }, "Only mine") : null,
+    planner && !opts.filter && opts.planPage ? el("button", { class: "btn small", onclick: () => planOpen(p, "pick") }, "Use a template") : null,
     planner && !opts.filter && (!editing || opts.planPage) ? el("button", { class: "btn small", onclick: () => openImport(p) }, "Import a plan") : null,
     planner && !opts.filter && !opts.planPage ? el("button", { class: "btn small" + (editing ? " primary" : ""), onclick: () => { planEdit = editing ? null : p.id; render() } }, editing ? "Done editing" : "Edit stages") : null));
   if (planner && (importState[p.id] || {}).open) wrap.append(importPanel(p));
@@ -2177,8 +2180,8 @@ function planBody(p, opts = {}) {
     const list = s.tasks.filter(show);
     if (opts.filter && !list.length) continue;
     shown++;
-    const k = p.id + ":" + s.ph.id, expanded = editing || !!opts.filter || s.state === "now" || stageOpen.has(k);
-    if (expanded) { flush(); wrap.append(phaseCard(p, s.ph, s.i, phases, list, { editing, filtered: !!opts.filter, state: s.state, foldKey: !editing && !opts.filter && s.state !== "now" ? k : null })); continue }
+    const k = p.id + ":" + s.ph.id, split = opts.planPage && addWide(), expanded = split || editing || !!opts.filter || s.state === "now" || stageOpen.has(k);   // split: a computer's Plan page lists the stages on the left and shows one
+    if (expanded) { flush(); wrap.append(phaseCard(p, s.ph, s.i, phases, list, { editing, filtered: !!opts.filter, state: s.state, foldKey: !split && !editing && !opts.filter && s.state !== "now" ? k : null })); continue }
     if (!fold) fold = el("div", { class: "sf" });
     fold.append(stageRow(p, s, k));
   }
@@ -3008,19 +3011,6 @@ function deletePhase(p, ph, list) {
     for (const t of list) data[t.path] = DEL();
     await phaseWrite(p, {}); await upd(p.id, data);
   }, "Phase deleted");
-}
-function usePlanTemplate(p, tp) {
-  const base = Date.now(); const data = {};
-  tp.phases.forEach((nm, n) => data["phases." + uid() + n] = { name: nm, order: n + 1, due: null });
-  write(() => upd(p.id, data), "Phases added. Rename, reorder or delete any of them");
-}
-function templateFor(cat) {
-  const c = (cat || "").toLowerCase();
-  if (/video|youtube|social|film/.test(c)) return PLAN_TEMPLATES[1];
-  if (/event|sport/.test(c)) return PLAN_TEMPLATES[2];
-  if (/business|sell/.test(c)) return PLAN_TEMPLATES[3];
-  if (/music/.test(c)) return PLAN_TEMPLATES[4];
-  return PLAN_TEMPLATES[0];
 }
 
 function plannersRow(p) {
@@ -3988,6 +3978,21 @@ function ncJump(id) {
 let ncLit = null;   // the message just jumped to: its highlight carries on through redraws
 let ncToBottom = false, ncKeepFromBottom = null;
 const ncShow = {};   // how many of the newest messages each chat draws (more load with "Show earlier messages")
+// A phone shows about 8 messages at a time, so a chat opens with the newest 30 and the next 50 join above them once it's
+// on screen. Drawing all 80 first took most of the time a chat needed to open.
+const NC_MORE = 80, NC_FIRST = 30;
+let ncFew = null, ncFewT = 0;   // the chat that still shows only its first messages
+const ncCount = k => ncShow[k] || (ncFew === k ? NC_FIRST : NC_MORE);
+function ncFill(k) {
+  clearTimeout(ncFewT);
+  ncFewT = setTimeout(() => {
+    if (ncFew !== k) return;
+    ncFew = null;
+    if (chatKey() !== k || ncCur !== k || ncShow[k] || listOf(k).length <= NC_FIRST) return;
+    const l = $("#chatlog"); ncKeepFromBottom = l.scrollHeight - l.scrollTop;
+    renderLog(k, false);
+  }, 450);
+}
 function dayLabel(t) {
   const d = new Date(t), days = Math.round((new Date(new Date().toDateString()) - new Date(d.toDateString())) / 864e5);
   return days === 0 ? "Today" : days === 1 ? "Yesterday" : dtf({ weekday: "short", day: "numeric", month: "short" }).format(d);
@@ -4032,8 +4037,8 @@ function renderLog(k, fresh) {
   // saved bubbles belong to one chat, and names or photos changing means building them all again
   if (ncNodesFor !== k || ncNodes.size > 1500) { ncNodes = new Map(); ncNodesFor = k }
   // only the newest messages are drawn, so a long chat opens instantly; searching or jumping to an old message loads the rest
-  if ((ncFindOpen && ncFind.trim()) || (ncFlash && !all.slice(-(ncShow[k] || 80)).some(m => m.id === ncFlash))) ncShow[k] = 1e9;   // the whole chat
-  const start = Math.max(0, all.length - (ncShow[k] || 80)), list = start ? all.slice(start) : all;
+  if ((ncFindOpen && ncFind.trim()) || (ncFlash && !all.slice(-ncCount(k)).some(m => m.id === ncFlash))) ncShow[k] = 1e9;   // the whole chat
+  const start = Math.max(0, all.length - ncCount(k)), list = start ? all.slice(start) : all;
   // a chat that just opened always goes to the newest message, so there's nothing to measure first
   const atBottom = !fresh && log.scrollHeight - log.scrollTop - log.clientHeight < 80, prevTop = fresh ? 0 : log.scrollTop;
   const out = [], put = (...ns) => { for (const n of ns) if (n) out.push(n) };
@@ -4044,7 +4049,7 @@ function renderLog(k, fresh) {
       : `${p ? "Project chats aren't" : "Private chats aren't"} switched on yet. Ask ${ADMIN_NAME} to update the database rules.`));
     ncPatch(log, out); return;
   }
-  if (start) put(ncKeep("more", String(start), () => el("button", { type: "button", class: "nc-more", onclick: () => { const l = $("#chatlog"); ncKeepFromBottom = l.scrollHeight - l.scrollTop; ncShow[k] = (ncShow[k] || 80) + 120; render() } }, `Show earlier messages (${start})`)));
+  if (start) put(ncKeep("more", String(start), () => el("button", { type: "button", class: "nc-more", onclick: () => { const l = $("#chatlog"); ncKeepFromBottom = l.scrollHeight - l.scrollTop; ncShow[k] = ncCount(k) + 120; render() } }, `Show earlier messages (${start})`)));
   if (!list.length && ((k.startsWith("p:") && !pcMsgs[k.slice(2)]) || (k.startsWith("dm:") && !dmMsgs[dmId(k.slice(3))]))) { ncPatch(log, out); return }   // still loading
   if (!list.length) { put(el("div", { class: "nc-empty" }, k === "ideas" ? "No ideas yet. Tap Pitch to post the first one: the team votes on it right here." : u ? `No messages with ${firstOf(u)} yet. Say hi, only you two will see it.` : p ? `No messages yet. ${peopleLine(teamOf(p))} ${teamOf(p).length === 1 && teamOf(p)[0] !== me ? "is" : "are"} in this chat. Anyone who joins the team joins it too.` : "No messages yet. Say hi to the team.")); ncPatch(log, out); return }
   const others = chatMembers(k).filter(x => x !== me);
@@ -4379,6 +4384,7 @@ function renderChat() {
     if (rec) stopRec(false);
     stopTyping();
     ncCur = k; fresh = true; ncDividerSet = false; ncDivider = 0;
+    ncFew = k && !wideChat() ? k : null;
     chatSel = chatReply = chatEdit = chatDel = ncSheet = ncFwd = null; ncForm = null; ncPlusOpen = false; ncFindOpen = false; ncFind = ""; $("#nc-find").hidden = true; $("#nc-fq").value = "";
     const inp = $("#chat-input"); inp.value = (k && ncDrafts[k]) || ""; autoGrow(inp); closeMentions();
     if (!wideChat()) ncInfo = false;
@@ -4387,7 +4393,7 @@ function renderChat() {
   nc.dataset.screen = !k ? "list" : ncInfo && !wideChat() ? "info" : "conv";
   nc.classList.toggle("info-open", !!(k && ncInfo));
   nc.classList.toggle("has-chat", !!k);
-  renderChatList(k, rows);
+  if (!k || wideChat()) renderChatList(k, rows);   // behind an open chat on a phone the list can't be seen; going back draws it
   // on a computer, as in the laptop sample: a resting line when no chat is open, and Ideas as a page of cards
   if (k !== "ideas") ideasTalk = false;
   const big = matchMedia("(min-width: 1024px)").matches, conv = $("#nc .nc-conv");
@@ -4406,6 +4412,7 @@ function renderChat() {
   renderHead(k); renderPin(k);
   if (k === "ideas" && ideasTalk && matchMedia("(min-width: 1024px)").matches) $("#chat-head").append(el("button", { type: "button", class: "ip-back", onclick: () => { ideasTalk = false; render() } }, nIc("back"), "Ideas"));
   if (fresh || ncDirty || !$("#chatlog").firstChild) renderLog(k, fresh);
+  if (fresh && ncFew === k) ncFill(k);
   ncDirty = false;
   renderComposer(k); renderSheet(k); renderInfo(k);
   if (fresh && ncDividerSet) markRead(k);
@@ -6343,7 +6350,10 @@ function ico3d(n, s = 26) {
     brief: ["teal,dark", '<rect x="11" y="4.5" width="10" height="5" rx="2" fill="none" stroke="#0A4F52" stroke-width="2.2"/><rect x="3.5" y="8.5" width="25" height="19" rx="3.4" fill="url(#i3t)"/><path d="M3.5 15.5h25" stroke="#0F6E69" stroke-width="1.6"/><rect x="14" y="13.6" width="4" height="4" rx="1" fill="#F2FFFC"/>']
   };
   const p = P[n]; if (!p) return "";
-  return `<svg class="i3" width="${s}" height="${s}" viewBox="0 0 32 32" aria-hidden="true"><defs>${p[0].split(",").map(k => T[k]).join("")}${F}</defs><g filter="url(#i3s)">${p[1]}</g></svg>`;
+  // the colours and the shadow live once for the whole page: with a copy inside each symbol, symbols went blank
+  // whenever the first copy sat on a page that wasn't showing
+  if (!document.getElementById("i3defs")) document.body.insertAdjacentHTML("afterbegin", `<svg id="i3defs" width="0" height="0" style="position:absolute" aria-hidden="true"><defs>${Object.values(T).join("")}${F}</defs></svg>`);
+  return `<svg class="i3" width="${s}" height="${s}" viewBox="0 0 32 32" aria-hidden="true"><g filter="url(#i3s)">${p[1]}</g></svg>`;
 }
 // each 3D symbol is drawn once and then copied: drawing it from text on every redraw was a good part of the time a page took to open
 const I3C = new Map();
