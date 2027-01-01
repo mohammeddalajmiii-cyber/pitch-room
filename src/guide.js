@@ -27,7 +27,7 @@ function guideTopics(tab) {
       ["Mark paid", "When you hand someone their money."],
       ["Not sure how to split it?", "Keep it in the fund and decide later."]]],
     ["globe", "Clients and partners", "What they see", [
-      ["The client's page", "Turn it on in the Client tab, check it, then send the link."],
+      ["The client's page", "Turn it on in the Client tab, check it, then send the link. You can turn it off there too."],
       ["Choose what shows", "Every part has its own switch."],
       ["Partner tasks", "Give a partner small tasks. They tick them on their page."]]]];
   if (tab === "creators") return [

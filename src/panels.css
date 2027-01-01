@@ -246,3 +246,5 @@ html[data-theme] :is(.nc-tools,.nc-pop,.nc-pitch,.nc-swipe){background:var(--pop
 html .phub .ph-search input#ph-q{background:none!important;border:0!important;box-shadow:none!important;border-radius:0!important;padding-inline:0!important}
 /* amounts and people's names go to a second line instead of being cut */
 .mp-deal small,.tm-t b{white-space:normal;overflow:visible;overflow-wrap:anywhere}
+/* turning a client's page off */
+.cv-off{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.cv-off.ask{padding:12px 14px;border-radius:16px;background:var(--mp-sand);color:var(--mp-sandt);font-size:15px;font-weight:600}.cv-off.ask span{flex:1 1 220px}.cv-off .lnk{min-height:40px}

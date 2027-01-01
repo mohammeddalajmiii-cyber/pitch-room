@@ -387,7 +387,7 @@ let teamMemo = { deps: [], outsiders: null, uids: new Map() };
 const teamDeps = () => [people, pMembers, cProjects, me, partnerMode, clientMode];
 const sameDeps = (a, b) => a.length === b.length && a.every((x, i) => x === b[i]);
 const teamMemoNow = () => { const d = teamDeps(); if (!sameDeps(d, teamMemo.deps)) teamMemo = { deps: d, outsiders: null, uids: new Map() }; return teamMemo };
-const outsiderEmails = () => { const tm = teamMemoNow(); return tm.outsiders || (tm.outsiders = new Set([...pMembers.map(m => (m.id || m.email || "").toLowerCase()), ...cProjects.flatMap(c => [...(c.clients || []), ...(c.partners || [])].map(e => String(e).toLowerCase()))])) };
+const outsiderEmails = () => { const tm = teamMemoNow(); return tm.outsiders || (tm.outsiders = new Set([...pMembers.map(m => (m.id || m.email || "").toLowerCase()), ...cProjects.flatMap(c => [...(c.clients || []), ...(c.clientsOff || []), ...(c.partners || [])].map(e => String(e).toLowerCase()))])) };
 const isTeamUid = u => {
   if (u === me && !partnerMode && !clientMode) return true;
   const tm = teamMemoNow(); let v = tm.uids.get(u);
