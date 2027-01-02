@@ -4,7 +4,7 @@
 const SHELL = "pitchroom-shell-v1";
 const HOME = new URL("./", self.registration.scope).href;
 const FIREBASE = /^https:\/\/www\.gstatic\.com\/firebasejs\/[\d.]+\/firebase-(app|auth|firestore)\.js$/;
-const FOREVER = u => u.pathname.includes("/assets/app-") || FIREBASE.test(u.href) || u.host === "fonts.gstatic.com" || /\/(torch-[\w-]+\.png|torch-icon\.svg|favicon\.ico)$/.test(u.pathname);
+const FOREVER = u => u.pathname.includes("/assets/app-") || FIREBASE.test(u.href) || u.host === "fonts.gstatic.com" || /\/((torch|icon)-[\w-]+\.png|(torch-)?icon\.svg|favicon\.ico)$/.test(u.pathname);
 
 // Save a fresh copy of the page, and the app code it points to, so the next visit has everything ready.
 async function refreshHome(res) {
@@ -68,13 +68,13 @@ self.addEventListener("push", e => {
       // Browsers (Safari on iPhone above all) stop delivering alerts to a site that receives them without
       // showing anything. So show it quietly and close it at once: the open page already shows its own card.
       const tag = d.tag || "quiet-" + Date.now();
-      await self.registration.showNotification(d.title || "Pitch Room", { body: d.body || "", tag, silent: true, icon: d.icon || "torch-192.png", badge: "torch-badge.png", data: { go: d.go || "me" } });
+      await self.registration.showNotification(d.title || "Pitch Room", { body: d.body || "", tag, silent: true, icon: d.icon || "icon-192.png", badge: "torch-badge.png", data: { go: d.go || "me" } });
       (await self.registration.getNotifications({ tag })).forEach(n => n.close());
       return;
     }
     await self.registration.showNotification(d.title || "Pitch Room", {
       body: d.body || "Something new in Pitch Room",
-      icon: d.icon || "torch-192.png",   // the person's photo when there is one
+      icon: d.icon || "icon-192.png",   // the person's photo when there is one
       badge: "torch-badge.png",               // the small white mark in the phone's status bar
       tag: d.tag || undefined,
       renotify: false,          // if the open page already showed this same alert, replace it quietly

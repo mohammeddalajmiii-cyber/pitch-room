@@ -570,7 +570,7 @@ function ccOfLead(l, gid) {
 }
 const CC_OF_DIAL = { 20: "EG", 212: "MA", 216: "TN", 250: "RW", 254: "KE", 255: "TZ", 256: "UG", 961: "LB", 962: "JO", 965: "KW", 966: "SA", 968: "OM", 971: "AE", 973: "BH", 974: "QA", 1: "US", 27: "ZA", 31: "NL", 33: "FR", 34: "ES", 39: "IT", 44: "GB", 45: "DK", 46: "SE", 47: "NO", 49: "DE", 90: "TR", 233: "GH", 234: "NG", 358: "FI" };
 const grpTag = gid => pGroups.length > 1 ? el("span", { class: "cc", dir: "auto" }, groupName(gid)) : null;   // which group, by its name
-const SW_CC = ["KE", "TZ", "UG", "RW"], AR_CC = ["EG", "SA", "AE", "QA", "KW", "OM", "BH", "JO", "LB", "MA", "TN"];
+const AR_CC = ["EG", "SA", "AE", "QA", "KW", "OM", "BH", "JO", "LB", "MA", "TN"];
 const fName = s => String(s || "").trim().split(/\s+/)[0] || "";
 const phMemberByUid = u => u ? pMembers.find(m => m.uid === u) : null;
 function leadOwner(l) { if (l.claimBy) { const m = phMemberByUid(l.claimBy); return (m && m.name) || l.claimName || realName(l.claimBy) || "" } return l.toName || "" }
@@ -912,7 +912,6 @@ function closeLead() { leadOpen = null; leadDel = false; renderLeadDrawer() }
 function pitchText(l, lang) {
   const to = l.name || "", biz = l.biz || l.name || "", from = fName(partnerMode ? partnerName() : realName(me) || teamName());
   if (lang === "ar") return `أهلاً${to ? " " + to : ""}، معاك ${from} من Ardent Creative Studios. بنعمل مواقع وإعلانات جوجل لشركات زي ${biz || "شركتك"}. ممكن أوريك مثالين؟`;
-  if (lang === "sw") return `Habari${to ? " " + to : ""}, mimi ni ${from} kutoka Ardent Creative Studios. Tunatengeneza tovuti na matangazo ya Google kwa biashara kama ${biz || "yako"}. Naweza kukuonyesha mifano 2?`;
   return `Hi ${to || "there"}, this is ${from} from Ardent Creative Studios. We build websites and run Google Ads for businesses like ${biz || "yours"}. Could I show you 2 examples?`;
 }
 // the next number for a partner: a late call-back first, then their own, then new ones
@@ -944,7 +943,7 @@ function renderLeadDrawer() {
   if (host.dataset.sig === sig) return;
   const act = document.activeElement, actId = act && host.contains(act) ? act.id : null;
   host.dataset.sig = sig;
-  const cc = ccOfLead(l, partnerMode ? pGid : l.gid), lang = leadLang || (SW_CC.includes(cc) ? "sw" : AR_CC.includes(cc) ? "ar" : "en"), msg = pitchText(l, lang);
+  const cc = ccOfLead(l, partnerMode ? pGid : l.gid), lang = leadLang || (AR_CC.includes(cc) ? "ar" : "en"), msg = pitchText(l, lang);
   const tel = "tel:" + String(l.phone || "").replace(/[^\d+]/g, ""), own = leadOwner(l), who = partnerMode ? partnerName() : teamName();
   const hasP = l.projectId && ideas.find(i => i.id === l.projectId), hist = historyOf(l), d = leadDueOf(l);
   const note = el("textarea", { class: "ld-in", id: "ld-note", rows: "2", maxlength: "500", dir: "auto", placeholder: "A short note: what did they say?", oninput: e => { leadNote = e.target.value } }); note.value = leadNote;
@@ -971,7 +970,7 @@ function renderLeadDrawer() {
       el("div", { class: "two" }, el("a", { class: "btn primary big", href: tel }, nIc("phone"), "Call"),
         el("a", { class: "btn big", href: waLink(l.phone) + "?text=" + encodeURIComponent(msg), target: "_blank", rel: "noopener" }, nIc("wa"), "WhatsApp")),
       el("div", { class: "ld-tpl" }, el("div", { class: "row" }, el("span", { class: "lbl" }, "Message to send"), el("span", { class: "spacer" }),
-        el("span", { class: "langs" }, [["en", "EN"], ["ar", "AR"], ["sw", "SW"]].map(([k, v]) => el("button", { "aria-pressed": String(lang === k), onclick: () => { leadLang = k; renderLeadDrawer() } }, v))),
+        el("span", { class: "langs" }, [["en", "EN"], ["ar", "AR"]].map(([k, v]) => el("button", { "aria-pressed": String(lang === k), onclick: () => { leadLang = k; renderLeadDrawer() } }, v))),
         el("button", { class: "x", "aria-label": "Copy the message", title: "Copy", onclick: () => copyText(msg, "Message copied") }, nIc("copy"))),
         el("span", { dir: "auto" }, msg)),
       l.status === "won" && !partnerMode ? el("div", { class: "wonbox" }, el("span", {}, hasP ? "Project started for this client." : "This is a client now. Start the project: the partner's 10% is set up for you."),

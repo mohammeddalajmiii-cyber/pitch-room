@@ -1,7 +1,7 @@
 /* ===== How the app moves, as in Hamo's phone sample (Dec 28) =====
    - Swipe left or right on a main page to go to the next or previous place.
-   - The tab bar has a glass lens that springs to the open place, follows your finger when you drag along the bar
-     (let go on a place to open it) and follows the mouse on a computer. The open place's symbol gives a small bounce.
+   - The phone's tab bar is Hamo's own file (Jan 2): a light that flows to the open place like water, follows your finger when
+     you slide along the bar (let go on a place to open it), and leans toward the mouse. The open place's symbol bounces once.
    - Going from place to place, the old page slides out while the new one slides in from the side you're heading to.
      Opening something inside a place slides it in from the right.
    - The top bar turns to frosted glass once the page scrolls. */
@@ -30,7 +30,7 @@ function feelPlaceOf(hash) {
 }
 
 /* ---- the lens: a small spring, so it overshoots a little and settles like the sample ---- */
-const lens = { el: null, x: 0, w: 0, vx: 0, vw: 0, raf: 0, until: 0, slideEnd: 0, drag: null, hover: null, placed: false };
+const lens = { el: null, x: 0, w: 0, vx: 0, vw: 0, raf: 0, until: 0, placed: false };
 function lensEnsure() {
   const n = feelNav(); if (!n) return null;
   if (!lens.el || !n.contains(lens.el)) { lens.el = document.createElement("i"); lens.el.className = "lens"; lens.el.setAttribute("aria-hidden", "true"); n.prepend(lens.el); lens.placed = false }
@@ -38,152 +38,200 @@ function lensEnsure() {
 }
 function lensTarget() {
   const n = feelNav(); if (!n) return null;
-  if (lens.drag && lens.drag.on) return { x: lens.drag.x, w: lens.drag.w };
-  const V = !feelPhone(), b = (V ? null : lens.hover) || [...n.querySelectorAll('.tab[aria-selected="true"]')].find(x => x.offsetParent);
-  if (!b || b.offsetParent === null) return null;
-  // on a computer the places stand in a column, so the lens moves up and down instead
-  if (V) return { x: b.offsetTop, w: b.offsetHeight, l: b.offsetLeft, ww: b.offsetWidth };
-  const r = b.getBoundingClientRect(), nr = n.getBoundingClientRect();
-  return { x: r.left - nr.left, w: r.width };
+  const b = [...n.querySelectorAll('.tab[aria-selected="true"]')].find(x => x.offsetParent);
+  // on a computer the places stand in a column, so the lens moves up and down
+  return b ? { x: b.offsetTop, w: b.offsetHeight, l: b.offsetLeft, ww: b.offsetWidth } : null;
 }
 function lensFrame() {
   lens.raf = 0;
-  if (!lensEnsure()) return;
-  // measure where the lens goes once, not on every frame: each measure made the browser lay the page out again
-  // on a phone the open tab widens for .45s, so its spot is read again, but at most every 90 ms: reading it every frame made the
-  // browser lay the whole page out again each frame while it was still busy drawing the new page
-  // the spot is read just after the frame is drawn (a timeout from here runs then), when reading it costs nothing; reading it
-  // inside the frame made the browser lay the whole page out an extra time while the new page was opening
+  if (feelPhone() || !lensEnsure()) return;
+  // where the lens goes is read once, just after a frame is drawn, when reading it costs nothing
   const now = performance.now();
-  if ((lens.drag && lens.drag.on) || (!lens.tc && !lens.placed)) { lens.tc = lensTarget(); lens.tcAt = now }
-  else if ((!lens.tc || (feelPhone() && now - (lens.tcAt || 0) > 90)) && !lens.mq) lens.mq = setTimeout(() => { lens.mq = 0; const v = lensTarget(); lens.tc = v; if (!v && lens.el) { lens.el.style.opacity = "0"; lens.placed = false } lens.tcAt = performance.now(); if (v && !lens.raf) lens.raf = requestAnimationFrame(lensFrame) }, 0);
+  if (!lens.tc && !lens.placed) lens.tc = lensTarget();
+  else if (!lens.tc && !lens.mq) lens.mq = setTimeout(() => { lens.mq = 0; if (feelPhone()) return; const v = lensTarget(); lens.tc = v; if (!v && lens.el) { lens.el.style.opacity = "0"; lens.placed = false } if (v && !lens.raf) lens.raf = requestAnimationFrame(lensFrame) }, 0);
   const t = lens.tc; if (!t) { if (!lens.mq) lens.el.style.opacity = "0"; return }
-  const V = !feelPhone(); if (lens.v !== V) { lens.v = V; lens.placed = false; lens.el.style.cssText = "" }
   lens.el.style.opacity = "1";
-  if (!lens.placed) { lens.x = t.x; lens.w = t.w; lens.vx = lens.vw = 0; lens.placed = true; setTimeout(lensMeasure, 0) }
-  // stiffness and damping chosen to overshoot a touch (the sample's cubic-bezier(.34,1.45,.5,1) feel)
-  const k = V ? 110 : 330, c = V ? 12.5 : 23, dt = 1 / 60;
+  if (!lens.placed) { lens.x = t.x; lens.w = t.w; lens.vx = lens.vw = 0; lens.placed = true }
+  const k = 110, c = 12.5, dt = 1 / 60;
   for (let i = 0; i < 2; i++) {
     lens.vx += (k * (t.x - lens.x) - c * lens.vx) * dt / 2; lens.x += lens.vx * dt / 2;
     lens.vw += (k * (t.w - lens.w) - c * lens.vw) * dt / 2; lens.w += lens.vw * dt / 2;
   }
-  if (lens.drag && lens.drag.on) { lens.x = t.x; lens.w += (t.w - lens.w) * .35 }
-  if (V) { const st = Math.min(.42, Math.abs(lens.vx) / 1900); lens.el.style.transform = `translate(${t.l}px,${lens.x.toFixed(2)}px) scale(${(1 - st * .22).toFixed(3)},${(1 + st).toFixed(3)})`; lens.el.style.height = Math.max(0, lens.w).toFixed(2) + "px"; lens.el.style.width = t.ww + "px" }
-  else { lens.el.style.transform = `translateX(${lens.x.toFixed(2)}px)`; lens.el.style.width = Math.max(0, lens.w).toFixed(2) + "px" }
+  const st = Math.min(.42, Math.abs(lens.vx) / 1900);
+  lens.el.style.transform = `translate(${t.l}px,${lens.x.toFixed(2)}px) scale(${(1 - st * .22).toFixed(3)},${(1 + st).toFixed(3)})`; lens.el.style.height = Math.max(0, lens.w).toFixed(2) + "px"; lens.el.style.width = t.ww + "px";
   const moving = Math.abs(t.x - lens.x) > .3 || Math.abs(t.w - lens.w) > .3 || Math.abs(lens.vx) > .5 || Math.abs(lens.vw) > .5;
-  // the open tab widens over .45s, so the target moves too: keep following for a moment after it settles
-  if (moving || performance.now() < lens.until || (lens.drag && lens.drag.on)) lens.raf = requestAnimationFrame(lensFrame);
+  if (moving || now < lens.until) lens.raf = requestAnimationFrame(lensFrame);
 }
-addEventListener("resize", () => { lens.tc = null; lensGeo = null; setTimeout(lensMeasure, 200) });
-function lensKick(ms = 700) { lens.tc = null; lens.until = Math.max(lens.until, performance.now() + ms); if (!lens.raf) lens.raf = requestAnimationFrame(lensFrame) }
+function lensKick(ms = 700) { if (feelPhone()) return; lens.tc = null; lens.until = Math.max(lens.until, performance.now() + ms); if (!lens.raf) lens.raf = requestAnimationFrame(lensFrame) }
 let lensSel = null;
-/* A tap on a phone's tab bar: where everything ends up is worked out once, then the lens and the tabs slide there as plain
-   moves the phone's graphics chip does alone. Moving them from script made the browser lay out and paint the page again on
-   each of the 40 frames after a tap, just while the new page was opening. Dragging still follows the finger by script. */
-let lensGeo = null;   // { w, tabs }: the bar's inner width and its tabs, read when nothing is moving
-function lensMeasure() { const n = feelNav(); lensGeo = n && feelPhone() && n.offsetWidth ? { w: n.clientWidth - 8, tabs: feelTabs() } : null }
+
+/* ---- the phone's tab bar ----
+   The same spring as in Hamo's file, number for number. There it is worked out on every frame, and each frame lays the bar
+   out again. In the app a tap also opens a page, and while a page is being built no script runs, so the light would stop
+   and then jump. So for a tap the whole flow is worked out first and handed over as one finished movement, which the
+   phone's graphics chip plays by itself. Sliding a finger still follows it frame by frame. */
+const bar = { geo: null, x: 0, w: 0, vx: 0, vw: 0, lean: 0, run: null, off: null, tabRuns: [], drag: null, hover: null, raf: 0, last: 0, placed: false, settle: 0, go: 0 };
+const barStill = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+function barMeasure() { const n = feelNav(); bar.geo = n && feelPhone() && n.offsetWidth ? { w: n.clientWidth - 8, tabs: feelTabs() } : null; return bar.geo }
 // the same sums as the stylesheet: 4 px at each end, the open tab 2.5 shares wide, the others one share and at least 44 px
-function lensPlaces(sel) {
-  const n = lensGeo.tabs.length, one = Math.max(44, lensGeo.w / (n + 1.5)), open = lensGeo.w - one * (n - 1); let x = 4;
-  return lensGeo.tabs.map(b => { const w = b === sel ? open : one, r = { x, w }; x += w; return r });
+function barPlaces(sel) {
+  const g = bar.geo, n = g.tabs.length, one = Math.max(44, g.w / (n + 1.5)), open = g.w - one * (n - 1); let x = 4;
+  return g.tabs.map(b => { const w = b === sel ? open : one, r = { c: x + w / 2, w }; x += w; return r });
 }
-function lensSlide(from, to) {
-  if (!lensGeo || !lens.placed || !lens.el || !lens.el.animate || !feelPhone() || (lens.drag && lens.drag.on)) return false;
-  const a = lensGeo.tabs.indexOf(from), b = lensGeo.tabs.indexOf(to); if (a < 0 || b < 0) return false;
-  const old = lensPlaces(from), now = lensPlaces(to), t = now[b], still = matchMedia("(prefers-reduced-motion: reduce)").matches;
-  // tapped again while still moving: carry on from where the lens is
-  const x0 = performance.now() < lens.slideEnd ? new DOMMatrix(getComputedStyle(lens.el).transform).m41 : lens.x;
-  cancelAnimationFrame(lens.raf); lens.raf = 0; clearTimeout(lens.mq); lens.mq = 0; lens.until = 0;
-  Object.assign(lens, { x: t.x, w: t.w, vx: 0, vw: 0, tc: t, tcAt: performance.now(), slideEnd: still ? 0 : performance.now() + 480 });
-  lens.el.style.opacity = "1"; lens.el.style.transform = `translateX(${t.x.toFixed(2)}px)`; lens.el.style.width = t.w.toFixed(2) + "px";
-  for (const m of lens.slides || []) m.cancel(); lens.slides = [];
-  if (still) return true;
-  lens.slides.push(lens.el.animate([{ transform: `translateX(${x0}px)` }, { transform: `translateX(${t.x}px)` }], { duration: 460, easing: "cubic-bezier(.34,1.35,.5,1)" }));
-  lensGeo.tabs.forEach((el, i) => { const d = old[i].x + old[i].w / 2 - now[i].x - now[i].w / 2; if (Math.abs(d) > .5) lens.slides.push(el.animate([{ transform: `translateX(${d}px)` }, { transform: "none" }], { duration: 420, easing: "cubic-bezier(.2,.8,.2,1)" })) });
-  clearTimeout(lens.slideT); lens.slideT = setTimeout(() => { lensMeasure(); lensSync() }, 520);   // settled: check the spot once
-  return true;
+// how far a tab has widened after t ms: the stylesheet's cubic-bezier(.2,.8,.2,1) over .45 s
+function barGrow(t) {
+  const p = Math.min(1, Math.max(0, t / 450)); if (p === 1) return 1;
+  let u = p; for (let i = 0; i < 8; i++) { const v = 1 - u, f = 3 * v * v * u * .2 + 3 * v * u * u * .2 + u * u * u - p; u -= f / Math.max(.05, 3 * v * v * .2 + 3 * u * u * .8) }
+  u = Math.min(1, Math.max(0, u)); const v = 1 - u; return 3 * v * v * u * .8 + 3 * v * u * u + u * u * u;
 }
-// called after every page change: the lens goes to the open place, and its symbol bounces once
-function lensSync() {
-  const n = feelNav(); if (!n) return;
-  const sel = n.querySelector('.tab[aria-selected="true"]');
-  const changed = sel !== lensSel, was = lensSel;
-  if (!changed && performance.now() < lens.slideEnd) return;   // already on its way there
-  if (changed) {
-    // restart the bounce without asking the browser to lay the page out first (that forced layout cost 20 to 100 ms per switch)
-    if (lensSel && sel && lens.placed) { const ic = sel.querySelector(".ico"); if (ic) { ic.classList.remove("bump"); requestAnimationFrame(() => ic.classList.add("bump")) } }
-    lensSel = sel;
-    if (was && sel && lensSlide(was, sel)) return;
+const barStretch = v => Math.min(34, Math.abs(v) * .045);
+function barShape(x, w, vx, W) { const s = barStretch(vx); return `translateX(${(x - (w + s) / 2).toFixed(2)}px) scale(${((w + s) / W).toFixed(4)},${(1 - s * .006).toFixed(3)})` }
+function barDraw() { const W = bar.W || 1; lens.el.style.transform = barShape(bar.x, bar.w, bar.vx, W) }
+// where the light and each tab are at this moment, also in the middle of a movement
+function barNow() {
+  const a = bar.run; if (a) {
+    const t = Math.min(a.f.length - 1, (a.an.currentTime || 0) / 1000 * 60), i = Math.floor(t), q = t - i, A = a.f[i], B = a.f[Math.min(i + 1, a.f.length - 1)];
+    bar.x = A.x + (B.x - A.x) * q; bar.w = A.w + (B.w - A.w) * q; bar.vx = A.vx; bar.vw = A.vw;
   }
-  lens.tc = null;
-  // follow the widening tab for a moment only when the place changed on a phone; any other redraw checks the spot once and stops
-  // (every redraw used to keep the lens drawing for 0.7 s, so the page never sat still)
-  if (changed && feelPhone()) lens.until = Math.max(lens.until, performance.now() + 700);
+  const o = bar.off; return o ? o.d.map(d => d * (1 - barGrow(o.an.currentTime || 0))) : null;
+}
+// the other tabs slide to their new spots. Gives back how far each one starts from there
+function barTabs(from, to) {
+  const now = barNow(), old = barPlaces(from), nw = barPlaces(to), d = nw.map((p, i) => old[i].c + (now ? now[i] : 0) - p.c);
+  for (const m of bar.tabRuns) m.cancel(); bar.tabRuns = []; bar.off = null;
+  if (!barStill()) {
+    bar.geo.tabs.forEach((b, i) => bar.tabRuns.push(b.animate([{ transform: `translateX(${d[i]}px)` }, { transform: "none" }], { duration: 450, easing: "cubic-bezier(.2,.8,.2,1)" })));
+    const off = bar.off = { d, an: bar.tabRuns[0] }; off.an.onfinish = () => { if (bar.off === off) { bar.off = null; bar.tabRuns = [] } };
+  }
+  return { d, nw };
+}
+function barStop() { barNow(); if (bar.run) { const a = bar.run; bar.run = null; a.an.onfinish = null; barDraw(); a.an.cancel() } }
+function barPut(sel) {   // straight to its place, with no movement
+  const i = bar.geo.tabs.indexOf(sel), p = barPlaces(sel)[i];
+  if (bar.run) { bar.run.an.onfinish = null; bar.run.an.cancel(); bar.run = null }
+  bar.x = p.c; bar.w = bar.W = p.w - 4; bar.vx = bar.vw = 0; bar.placed = true;
+  lens.el.style.width = bar.W + "px"; lens.el.style.opacity = "1"; barDraw();
+}
+function barFlow(from, to) {
+  const g = bar.geo, i = g.tabs.indexOf(to); if (i < 0) return;
+  const kept = from === to, { d, nw } = kept ? { d: barNow() || g.tabs.map(() => 0), nw: barPlaces(to) } : barTabs(from, to), t0 = kept && bar.off ? bar.off.an.currentTime || 0 : 0;
+  barStop(); cancelAnimationFrame(bar.raf); bar.raf = 0;
+  if (barStill()) { barPut(to); return }
+  const one = barPlaces(null)[0].w, open = nw[i].w, W = bar.W, f = [], h = 1 / 120; let { x, w, vx, vw } = bar;
+  const at0 = kept && bar.off ? barGrow(t0) : 0;
+  for (let s = 0; s < 240; s++) {   // two seconds at most; it settles in about one
+    if (s % 2 === 0) f.push({ x, w, vx, vw });
+    const e = kept && !bar.off ? 1 : barGrow(t0 + s * h * 1000), tx = nw[i].c + (kept ? d[i] * (1 - e) / Math.max(.001, 1 - at0) : d[i] * (1 - e)), tw = (kept && !bar.off ? open : one + (open - one) * e) - 4;
+    vx += (110 * (tx - x) - 12.5 * vx) * h; x += vx * h; vw += (130 * (tw - w) - 14 * vw) * h; w += vw * h;
+    if (e === 1 && s % 2 && Math.abs(tx - x) < .3 && Math.abs(vx) < .3 && Math.abs(tw - w) < .3 && Math.abs(vw) < .3) break;
+  }
+  f.push({ x: nw[i].c, w: open - 4, vx: 0, vw: 0 });
+  const an = lens.el.animate(f.map(k => ({ transform: barShape(k.x, k.w, k.vx, W) })), { duration: (f.length - 1) * 1000 / 60, fill: "forwards" }), run = bar.run = { an, f };
+  an.onfinish = () => { if (bar.run !== run) return; bar.run = null; barPut(to); an.cancel(); barSettle() };
+}
+function barBounce(b) {
+  const ic = b && b.querySelector(".ico"); if (!ic || barStill()) return;
+  ic.animate([{ transform: "scale(1.06)" }, { transform: "scale(1.28) translateY(-3px)" }, { transform: "scale(.98)" }, { transform: "scale(1.06)" }], { duration: 620, easing: "cubic-bezier(.34,1.45,.5,1)" });
+}
+function barMark(b) { for (const x of document.querySelectorAll("#app .tab")) { const v = String(x === b); if (x.getAttribute("aria-selected") !== v) x.setAttribute("aria-selected", v) } }
+// once nothing moves: check the spot (a tab can appear or go, and the screen can turn)
+function barSettle() {
+  clearTimeout(bar.settle); bar.settle = setTimeout(() => {
+    if (!feelPhone() || !lensEnsure() || bar.run || bar.off || bar.drag || bar.raf) return;
+    const sel = lensSel; if (!barMeasure() || !sel || !bar.geo.tabs.includes(sel)) { bar.placed = false; if (lens.el) lens.el.style.opacity = "0"; return }
+    barPut(sel);
+  }, 250);
+}
+function barSync() {
+  const sel = feelNav().querySelector('.tab[aria-selected="true"]');
+  if (bar.drag && bar.drag.on) { if (sel !== lensSel) barMark(lensSel); return }   // the finger decides until it lifts
+  const was = lensSel; if (sel === was) { barSettle(); return }
+  lensSel = sel;
+  if (!bar.geo || !bar.placed || !was || !sel || !bar.geo.tabs.includes(was) || !bar.geo.tabs.includes(sel)) { barSettle(); return }
+  barFlow(was, sel); barBounce(sel);
+}
+// a finger sliding, or a mouse leaning it: the spring follows frame by frame
+function barFrame(now) {
+  bar.raf = 0; const d = bar.drag && bar.drag.on ? bar.drag : null, i = bar.geo ? bar.geo.tabs.indexOf(lensSel) : -1; if (i < 0) return;
+  const dt = Math.min(.032, (now - bar.last) / 1000 || .016); bar.last = now;
+  const p = barPlaces(lensSel)[i], off = barNow(), c = p.c + (off ? off[i] : 0);
+  const tx = d ? Math.max(24, Math.min(bar.geo.w + 8 - 24, d.fx)) : c + (bar.hover === null ? 0 : Math.max(-9, Math.min(9, (bar.hover - c) * .14))), tw = d ? Math.max(46, (p.w - 4) * .82) : p.w - 4, k = d ? 220 : 110, cd = d ? 22 : 12.5;
+  bar.vx += (k * (tx - bar.x) - cd * bar.vx) * dt; bar.x += bar.vx * dt; bar.vw += (130 * (tw - bar.w) - 14 * bar.vw) * dt; bar.w += bar.vw * dt; barDraw();
+  if (d || Math.abs(tx - bar.x) > .3 || Math.abs(bar.vx) > .3 || Math.abs(tw - bar.w) > .3 || Math.abs(bar.vw) > .3) bar.raf = requestAnimationFrame(barFrame);
+  else { bar.x = tx; bar.w = tw; bar.vx = bar.vw = 0; barDraw() }
+}
+function barKick() { barStop(); if (!bar.raf) { bar.last = performance.now(); bar.raf = requestAnimationFrame(barFrame) } }
+
+// called after every page change: the light goes to the open place
+function lensSync() {
+  if (!lensEnsure()) return;
+  const ph = feelPhone();
+  if (lens.v !== !ph) {   // the window went from phone to computer width, or back
+    lens.v = !ph; lens.placed = bar.placed = false; lens.tc = null; lens.el.style.cssText = ""; lensSel = null; cancelAnimationFrame(bar.raf); bar.raf = 0; bar.drag = null;
+    if (bar.run) { bar.run.an.onfinish = null; bar.run.an.cancel(); bar.run = null } for (const m of bar.tabRuns) m.cancel(); bar.tabRuns = []; bar.off = null;
+  }
+  if (ph) { barSync(); return }
+  lensSel = feelNav().querySelector('.tab[aria-selected="true"]'); lens.tc = null;
   if (!lens.raf) lens.raf = requestAnimationFrame(lensFrame);
 }
+addEventListener("resize", () => { lens.tc = null; lensSync(); if (feelPhone()) { bar.geo = null; barSettle() } else { lens.placed = false; lensKick() } });
 
-/* ---- dragging along the bar, rings where you tap, the mouse hovering ---- */
+/* ---- tapping the bar, and sliding along it ---- */
 let lensSwallow = false, lensTapped = 0;
 function lensTabAt(x) {
   let best = null, bd = 1e9;
   for (const b of feelTabs()) { const r = b.getBoundingClientRect(), d = Math.abs(x - (r.left + r.width / 2)); if (d < bd) { bd = d; best = b } }
   return best;
 }
-function feelRings(n, x, y) {
-  const nr = n.getBoundingClientRect();
-  for (const [cls, delay] of [["", 0], ["r2", 90], ["r3", 180]]) {
-    const r = document.createElement("i"); r.className = "wring " + cls; r.style.left = (x - nr.left) + "px"; r.style.top = (y - nr.top) + "px"; r.style.animationDelay = delay + "ms";
-    n.appendChild(r); setTimeout(() => r.remove(), 1100 + delay);
-  }
+// the bar moves first, on the very next frame; the page opens right behind it
+function barOpen(b) {
+  lensTapped = performance.now(); barMark(b); lensSync();
+  clearTimeout(bar.go); let gone = false; const go = () => { if (!gone) { gone = true; clearTimeout(bar.go); b.click() } };
+  const mine = bar.go = setTimeout(go, 90); requestAnimationFrame(() => setTimeout(() => { if (bar.go === mine) go() }, 0));
 }
 function feelNavSetup() {
   const n = feelNav(); if (!n || n.dataset.feel) return; n.dataset.feel = "1";
   lensEnsure();
+  const inBar = e => e.clientX - n.getBoundingClientRect().left;
   n.addEventListener("pointerdown", e => {
-    if (!feelPhone() || e.button > 0) return;
-    const t = lensTabAt(e.clientX); if (!t) return;
-    const r = t.getBoundingClientRect(), nr = n.getBoundingClientRect();
-    lens.drag = { id: e.pointerId, x0: e.clientX, on: false, x: r.left - nr.left, w: r.width, start: (e.target.closest && e.target.closest(".tab")) || t };
-    feelRings(n, e.clientX, e.clientY);
+    if (!feelPhone() || e.button > 0 || !e.isPrimary) return;
+    const t = (e.target.closest && e.target.closest(".tab")) || lensTabAt(e.clientX); if (!t) return;
+    bar.drag = { id: e.pointerId, x0: e.clientX, fx: inBar(e), on: false, start: t, was: lensSel };
   });
   n.addEventListener("pointermove", e => {
-    const d = lens.drag;
-    if (!d) {   // the mouse on a computer-sized window narrower than the side bar layout: the lens follows it
-      if (e.pointerType === "mouse" && feelPhone()) { const t = lensTabAt(e.clientX); if (t !== lens.hover) { if (lens.hover) lens.hover.classList.remove("hov"); lens.hover = t; if (t) t.classList.add("hov"); lensKick(400) } }
+    const d = bar.drag;
+    if (!d) {   // a mouse: the light leans a little toward it
+      if (e.pointerType === "mouse" && feelPhone() && bar.placed) { bar.hover = inBar(e); const t = lensTabAt(e.clientX); for (const b of feelTabs()) b.classList.toggle("hov", b === t); if (!bar.run) barKick() }
       return;
     }
     if (d.id !== e.pointerId) return;
-    if (!d.on && Math.abs(e.clientX - d.x0) > 8) { d.on = true; for (const m of lens.slides || []) m.finish(); lens.slideEnd = 0; try { n.setPointerCapture(e.pointerId) } catch { } if (lens.el) lens.el.classList.add("held") }
+    if (!d.on && Math.abs(e.clientX - d.x0) > 5 && bar.placed && bar.geo) { d.on = true; try { n.setPointerCapture(e.pointerId) } catch { } barKick() }
     if (!d.on) return;
-    const nr = n.getBoundingClientRect(), t = lensTabAt(e.clientX);
-    if (t) { d.w = t.getBoundingClientRect().width }
-    d.x = Math.min(Math.max(e.clientX - nr.left - d.w / 2, 4), nr.width - d.w - 4);
-    for (const b of feelTabs()) b.classList.toggle("hov", b === t);
-    lensKick(200);
+    d.fx = inBar(e);
+    const t = lensTabAt(e.clientX); if (t && t !== lensSel && bar.geo.tabs.includes(t)) { const was = lensSel; lensSel = t; barMark(t); if (bar.geo.tabs.includes(was)) barTabs(was, t) }
   });
   const end = e => {
-    const d = lens.drag; if (!d || (e.pointerId != null && d.id !== e.pointerId)) return;
-    lens.drag = null; if (lens.el) lens.el.classList.remove("held");
-    for (const b of feelTabs()) b.classList.remove("hov");
+    const d = bar.drag; if (!d || (e.pointerId != null && d.id !== e.pointerId)) return;
+    bar.drag = null;
     if (d.on) {
       lensSwallow = true; setTimeout(() => { lensSwallow = false }, 350);
-      const t = lensTabAt(e.clientX);
-      if (t && t.getAttribute("aria-selected") !== "true") { feelNextDir = feelDirTo(t.dataset.view); location.hash = t.dataset.view }
-      lensKick();
+      const t = e.type === "pointerup" ? lensSel : d.was, was = lensSel; if (!t) return;
+      lensSel = t; barMark(t); barFlow(was, t); barBounce(t);
+      if (e.type === "pointerup") barOpen(t);
     } else if (e.type === "pointerup" && e.pointerType === "touch") {
       // a tap opens the tab the finger touched, the moment it lifts. The tabs slide after a tap, and a browser can drop or
       // misplace the click of a quick second tap on something that's moving
-      lensTapped = performance.now(); d.start.click();
+      barOpen(d.start);
     }
   };
   n.addEventListener("pointerup", end); n.addEventListener("pointercancel", end);
-  n.addEventListener("pointerleave", e => { if (e.pointerType === "mouse" && !lens.drag && lens.hover) { lens.hover.classList.remove("hov"); lens.hover = null; lensKick(400) } });
-  // a drag that ends on a tab mustn't also count as a tap on the tab it started on
-  n.addEventListener("click", e => { if (lensSwallow) { e.stopPropagation(); e.preventDefault(); lensSwallow = false; return }
-    if (e.isTrusted && e.detail && performance.now() - lensTapped < 600) { e.stopPropagation(); e.preventDefault() }   // already opened when the finger lifted
+  n.addEventListener("pointerleave", e => { if (e.pointerType !== "mouse" || bar.hover === null) return; bar.hover = null; for (const b of feelTabs()) b.classList.remove("hov"); if (!bar.drag && !bar.run && bar.placed && feelPhone()) barKick() });
+  n.addEventListener("click", e => {
+    if (!e.isTrusted) return;   // our own, from barOpen
+    if (lensSwallow) { e.stopPropagation(); e.preventDefault(); lensSwallow = false; return }   // a slide mustn't also count as a tap
+    if (e.detail && performance.now() - lensTapped < 600) { e.stopPropagation(); e.preventDefault() }   // already opened when the finger lifted
   }, true);
   for (const b of n.querySelectorAll(".tab")) b.addEventListener("click", () => { if (b.dataset.view) feelNextDir = feelDirTo(b.dataset.view) }, true);
-  addEventListener("resize", () => { lens.placed = false; lensKick() });
 }
 function feelDirTo(view) {
   const tabs = feelTabs().map(b => b.dataset.view), from = tabs.indexOf(feelPlaceOf(location.hash) || "me"), to = tabs.indexOf(view);
@@ -274,6 +322,6 @@ document.addEventListener("pointerdown", e => {
   addEventListener("pointermove", mv); addEventListener("pointerup", up); addEventListener("pointercancel", up);
 });
 
-function feelStart() { feelNavSetup(); lensSync(); setTimeout(lensMeasure, 1500) }
+function feelStart() { feelNavSetup(); lensSync(); setTimeout(lensSync, 1500) }
 if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", feelStart); else feelStart();
 new MutationObserver(() => lensSync()).observe(document.documentElement, { subtree: true, attributes: true, attributeFilter: ["aria-selected"] });
