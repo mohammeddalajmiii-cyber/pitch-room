@@ -333,3 +333,5 @@ html[data-theme] #nc .ip-wrow{box-sizing:border-box}
 /* small buttons are easy to hit with a thumb: the mark stays small, the place you can press is bigger */
 @media (max-width:1023px){.msg-time .msg-del,.task>.chev,.catchip-x>button{position:relative}.msg-time .msg-del::after,.task>.chev::after,.catchip-x>button::after{content:"";position:absolute;inset:50% auto auto 50%;width:40px;height:40px;translate:-50% -50%}.mx-task .mx-tick{position:relative}.mx-task .mx-tick::after{content:"";position:absolute;inset:-7px}}
 html[data-theme="light"] .chatlog.cv .sysline{color:#2C4B49}html[data-theme="light"] #nc .nc-filters .n{color:#2C4B49}html[data-theme="light"] #nc .nc-filters [aria-pressed="true"] .n{color:inherit}
+.subpay .sp-nx{display:flex;align-items:center;gap:8px}.subpay .sp-nx span{color:var(--muted)}
+@media(max-width:640px){.subpay .sp-nx{flex:1 1 100%;justify-content:space-between}}
