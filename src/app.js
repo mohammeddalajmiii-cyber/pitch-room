@@ -7748,7 +7748,12 @@ function fundState(all) {
   const perMonth = subs.filter(s => !s.paused).reduce((s, x) => s + (x.cycle === "year" ? Math.round(toP(x.amount) / 12) : toP(x.amount)), 0);
   return { spends, adj, spent, extra, goals, subs, balance, owes, owed, perMonth, holder: (moneyRules || {}).holder || null };
 }
-const nextDate = (d, cycle) => { const x = new Date(d + "T12:00"); if (cycle === "year") x.setFullYear(x.getFullYear() + 1); else x.setMonth(x.getMonth() + 1); return ymd(x) };
+// one month or year on; a day the month doesn't have (Jan 31) becomes its last day, not a few days into the next
+const nextDate = (d, cycle, n = 1) => { const x = new Date(d + "T12:00"), day = x.getDate(); x.setDate(1); x.setMonth(x.getMonth() + n * (cycle === "year" ? 12 : 1)); x.setDate(Math.min(day, new Date(x.getFullYear(), x.getMonth() + 1, 0).getDate())); return ymd(x) };
+// when a subscription is paid: the first payment date still to come, however far behind it was
+const nextSubDate = (s, today) => { const from = s.nextDue || today; let n = 1, d = nextDate(from, s.cycle); while (d <= today && n < 600) d = nextDate(from, s.cycle, ++n); return d };
+// a payment date says its year when that isn't this year or it's over six months away, so a wrong year can't hide
+const payDate = d => d ? (d.slice(0, 4) === todayStr().slice(0, 4) && d <= plusDays(183) ? fmtDate(d) : dayFmt.format(new Date(d + "T12:00"))) : "No date";
 let fundForm = null, delFund = null, editRules = false, moneyTab = "overview", goalEdit = null, goalOpen = {}, subPay = null, subEdit = null;
 const fundWrite = (data, ok) => write(() => setDoc(doc(db, "meta", "fund"), data, { merge: true }), ok);
 
@@ -8001,9 +8006,9 @@ function renderMoneyClassic(box, only) {
 }
 
 function goalForm(g) {
-  const nm = el("input", { id: "gf-name", class: "noteinput", maxlength: "60", placeholder: "e.g. Office in Cairo" });
-  const tg = moneyInput("gf-target", g && g.target ? g.target : "", "Price in EGP (leave empty if you don't know yet)");
-  const dt = el("textarea", { id: "gf-details", class: "noteinput", rows: "5", maxlength: "5000", placeholder: "Research and details: options, prices you found, links, what it needs…" });
+  const k = g ? "-" + g.id : "", nm = el("input", { id: "gf-name" + k, class: "noteinput", maxlength: "60", placeholder: "e.g. Office in Cairo" });
+  const tg = moneyInput("gf-target" + k, g && g.target ? g.target : "", "Price in EGP (leave empty if you don't know yet)");
+  const dt = el("textarea", { id: "gf-details" + k, class: "noteinput", rows: "5", maxlength: "5000", placeholder: "Research and details: options, prices you found, links, what it needs…" });
   if (g) { if (!nm.value) nm.value = g.name || ""; if (!dt.value) dt.value = g.details || "" }
   const close = () => { goalEdit = null; render() };
   const save = () => {
@@ -8022,19 +8027,23 @@ function goalForm(g) {
 function subPayChooser(s, today) {
   const who = personSelect("sp-who-" + s.id, "", { members: {} }, "The fund paid it");
   const own = fundState(allMoney()).balance, short = toP(s.amount) - Math.max(0, own);
-  return el("div", { class: "subpay" }, el("span", {}, `Who paid ${fmtEGP(toP(s.amount))} for ${s.name}?`), who,
+  const nx = el("input", { id: "sp-next-" + s.id, type: "date", class: "mini", value: nextSubDate(s, today) });
+  return el("div", { class: "subpay" }, el("span", {}, `Who paid ${fmtEGP(toP(s.amount))} for ${s.name}?`), who, el("label", { class: "sp-nx" }, el("span", {}, "Next payment"), nx),
     short > 0 ? el("span", { class: "label", style: "flex-basis:100%;text-transform:none;letter-spacing:0;color:var(--warn)" }, `If the fund pays: it only has ${fmtEGP(Math.max(0, own))} of its own, so ${fmtEGP(short)} would come from money kept for projects.`) : null,
     el("button", { class: "btn small quiet", onclick: () => { subPay = null; render() } }, "Cancel"),
-    el("button", { class: "btn small primary", onclick: () => { const by = who.value || null; subPay = null;
-      fundWrite({ spends: { [uid()]: { amount: s.amount, date: today, what: s.name + " subscription", sub: s.id, paidBy: by, by: me, at: Date.now() } }, subs: { [s.id]: { nextDue: nextDate(s.nextDue || today, s.cycle), lastPaid: today } } },
-        by ? `Saved. The fund owes ${firstName(by)} ${fmtEGP(toP(s.amount))}` : `Paid ${s.name} from the fund`) } }, "Save"));
+    el("button", { class: "btn small primary", onclick: () => { const by = who.value || null, next = nx.value || nextSubDate(s, today);
+      if (next <= today) { toast("Pick a next payment date after today"); nx.focus(); return }
+      subPay = null;
+      fundWrite({ spends: { [uid()]: { amount: s.amount, date: today, what: s.name + " subscription", sub: s.id, paidBy: by, by: me, at: Date.now() } }, subs: { [s.id]: { nextDue: next, lastPaid: today } } },
+        (by ? `Saved. The fund owes ${firstName(by)} ${fmtEGP(toP(s.amount))}` : `Paid ${s.name} from the fund`) + `. Next payment ${payDate(next)}`) } }, "Save"));
 }
 function subForm(s) {
-  const today = todayStr();
-  const nm = el("input", { id: "sf-name", class: "noteinput", maxlength: "60", placeholder: "e.g. Claude, Canva, domain" }), am = moneyInput("sf-amount", s ? s.amount : "", "Cost in EGP");
-  const cy = el("select", { class: "mini", id: "sf-cycle" }, el("option", { value: "month" }, "Every month"), el("option", { value: "year" }, "Every year"));
-  const nx = el("input", { id: "sf-next", type: "date", class: "mini", value: (s && s.nextDue) || today });
-  const nt = el("input", { id: "sf-note", class: "noteinput", maxlength: "80", placeholder: "What we use it for, or the price in dollars (optional)" });
+  // each subscription's form has its own fields: shared names let one form keep what was typed in another
+  const today = todayStr(), k = s ? "-" + s.id : "";
+  const nm = el("input", { id: "sf-name" + k, class: "noteinput", maxlength: "60", placeholder: "e.g. Claude, Canva, domain" }), am = moneyInput("sf-amount" + k, s ? s.amount : "", "Cost in EGP");
+  const cy = el("select", { class: "mini", id: "sf-cycle" + k }, el("option", { value: "month" }, "Every month"), el("option", { value: "year" }, "Every year"));
+  const nx = el("input", { id: "sf-next" + k, type: "date", class: "mini", value: (s && s.nextDue) || today });
+  const nt = el("input", { id: "sf-note" + k,class: "noteinput", maxlength: "80", placeholder: "What we use it for, or the price in dollars (optional)" });
   if (s) { if (!nm.value) nm.value = s.name || ""; cy.value = s.cycle || "month"; if (!nt.value) nt.value = s.note || "" }
   const close = () => { subEdit = null; render() };
   const save = () => {

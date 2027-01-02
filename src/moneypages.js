@@ -75,7 +75,7 @@ function fundPage(box, all, F) {
     if (subEdit === s.id) return subForm(s);
     const late = !s.paused && s.nextDue && s.nextDue < today, near = !s.paused && s.nextDue && s.nextDue <= near3;
     return [el("div", { class: "mp-sub" + (s.paused ? " off" : "") }, el("span", { class: "mp-t" }, el("b", {}, s.name), s.note ? el("small", {}, s.note) : null),
-      el("span", { class: "mp-d" + (late || near ? " hot" : "") }, s.paused ? "Paused" : (late ? "Overdue, " : "") + fmtDate(s.nextDue)),
+      el("span", { class: "mp-d" + (late || near ? " hot" : "") }, s.paused ? "Paused" : (late ? "Overdue, " : "") + payDate(s.nextDue)),
       el("b", { class: "mp-n" }, fmtEGP(toP(s.amount)), s.cycle === "year" ? el("small", {}, "a year") : null),
       isAdmin ? el("span", { class: "mp-acts" }, s.paused ? null : el("button", { class: "btn small" + (late || near ? " primary" : ""), onclick: () => { subPay = subPay === s.id ? null : s.id; render() } }, "Paid"),
         el("button", { class: "tm-m", "aria-label": "Edit " + s.name, title: "Edit", onclick: () => { subEdit = s.id; render() } }, nIc("more"))) : null),
