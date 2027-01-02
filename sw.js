@@ -83,6 +83,8 @@ self.addEventListener("push", e => {
       timestamp: Date.now(),
       data: { go: d.go || "me" },
     });
+    // a test from Settings: tell the page it was shown here, and when
+    if (/^test-/.test(d.tag || "")) wins.forEach(c => c.postMessage({ type: "landed", tag: d.tag, at: Date.now() }));
   })());
 });
 

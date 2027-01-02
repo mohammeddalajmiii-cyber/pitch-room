@@ -136,24 +136,68 @@ async function pushForget() {
   pushOn = false;
 }
 
-// Ask the push server to ring people's devices.
+// Ask the push server to ring people's devices. null = the server couldn't be reached.
 async function pushSend(msgs) {
   if (!pushBase() || !msgs.length || !auth || !auth.currentUser) return null;
-  try {
-    const token = await auth.currentUser.getIdToken();
+  const go = async fresh => {
+    const token = await auth.currentUser.getIdToken(fresh);
     const r = await fetch(pushBase() + "/send", { method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + token }, body: JSON.stringify({ msgs }) });
-    return await r.json();
-  } catch { return null }
+    return r.json();
+  };
+  try { const r = await within(go(false), 15000, "server"); return r && r.error === "Not allowed" ? await within(go(true), 15000, "server") : r }   // an old sign-in pass: get a new one, once
+  catch { return null }
 }
 
+/* The test answers one question: did an alert really reach THIS device? The server only knows that a push service took it, and
+   it counts every device on the account. So the page watches for the alert here (sw.js says when it lands), and when it
+   doesn't come it makes a fresh connection and tries once more before saying what to do. */
+var pushTry = null, pushTrying = false, pushGot = {};
+const PUSH_TRY = {
+  server: ["The alert server didn't answer", "Check your internet, turn off any VPN or ad blocker, and try again."],
+  denied: ["The server didn't accept your sign-in", "Sign out, sign in again, then try again."],
+  error: ["The alert server had a problem", "Try again in a minute."],
+  lost: ["It was sent, but it hasn't reached this device", "Check the internet, and turn off battery saver or any VPN. It may still come late. Then try again."],
+  off: ["This device isn't connected", "Turn the switch off and on again, then try again."]
+};
+async function pushTestOnce() {
+  const tag = "test-" + Date.now(), from = Date.now(); let reg = null, answer, done = false;
+  try { reg = await pushWorker() } catch { return { why: "off" } }
+  pushSend([{ to: me, title: "Pitch Room", body: "Test alert. It works on this device.", tag, go: "settings-alerts", force: true }]).then(r => { answer = r; done = true });
+  const landed = async () => { if (pushGot[tag]) return pushGot[tag]; try { return (await within(reg.getNotifications({ tag }), 1500, "slow")).length ? Date.now() : 0 } catch { return 0 } };
+  let waited = 0;
+  for (;;) {
+    const at = await landed(); if (at) return { ms: Math.max(0, at - from) };
+    if (done) {
+      if (!answer) return { why: "server" };
+      if (answer.error) return { why: answer.error === "Not allowed" ? "denied" : "error" };
+      if (!answer.sent) return { why: "none" };
+      if (waited > 10000) return { why: "lost" };
+    }
+    await new Promise(f => setTimeout(f, 300));
+    if (done && document.visibilityState === "visible") waited += 300;   // a locked phone pauses the page: that time doesn't count
+  }
+}
 async function pushTest() {
-  const r = await pushSend([{ to: me, title: "Pitch Room", body: "Test alert: this device rings even when the site is closed.", tag: "test-" + Date.now(), go: "settings-alerts", force: true }]);
-  if (!r) return toast("Couldn't reach the alert server. Check your internet" + (isAdmin ? ", and the address in More settings › Alert server" : `, or tell ${ADMIN_NAME}`), 5000);
-  if (r.error) return toast(r.error === "Not allowed" ? "The server said you're not allowed. Sign out and in again" : "The alert server had a problem: " + r.error, 5000);
-  if (r.sent) return toast("Sent! It should pop up now. Next time, close the site to see how alerts arrive", 4500);
-  // nothing delivered: this device's connection is missing or expired, so make a fresh one
-  await pushReconnect();
-  toast(pushOn ? "This device's connection had expired. Fixed: send the test again" : "Couldn't deliver to this device. Open Something not working? below", 5000);
+  if (pushTrying) return; pushTrying = true;
+  const say = t => { pushTry = { wait: t }; render() };
+  try {
+    say("Sending…");
+    let r = await pushTestOnce();
+    if (r.why === "server") { say("No answer yet. Trying again…"); await new Promise(f => setTimeout(f, 1500)); r = await pushTestOnce() }
+    if (r.why === "none" || r.why === "lost") {
+      say("It didn't arrive. Connecting this device again…"); await pushReconnect();
+      if (pushOn) { say("Connected again. Sending…"); r = await pushTestOnce(); if (r.why === "none") r = { why: "off" } } else r = pushErr ? { shown: true } : { why: "off" };
+    }
+    pushTry = r.shown ? null : r;
+  } catch { pushTry = { why: "error" } }
+  finally { pushTrying = false; render() }
+}
+function pushTryBox(kind) {
+  const t = pushTry; if (!t) return null;
+  if (t.wait) return el("div", { class: "al-why", role: "status" }, el("b", {}, t.wait), el("span", {}, "Keep this page open for a moment."));
+  if (t.why) return el("div", { class: "al-why", role: "alert" }, el("b", {}, PUSH_TRY[t.why][0]), el("span", {}, PUSH_TRY[t.why][1]), el("button", { class: "btn small", onclick: pushTest }, "Try again"));
+  const s = Math.round(t.ms / 1000);
+  return el("div", { class: "al-why", role: "status" }, el("b", {}, s < 2 ? "It arrived right away" : `It arrived in ${s} seconds`), el("span", {}, "Alerts work on this device. Didn't see or hear it? Then the " + (kind === "ios" || kind === "android" ? "phone" : "computer") + " is hiding it:"), soundFix(kind));
 }
 
 /* What my action means for each teammate. Same wording and keys as their bell (buildAlerts),
@@ -328,7 +372,7 @@ function pingCard(a) {
   [...box.children].slice(3).forEach(c => c.remove());
 }
 
-if ("serviceWorker" in navigator) navigator.serviceWorker.addEventListener("message", e => { if (e.data && e.data.type === "push") chime() });
+if ("serviceWorker" in navigator) navigator.serviceWorker.addEventListener("message", e => { if (e.data && e.data.type === "push") chime(); if (e.data && e.data.type === "landed") pushGot[e.data.tag] = e.data.at });
 
 // Settings: a guided setup for alerts on this device, with fixes for the usual problems and
 // copy buttons for anything that has to be pasted. The admin also gets the one-time server setup.
@@ -364,8 +408,13 @@ async function pushOnlyThisDevice() {
   people[me] = { ...(people[me] || {}), pushSubs: mine ? { [pushDeviceId()]: mine } : {} };
 }
 // The server code with a fresh key filled in, ready to paste into Cloudflare. The key stays on this device so copying again gives the same one.
+const b64uKey = j => { const d = x => atob(x.replace(/-/g, "+").replace(/_/g, "/") + "===".slice((x.length + 3) % 4)); return btoa("\x04" + d(j.x) + d(j.y)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "") };   // the public half, as the server gives it
+const OTHER_KEY = "This browser doesn't have the alert server's key.\n\nBetter: press Cancel, and copy the code in the browser where you first set it up.\n\nIf you go on, a new key is made, and nobody gets alerts until they open Pitch Room again.";
 async function pushWorkerCode() {
   let jwk = null; try { jwk = JSON.parse(localStorage.getItem("pushVapid") || "null") } catch { }
+  // A working server already has a key, and only the browser it was set up in has the same one. Code with another key cuts everyone off until they open the site again, so ask.
+  const live = pushBase() ? await pushServerKey().catch(() => "") : "";
+  if (live && (!jwk || b64uKey(jwk) !== live) && !confirm(OTHER_KEY)) throw new Error("otherkey");
   if (!jwk) {
     const k = await crypto.subtle.generateKey({ name: "ECDSA", namedCurve: "P-256" }, true, ["sign", "verify"]);
     const j = await crypto.subtle.exportKey("jwk", k.privateKey); jwk = { kty: j.kty, crv: j.crv, x: j.x, y: j.y, d: j.d };
@@ -460,7 +509,8 @@ function pushSettings() {
     perm === "granted" ? "Allowed." : perm === "denied" ? "Blocked. See Blocked by mistake below to allow it again." : "Not asked yet. Tap the switch and choose Allow."));
   const devs = Object.keys((people[me] || {}).pushSubs || {}).length;
   list.append(check(pushOn ? true : null, "This device", pushOn ? `Connected. ${devs > 1 ? `You get alerts on ${devs} devices.` : "Do the same on your other phone or computer."}` : "Not connected yet.",
-    pushOn ? el("button", { class: "btn small primary", onclick: pushTest }, "Send a test") : null));
+    pushOn ? el("button", { class: "btn small primary", disabled: pushTrying, onclick: pushTest }, pushTrying ? "Testing…" : "Send a test") : null));
+  const tried = pushTryBox(kind); if (tried) box.append(tried);
   box.append(list);
   box.append(el("div", { class: "row", style: "gap:8px" }, el("span", { class: "label", style: "flex:1 1 200px;text-transform:none;letter-spacing:0" }, "Turn it on once on each phone and computer you use."),
     el("button", { class: "btn quiet small", onclick: () => { chimeAt = 0; pingCard({ title: realName(me) || "Pitch Room", who: me, sub: "now", text: "This is how a new alert looks and sounds", go: "" }); chime() } }, "Preview")));
@@ -512,8 +562,8 @@ function pushServerSettings() {
     };
     const getCode = async () => { if (pushCodeBusy) return; pushCodeBusy = true; render();
       try { const code = await pushWorkerCode(); await copyText(code, "Server code copied. Paste it in Cloudflare (step 4)") }
-      catch { toast("Couldn't make the code. Check your internet and try again", 4500) } finally { pushCodeBusy = false; render() } };
-    const dl = async () => { try { const code = await pushWorkerCode(); const a = el("a", { href: URL.createObjectURL(new Blob([code], { type: "text/javascript" })), download: "pitch-room-push-worker.js" }); document.body.append(a); a.click(); a.remove() } catch { toast("Couldn't make the file") } };
+      catch (e) { if (e.message !== "otherkey") toast("Couldn't make the code. Check your internet and try again", 4500) } finally { pushCodeBusy = false; render() } };
+    const dl = async () => { try { const code = await pushWorkerCode(); const a = el("a", { href: URL.createObjectURL(new Blob([code], { type: "text/javascript" })), download: "pitch-room-push-worker.js" }); document.body.append(a); a.click(); a.remove() } catch (e) { if (e.message !== "otherkey") toast("Couldn't make the file") } };
     box.append(el("details", { class: "setdetails", open: srv === "none" || srv === "nokey" }, el("summary", {}, el("b", {}, "Set up the alert server"), el("span", { class: "label" }, srv === "ok" ? "Done ✓" : "About 5 minutes, once")),
       el("ol", { class: "setsteps" },
         el("li", {}, el("b", {}, "Make a free Cloudflare account"), el("span", {}, "Free plan is plenty (100,000 alerts a day)."), el("a", { class: "btn small", href: "https://dash.cloudflare.com/sign-up", target: "_blank", rel: "noopener noreferrer" }, "Open Cloudflare")),
@@ -524,7 +574,7 @@ function pushServerSettings() {
         el("li", {}, el("b", {}, "Paste the Worker's address here"), el("span", {}, "It's shown on the Worker's page, like https://pitch-room-push.yourname.workers.dev"),
           el("div", { class: "row", style: "gap:8px" }, inp, el("button", { class: "btn small primary", onclick: save }, "Save and test"))),
         el("li", {}, el("b", {}, "Turn it on and tell the team"), el("span", {}, "In Settings › Alerts, turn it on and send a test. Then copy the setup message in Who gets alerts and send it to everyone."))),
-      el("p", { class: "label", style: "margin:0;text-transform:none;letter-spacing:0" }, "Copying the code again on this device gives the same key. If you copy it on another device, everyone's alerts reconnect by themselves the next time they open the site.")));
+      el("p", { class: "label", style: "margin:0;text-transform:none;letter-spacing:0" }, "To update the server later, copy the code again in this same browser: the key stays the same and nobody has to do anything.")));
     box.append(timedSetup(getCode, dl, srv === "ok"));
   }
   return box;
