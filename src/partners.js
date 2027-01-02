@@ -187,7 +187,7 @@ function leadList(leads, key, cardOpts) {
 
 /* ---------- team side: the Partners tab ---------- */
 
-// Who partners can message privately: the team members, kept on each country group as `crew`
+// Who partners can message privately: the team members, kept on each group as `crew`
 // (partners can only read their own group, never the team's own lists).
 let crewT = 0, pMembersLoaded = false;
 function crewSoon() { clearTimeout(crewT); crewT = setTimeout(syncCrew, 4000) }
@@ -552,15 +552,24 @@ function renderPortalNow() {
   }
 }
 
-/* ---------- Partners page (team): one sales board for every country ----------
-   Leads from every country in one place (To call, Interested, Meeting set, Client), what we owe partners,
-   the partners as people, and the countries (each keeps its group chat, info and files). */
+/* ---------- Partners page (team): one sales board for every group ------------
+   Leads from every group in one place (To call, Interested, Meeting set, Client), what we owe partners,
+   the partners as people, and the groups (any kind: a country, a field, a campaign. Each keeps its group chat, info and files). */
 const PH_STAGES = [["call", "To call", "var(--ph-call)"], ["hot", "Interested", "var(--ph-hot)"], ["meet", "Meeting set", "var(--fill)"], ["won", "Client", "var(--ph-gr)"]];
 const STAGE_TAG = { call: "To call", hot: "Interested", meet: "Meeting set", won: "Client", lost: "Not interested" };
 const stageOf = l => { const s = l.status || "new"; return TO_CALL.includes(s) ? "call" : s === "interested" ? "hot" : s === "meeting" ? "meet" : s === "won" ? "won" : "lost" };
 const phTag = l => el("span", { class: "ph-st " + stageOf(l) }, STAGE_TAG[stageOf(l)]);
 const ISO = [["egypt|مصر", "EG"], ["kenya", "KE"], ["tanzania", "TZ"], ["uganda", "UG"], ["rwanda", "RW"], ["qatar|doha", "QA"], ["sweden|sverige", "SE"], ["saudi|ksa", "SA"], ["uae|emirates|dubai|abu dhabi", "AE"], ["kuwait", "KW"], ["oman", "OM"], ["bahrain", "BH"], ["jordan", "JO"], ["lebanon", "LB"], ["morocco", "MA"], ["tunisia", "TN"], ["nigeria", "NG"], ["ghana", "GH"], ["south africa", "ZA"], ["germany", "DE"], ["france", "FR"], ["spain", "ES"], ["italy", "IT"], ["netherlands|holland", "NL"], ["united kingdom|england|britain|london|^uk$", "GB"], ["united states|america|^usa?$", "US"], ["canada", "CA"], ["turkey|türkiye", "TR"], ["norway", "NO"], ["denmark", "DK"], ["finland", "FI"]];
-function ccOf(gid) { const n = groupName(gid), f = ISO.find(([re]) => new RegExp(re, "i").test(n)); return f ? f[1] : (n.replace(/[^A-Za-z]/g, "").slice(0, 2).toUpperCase() || "··") }
+const hasWord = (names, t) => new RegExp("(^|[^\\p{L}])(" + names.replace(/[\^$?]/g, "") + ")(?![\\p{L}])", "iu").test(t || "");
+// Only used to guess the language of a first message: the number's own code says where it is, then the group's name if it happens to be a country.
+function ccOfLead(l, gid) {
+  const t = String(l.phone || "").trim(), d = leadDigits(t).replace(/^00/, "");
+  if (/^(\+|00)/.test(t)) for (const n of [3, 2, 1]) if (CC_OF_DIAL[d.slice(0, n)]) return CC_OF_DIAL[d.slice(0, n)];
+  if (/^01[0125]\d{8}$/.test(d)) return "EG";
+  const f = ISO.find(([re]) => hasWord(re, groupName(gid))); return f ? f[1] : "";
+}
+const CC_OF_DIAL = { 20: "EG", 212: "MA", 216: "TN", 250: "RW", 254: "KE", 255: "TZ", 256: "UG", 961: "LB", 962: "JO", 965: "KW", 966: "SA", 968: "OM", 971: "AE", 973: "BH", 974: "QA", 1: "US", 27: "ZA", 31: "NL", 33: "FR", 34: "ES", 39: "IT", 44: "GB", 45: "DK", 46: "SE", 47: "NO", 49: "DE", 90: "TR", 233: "GH", 234: "NG", 358: "FI" };
+const grpTag = gid => pGroups.length > 1 ? el("span", { class: "cc", dir: "auto" }, groupName(gid)) : null;   // which group, by its name
 const SW_CC = ["KE", "TZ", "UG", "RW"], AR_CC = ["EG", "SA", "AE", "QA", "KW", "OM", "BH", "JO", "LB", "MA", "TN"];
 const fName = s => String(s || "").trim().split(/\s+/)[0] || "";
 const phMemberByUid = u => u ? pMembers.find(m => m.uid === u) : null;
@@ -593,7 +602,7 @@ const WIDE = () => matchMedia("(min-width: 1024px)").matches;
 let phViewSet = false;
 function renderPartnersHub(box) {
   if (!phViewSet && WIDE()) { phView = "list"; phViewSet = true }
-  const DOCS = WIDE() && canMakeDocs(), PDOCS = !WIDE() && canMakeDocs(), sub = el("span", { class: "ph-sub" }, "Our partners in Egypt and abroad, the numbers they call, and the clients they bring.");
+  const DOCS = WIDE() && canMakeDocs(), PDOCS = !WIDE() && canMakeDocs(), sub = el("span", { class: "ph-sub" }, "Our partners, the numbers they call, and the clients they bring.");
   const now = Date.now(), wk = 7 * 864e5;
   box.classList.add("phub");
   box.append(el("div", { class: "ph-head" }, el("h1", { class: "ph-h1" }, "Sales"),
@@ -608,7 +617,7 @@ function renderPartnersHub(box) {
   if (pErr === "rules") { box.append(rulesCard(true)); return }
   if (pErr === "network") { const f = failCard("The sales pages didn't load", "Check your internet connection, then try again.", () => location.reload()); box.append(f); if (!pGroups.length) return }
   if (!pLoaded) { box.append(skelRows(6)); return }
-  if (!pGroups.length) { box.append(el("div", { class: "ph-card ph-first" }, el("h3", {}, "Start with a country"), el("p", { class: "ph-sub" }, "Each country gets a group: its partners, its numbers to call, a group chat, info and files. Partners only ever see their own country."), phNewCountry())); return }
+  if (!pGroups.length) { box.append(el("div", { class: "ph-card ph-first" }, el("h3", {}, "Start with a group"), el("p", { class: "ph-sub" }, "Name it anything, like Trampoline parks or Qatar. Each group has its own partners, numbers to call, group chat, info and files. Partners only ever see their own group."), phNewGroup())); return }
 
   const leads = phGid ? pLeads.filter(l => l.gid === phGid) : pLeads;
   const byStage = { call: [], hot: [], meet: [], won: [], lost: [] };
@@ -629,7 +638,7 @@ function renderPartnersHub(box) {
   // on a computer, as in the sample: the head says what waits (drafts, numbers to call), and Quotations and invoices comes first
   if (DOCS || PDOCS) { const qd = coDocList().filter(d => d.type !== "invoice" && (d.status === "Draft" || !d.status)).length, c = byStage.call.length;
     sub.textContent = [late.length ? `${late.length} ${late.length === 1 ? "call-back is" : "call-backs are"} late.` : "", needsProj.length ? `${needsProj.length} new ${needsProj.length === 1 ? "client needs" : "clients need"} a project.` : "", qd ? `${qd} ${qd === 1 ? "quotation is" : "quotations are"} still a draft.` : "", c ? `${c} ${c === 1 ? "number" : "numbers"} to call.` : "No numbers to call yet."].filter(Boolean).join(" ") }
-  // three rooms: the leads (what is late or waiting comes first), the paperwork, and the partners with their countries
+  // three rooms: the leads (what is late or waiting comes first), the paperwork, and the partners with their groups
   if (!phTab) phTab = !pLeads.length && canMakeDocs() && coDocList().length ? "docs" : "leads";
   if (phTab === "docs" && !canMakeDocs()) phTab = "leads";
   const W = WIDE(); stats();
@@ -641,7 +650,7 @@ function renderPartnersHub(box) {
     const sec = (t, n, btn) => box.append(el("div", { class: "ph-dsec" }, el("h2", {}, t), el("span", { class: "n" }, String(n)), btn || null));
     sec("Partners", pMembers.length, isAdmin && canMakeDocs() && pMembers.length ? el("button", { class: "btn small ph-secb", onclick: () => phSheetPartner({}) }, nIc("plus"), "Add a partner") : null); 
     phPeople(box);
-    sec("Countries", pGroups.length); phCountries(box);
+    sec("Groups", pGroups.length); phGroups(box);
   }
 }
 // the sample's table of quotations and invoices: number, kind, who it's for, the project, status and total
@@ -664,9 +673,9 @@ function phDocs(box) {
   sec("Quotations", qs, "Make one in a minute. It's numbered for you and downloads as a branded PDF.");
   sec("Invoices", inv, "Invoices you send show up here. Make one from a quotation, or start a new one.");
 }
-// the sample's leads table: name, business, city, country, number, who has it, status. A row opens the number, where its status is changed with a note.
+// the sample's leads table: name, business, city, group, number, who has it, status. A row opens the number, where its status is changed with a note.
 function phTable(box, shown) {
-  box.append(el("div", { class: "ph-tw" }, el("table", {}, el("thead", {}, el("tr", {}, ["Name", "Business", "City", "Country", "Number", "With", "Status"].map(h => el("th", {}, h)))),
+  box.append(el("div", { class: "ph-tw" }, el("table", {}, el("thead", {}, el("tr", {}, ["Name", "Business", "City", "Group", "Number", "With", "Status"].map(h => el("th", {}, h)))),
     el("tbody", {}, shown.map(l => el("tr", { class: "hit", onclick: () => openLead(l.id) },
       el("td", {}, el("b", { dir: "auto" }, l.name || "No name")), el("td", { dir: "auto" }, l.biz || ""), el("td", { dir: "auto" }, l.city || ""), el("td", {}, groupName(l.gid)),
       el("td", { class: "nw" }, el("bdi", {}, l.phone || "")), el("td", {}, fName(leadOwner(l)) || "Nobody yet"),
@@ -681,14 +690,14 @@ function phLeads(box, leads) {
   box.append(el("div", { class: "ph-controls" },
     el("label", { class: "ph-search" }, nIc("search"), q), canMakeDocs() ? el("button", { class: "btn ph-addn", disabled: !pGroups.length, onclick: () => phSheetNumbers({}) }, nIc("plus"), "Add numbers") : null, el("div", { class: "ph-viewseg" }, el("button", { "aria-pressed": String(phView === "board"), onclick: () => { phView = "board"; render() } }, nIc("board"), "Board"),
       el("button", { "aria-pressed": String(phView === "list"), onclick: () => { phView = "list"; render() } }, nIc("list"), "List")),
-    groups.length > 1 ? el("div", { class: "ph-chips" }, el("button", { class: "ph-chip", "aria-pressed": String(!phGid), onclick: () => { phGid = ""; render() } }, "All countries"),
-      groups.map(g => el("button", { class: "ph-chip", "aria-pressed": String(phGid === g.id), onclick: () => { phGid = g.id; render() } }, el("span", { class: "cc" }, ccOf(g.id)), g.name))) : null,
+    groups.length > 1 ? el("div", { class: "ph-chips" }, el("button", { class: "ph-chip", "aria-pressed": String(!phGid), onclick: () => { phGid = ""; render() } }, "All groups"),
+      groups.map(g => el("button", { class: "ph-chip", "aria-pressed": String(phGid === g.id), onclick: () => { phGid = g.id; render() } }, g.name))) : null,
     lostN ? el("button", { class: "ph-chip", "aria-pressed": String(phSt === "lost"), onclick: () => { phSt = phSt === "lost" ? "" : "lost"; render() } }, `Not interested ${lostN}`) : null));
   // Clear out numbers the team added that nobody ever used, to make room for new ones.
-  // Only the admin, only in the country picked above (or all), and it asks first.
+  // Only the admin, only in the group picked above (or all), and it asks first.
   const unused = isAdmin ? leads.filter(unusedLead) : [];
   if (unused.length) {
-    const where = phGid ? groupName(phGid) : unused.length && new Set(unused.map(l => l.gid)).size > 1 ? "all countries" : groupName(unused[0].gid);
+    const where = phGid ? groupName(phGid) : unused.length && new Set(unused.map(l => l.gid)).size > 1 ? "all groups" : groupName(unused[0].gid);
     const byC = {}; unused.forEach(l => byC[l.gid] = (byC[l.gid] || 0) + 1);
     const split = Object.keys(byC).length > 1 ? " (" + Object.entries(byC).sort((a, b) => b[1] - a[1]).map(([g, n]) => `${groupName(g)} ${n}`).join(", ") + ")" : "";
     box.append(el("div", { class: "wonbar ph-clear" },
@@ -699,7 +708,7 @@ function phLeads(box, leads) {
         : el("button", { class: "btn small", onclick: () => { phClearAsk = true; render() } }, "Clear unused numbers")));
   }
   const shown = leads.filter(l => (!phSt || stageOf(l) === phSt) && leadMatch(l, phQ)).sort(leadOrder);
-  if (!leads.length) { box.append(el("div", { class: "ph-card ph-first" }, el("h3", {}, "No numbers yet"), el("p", { class: "ph-sub" }, "Paste them from a sheet and the partners in that country get a fair share."), el("div", {}, el("button", { class: "btn primary", onclick: () => phSheetNumbers({ gid: phGid }) }, nIc("plus"), "Add numbers")))); return }
+  if (!leads.length) { box.append(el("div", { class: "ph-card ph-first" }, el("h3", {}, "No numbers yet"), el("p", { class: "ph-sub" }, "Paste them from a sheet and the partners in that group get a fair share."), el("div", {}, el("button", { class: "btn primary", onclick: () => phSheetNumbers({ gid: phGid }) }, nIc("plus"), "Add numbers")))); return }
   if (phView === "board" && phSt !== "lost" && matchMedia("(min-width: 760px)").matches) {
     box.append(el("div", { class: "ph-board" }, PH_STAGES.map(([s, label, col]) => {
       const list = shown.filter(l => stageOf(l) === s), cap = phMore["c-" + s] ? 400 : 30;
@@ -718,7 +727,7 @@ function phCard(l) {
   const own = leadOwner(l), d = leadDueOf(l), hasP = l.projectId && ideas.find(i => i.id === l.projectId);
   return el("button", { class: "ph-lead" + (l.status === "won" ? " client" : ""), onclick: () => openLead(l.id) },
     el("span", { class: "t" }, el("span", { dir: "auto" }, leadTitle(l))),
-    el("span", { class: "m" }, el("span", { class: "cc" }, ccOf(l.gid)), l.city ? el("span", {}, l.city) : null, own ? [el("span", { class: "ph-av xs" }, initials(own)), el("span", {}, fName(own))] : null,
+    el("span", { class: "m" }, grpTag(l.gid), l.city ? el("span", {}, l.city) : null, own ? [el("span", { class: "ph-av xs" }, initials(own)), el("span", {}, fName(own))] : null,
       d ? el("span", { class: "due" + (d < Date.now() ? " late" : "") }, leadDueText(d)) : null),
     l.note ? el("span", { class: "note", dir: "auto" }, l.note) : null,
     l.status === "won" ? el("span", { class: "cta" }, hasP ? "Project started" : "Start a project", nIc("arrow")) : null);
@@ -727,12 +736,12 @@ function phRow(l) {
   const own = leadOwner(l), d = leadDueOf(l);
   return el("button", { class: "ph-row", onclick: () => openLead(l.id) }, el("span", { class: "ph-av md" }, initials(partnerMode ? leadTitle(l) : own || leadTitle(l))),
     el("span", { class: "tx" }, el("b", { dir: "auto" }, leadTitle(l)),
-      el("span", { class: "m" }, partnerMode ? null : el("span", { class: "cc" }, ccOf(l.gid)), [l.city, partnerMode ? "" : fName(own), d ? leadDueText(d) : (l.updatedAt ? ago(l.updatedAt) : "new")].filter(Boolean).join(" · "))),
+      el("span", { class: "m" }, partnerMode ? null : grpTag(l.gid), [l.city, partnerMode ? "" : fName(own), d ? leadDueText(d) : (l.updatedAt ? ago(l.updatedAt) : "new")].filter(Boolean).join(" · "))),
     d && d < Date.now() ? el("span", { class: "ph-st late" }, "Late") : leadWaits(l) ? el("span", { class: "ph-st late" }, "Needs a project") : phTag(l));
 }
 
 function phPeople(box) {
-  if (!pMembers.length) { box.append(el("div", { class: "ph-card ph-first" }, el("h3", {}, "No partners yet"), el("p", { class: "ph-sub" }, "Add someone by their Google email and pick their country. They sign in on this same link."), el("div", {}, el("button", { class: "btn primary", onclick: () => phSheetPartner({}) }, nIc("plus"), "Add a partner")))); return }
+  if (!pMembers.length) { box.append(el("div", { class: "ph-card ph-first" }, el("h3", {}, "No partners yet"), el("p", { class: "ph-sub" }, "Add someone by their Google email and pick their group. They sign in on this same link."), el("div", {}, el("button", { class: "btn primary", onclick: () => phSheetPartner({}) }, nIc("plus"), "Add a partner")))); return }
   const calls = {}, worked = {}, hot = {}, won = {}, lastCall = {}, toCall = {};
   for (const l of pLeads) {
     if (TO_CALL.includes(l.status || "new")) toCall[l.gid] = 1;
@@ -748,7 +757,7 @@ function phPeople(box) {
     const since = m.uid && m.active !== false && toCall[m.gid] ? lastCall[m.uid] || m.addedAt || 0 : 0, days = since ? Math.floor((Date.now() - since) / 864e5) : 0;
     return el("div", { class: "ph-pcard" }, el("span", { class: "rank" }, "#" + (i + 1)),
       el("div", { class: "top" }, phAv(nm, m.photo, "lg"), el("div", { style: "min-width:0" }, el("div", { class: "nm" }, nm),
-        el("div", { class: "ms" }, el("span", { class: "cc" }, ccOf(m.gid)), groupName(m.gid), " · ", el("span", { class: online ? "on" : "off" }), !m.uid ? "Hasn't signed in yet" : online ? "Online" : m.seenAt ? "Last seen " + ago(m.seenAt) : "Signed in"))),
+        el("div", { class: "ms" }, groupName(m.gid), " · ", el("span", { class: online ? "on" : "off" }), !m.uid ? "Hasn't signed in yet" : online ? "Online" : m.seenAt ? "Last seen " + ago(m.seenAt) : "Signed in"))),
       el("div", { class: "ph-pst" }, [[m.uid ? calls[m.uid] || 0 : 0, "Calls"], [m.uid ? hot[m.uid] || 0 : 0, "Interested"], [cl, "Clients"], [(w ? Math.round(cl / w * 100) : 0) + "%", "Win rate"]].map(([v, k]) => el("div", {}, el("b", {}, v), el("span", {}, k)))),
       days >= 3 ? el("p", { class: "ph-quiet" }, lastCall[m.uid] ? `No calls for ${days} days` : "No calls yet") : null,
       el("div", { class: "earn" }, e.earned ? el("span", {}, "Earned ", el("b", {}, fmtEGP(e.earned)), owe ? [" · owed ", el("b", {}, fmtEGP(owe))] : " · all paid") : el("span", {}, "Nothing earned yet"), el("span", { class: "spacer" }),
@@ -760,30 +769,30 @@ function phPeople(box) {
   })));
 }
 
-function phNewCountry(after) {
-  const nm = el("input", { class: "noteinput", id: "ph-newc", maxlength: "40", placeholder: "Country, e.g. Qatar" });
-  const make = () => phMakeCountry(nm.value).then(id => { if (id) { nm.value = ""; if (after) after(id); else { pgTab = "people"; location.hash = "pg-" + id } } });
+function phNewGroup(after) {
+  const nm = el("input", { class: "noteinput", id: "ph-newc", maxlength: "40", placeholder: "Group name" });
+  const make = () => phMakeGroup(nm.value).then(id => { if (id) { nm.value = ""; if (after) after(id); else { pgTab = "people"; location.hash = "pg-" + id } } });
   nm.addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); make() } });
-  return el("div", { class: "addstep" }, nm, el("button", { class: "btn primary", onclick: make }, "Add country"));
+  return el("div", { class: "addstep" }, nm, el("button", { class: "btn primary", onclick: make }, "Add group"));
 }
-async function phMakeCountry(name) {
-  const n = String(name || "").trim(); if (!n) { toast("Type the country first"); return null }
+async function phMakeGroup(name) {
+  const n = String(name || "").trim(); if (!n) { toast("Type the group's name first"); return null }
   const same = pGroups.find(g => (g.name || "").toLowerCase() === n.toLowerCase()); if (same) { toast(n + " is already here"); return same.id }
   const id = uid(); const ok = await write(() => setDoc(doc(db, "pgroups", id), { name: n, info: "", links: {}, createdAt: Date.now(), createdBy: me }), n + " added");
   return ok ? id : null;
 }
-function phCountries(box) {
+function phGroups(box) {
   const groups = [...pGroups].sort((a, b) => (a.name || "").localeCompare(b.name || ""));
   box.append(el("div", { class: "ph-grid" }, groups.map(g => {
     const ls = pLeads.filter(l => l.gid === g.id), ps = pMembers.filter(m => m.gid === g.id), tot = Math.max(1, ls.length), n = s => ls.filter(l => stageOf(l) === s).length;
     const last = groupFeed(g.id, pPosts, pLeads)[0], unread = partnerUnread(g.id);
     return el("button", { class: "ph-ccard", onclick: () => { pgTab = "updates"; location.hash = "pg-" + g.id } },
-      el("div", { class: "top" }, el("span", { class: "code" }, ccOf(g.id)), el("div", { style: "min-width:0;flex:1" }, el("div", { class: "nm" }, g.name), el("div", { class: "ph-sub" }, `${ps.length} ${ps.length === 1 ? "partner" : "partners"} · ${ls.length} ${ls.length === 1 ? "lead" : "leads"}`)),
+      el("div", { class: "top" }, el("span", { class: "code" }, nIc("users")), el("div", { style: "min-width:0;flex:1" }, el("div", { class: "nm" }, g.name), el("div", { class: "ph-sub" }, `${ps.length} ${ps.length === 1 ? "partner" : "partners"} · ${ls.length} ${ls.length === 1 ? "lead" : "leads"}`)),
         unread ? el("span", { class: "pill" }, `${unread} new`) : null),
       el("div", { class: "bar" }, PH_STAGES.map(([s, , col]) => el("i", { style: `width:${n(s) / tot * 100}%;background:${col}` }))),
       el("div", { class: "legend" }, PH_STAGES.map(([s, label, col]) => el("span", {}, el("i", { style: "background:" + col }), `${n(s)} ${label.toLowerCase()}`))),
       el("div", { class: "last" }, nIc("chat"), last ? (last.kind === "post" ? `${last.p.name || "Someone"}: ${last.p.text || ""}` : `${last.h.name || "Someone"} marked ${leadTitle(last.l)} as ${LEAD_NAME[last.h.s] || "updated"}`) + " · " + ago(last.at) : "Group chat, info for partners, price lists and files"));
-  }), el("div", { class: "ph-ccard ph-newc" }, el("div", { class: "nm" }, "New country"), el("p", { class: "ph-sub" }, "It gets its own group chat, numbers, info and files."), phNewCountry())));
+  }), el("div", { class: "ph-ccard ph-newc" }, el("div", { class: "nm" }, "New group"), el("p", { class: "ph-sub" }, "It gets its own group chat, numbers, info and files."), phNewGroup())));
   if (isAdmin) box.append(el("details", { style: "margin-top:22px" }, el("summary", { class: "label", style: "cursor:pointer" }, "Database rules for partners"), rulesCard(false)));
 }
 
@@ -800,16 +809,16 @@ function phSheet(title, build) {
   document.body.append(wrap);
   const f = card.querySelector("input:not([type=checkbox]),textarea,select"); if (f) setTimeout(() => f.focus(), 30);
 }
-function phCountrySelect(sel, onPick) {
-  const s = el("select", { class: "mini", "aria-label": "Country" }, [...pGroups].sort((a, b) => (a.name || "").localeCompare(b.name || "")).map(g => el("option", { value: g.id, selected: g.id === sel }, g.name)), el("option", { value: "+" }, "New country…"));
-  const nc = el("input", { class: "noteinput", maxlength: "40", placeholder: "Country name", hidden: true });
+function phGroupSelect(sel, onPick) {
+  const s = el("select", { class: "mini", "aria-label": "Group" }, [...pGroups].sort((a, b) => (a.name || "").localeCompare(b.name || "")).map(g => el("option", { value: g.id, selected: g.id === sel }, g.name)), el("option", { value: "+" }, "New group…"));
+  const nc = el("input", { class: "noteinput", maxlength: "40", placeholder: "Group name", hidden: true });
   s.onchange = () => { nc.hidden = s.value !== "+"; if (!nc.hidden) nc.focus(); onPick && onPick() };
-  const get = async () => s.value === "+" ? phMakeCountry(nc.value) : s.value;
+  const get = async () => s.value === "+" ? phMakeGroup(nc.value) : s.value;
   return { s, nc, get };
 }
 function phSheetNumbers({ gid, to }) {
   phSheet("Add numbers", (card, close) => {
-    const pick = phCountrySelect(gid || phGid || lastPickGid || (pGroups[0] || {}).id, () => draw());
+    const pick = phGroupSelect(gid || phGid || lastPickGid || (pGroups[0] || {}).id, () => draw());
     const share = el("select", { class: "mini", "aria-label": "Who calls them" });
     const ta = el("textarea", { class: "noteinput", rows: "5", placeholder: "Paste rows from Google Sheets or Excel, or a typed list.\nName\tPhone\tBusiness\tCity\nAhmed\t+974 5555 1234\tDoha Dental\tDoha" });
     const f = { name: el("input", { class: "noteinput", maxlength: "80", placeholder: "Name" }), phone: el("input", { class: "noteinput", type: "tel", maxlength: "30", placeholder: "Phone, e.g. +974 5555 1234" }),
@@ -819,7 +828,7 @@ function phSheetNumbers({ gid, to }) {
     const draw = () => {
       const g = pick.s.value, people = pMembers.filter(m => m.gid === g && m.active !== false), cur = share.value || (to ? "to:" + to : people.length > 1 ? "share" : people.length ? "to:" + people[0].id : "any");
       share.replaceChildren(...(people.length > 1 ? [el("option", { value: "share", selected: cur === "share" }, `Share them out between the ${people.length} partners`)] : []),
-        ...people.map(m => el("option", { value: "to:" + m.id, selected: cur === "to:" + m.id }, `Give them all to ${m.name || m.id}`)), el("option", { value: "any", selected: cur === "any" }, "Anyone in the country can call them"));
+        ...people.map(m => el("option", { value: "to:" + m.id, selected: cur === "to:" + m.id }, `Give them all to ${m.name || m.id}`)), el("option", { value: "any", selected: cur === "any" }, "Anyone in the group can call them"));
       found = ta.value.trim() ? parseLeads(ta.value, g === "+" ? "" : g) : { rows: [], dupes: 0, noPhone: 0, repeats: [] };
       const one = leadDigits(f.phone.value).length >= 6 ? 1 : 0, n = found.rows.length + one;
       info.textContent = ta.value.trim() ? `Found ${found.rows.length} new ${found.rows.length === 1 ? "number" : "numbers"}` + (found.dupes ? ` · ${found.dupes} repeated, skipped` : "") + (found.noPhone ? ` · ${found.noPhone} without a number skipped` : "") : "";
@@ -832,7 +841,7 @@ function phSheetNumbers({ gid, to }) {
       const ph = f.phone.value.trim();
       if (leadDigits(ph).length >= 6) { const w = leadWhere(ph, g); if (w) { toast(`${ph} is repeated. It's ${w}.`, 5000) } else rows.push({ phone: ph, name: f.name.value.trim(), biz: f.biz.value.trim(), city: f.city.value.trim(), extra: "" }) }
       if (!rows.length) return;
-      // fair share: each partner in the country gets the next number in turn
+      // fair share: each partner in the group gets the next number in turn
       const people = pMembers.filter(m => m.gid === g && m.active !== false), v = share.value;
       const giveTo = v === "share" ? people : v.startsWith("to:") ? people.filter(m => m.id === v.slice(3)) : [];
       if (giveTo.length) rows.forEach((r, i) => { const m = giveTo[i % giveTo.length]; r.to = m.id; r.toName = m.name || m.id });
@@ -841,7 +850,7 @@ function phSheetNumbers({ gid, to }) {
       if (ok) close(); else add.disabled = false;
     };
     card.append(el("div", { class: "ph-form" },
-      el("label", {}, el("span", { class: "lbl" }, "Country"), pick.s, pick.nc),
+      el("label", {}, el("span", { class: "lbl" }, "Group"), pick.s, pick.nc),
       el("label", {}, el("span", { class: "lbl" }, "Paste from a sheet"), ta), info,
       el("details", {}, el("summary", {}, "Or add one number by hand"), el("div", { class: "onelead", style: "margin-top:8px" }, f.name, f.phone, f.biz, f.city)),
       el("label", {}, el("span", { class: "lbl" }, "Who calls them"), share)),
@@ -854,7 +863,7 @@ function phSheetNumbers({ gid, to }) {
 const partnerAdminOnly = () => { if (isAdmin) return false; toast(`Only ${ADMIN_NAME} can add a partner or move one to another group`, 4500); return true };
 function phSheetPartner({ gid }) {
   phSheet("Add a partner", (card, close) => {
-    const pick = phCountrySelect(gid || phGid || (pGroups[0] || {}).id);
+    const pick = phGroupSelect(gid || phGid || (pGroups[0] || {}).id);
     const nm = el("input", { class: "noteinput", maxlength: "60", placeholder: "Their name" }), em = el("input", { class: "noteinput", type: "email", inputmode: "email", maxlength: "120", placeholder: "Their Google email", autocomplete: "off" });
     const add = el("button", { class: "btn primary" }, "Add partner");
     add.onclick = async () => {
@@ -871,7 +880,7 @@ function phSheetPartner({ gid }) {
     };
     [nm, em].forEach(i => i.addEventListener("keydown", ev => { if (ev.key === "Enter") { ev.preventDefault(); add.click() } }));
     card.append(el("div", { class: "ph-form" }, el("label", {}, el("span", { class: "lbl" }, "Name"), nm), el("label", {}, el("span", { class: "lbl" }, "Google email"), em),
-      el("label", {}, el("span", { class: "lbl" }, "Country"), pick.s, pick.nc),
+      el("label", {}, el("span", { class: "lbl" }, "Group"), pick.s, pick.nc),
       el("p", { class: "ph-sub", style: "margin:0" }, "They sign in with Google using exactly this email, on the same link as you:"),
       el("div", { class: "row" }, el("code", { class: "plink" }, SITE_LINK), el("span", { class: "spacer" }), el("button", { class: "btn small", onclick: () => copyText(SITE_LINK, "Link copied") }, "Copy link"))),
       el("div", { class: "row" }, el("button", { class: "btn quiet", onclick: close }, "Cancel"), el("span", { class: "spacer" }), add));
@@ -935,7 +944,7 @@ function renderLeadDrawer() {
   if (host.dataset.sig === sig) return;
   const act = document.activeElement, actId = act && host.contains(act) ? act.id : null;
   host.dataset.sig = sig;
-  const cc = partnerMode ? ccOf(pGid) : ccOf(l.gid), lang = leadLang || (SW_CC.includes(cc) ? "sw" : AR_CC.includes(cc) ? "ar" : "en"), msg = pitchText(l, lang);
+  const cc = ccOfLead(l, partnerMode ? pGid : l.gid), lang = leadLang || (SW_CC.includes(cc) ? "sw" : AR_CC.includes(cc) ? "ar" : "en"), msg = pitchText(l, lang);
   const tel = "tel:" + String(l.phone || "").replace(/[^\d+]/g, ""), own = leadOwner(l), who = partnerMode ? partnerName() : teamName();
   const hasP = l.projectId && ideas.find(i => i.id === l.projectId), hist = historyOf(l), d = leadDueOf(l);
   const note = el("textarea", { class: "ld-in", id: "ld-note", rows: "2", maxlength: "500", dir: "auto", placeholder: "A short note: what did they say?", oninput: e => { leadNote = e.target.value } }); note.value = leadNote;
@@ -1047,7 +1056,7 @@ function pWatchDm(tid) {
   pDmFor = tid; if (!tid) return;
   pDmStop = onSnapshot(query(collection(db, "dms", tid, "msgs"), orderBy("at"), limitToLast(300)), q => { pDmMsgs[tid] = q.docs.map(d => ({ id: d.id, ...d.data() })); renderSoon() }, () => { pDmOff = true; renderSoon() });
 }
-// A partner's chats: their country group, and a private chat with any one team member. Nothing else:
+// A partner's chats: their group, and a private chat with any one team member. Nothing else:
 // no team chat, and no conversation that isn't with someone on the team.
 const pOther = t => (t.members || []).find(x => x !== me) || me;
 const pDmUnread = t => !!(t && t.lastBy && t.lastBy !== me && (t.lastAt || 0) > ((t.seen || {})[me] || 0));
@@ -1136,14 +1145,14 @@ function chatLeadCount(text) {
   return chatLeadCache.get(text);
 }
 let lastPickGid = "";
-// Guess the group from the country code: a +46 number goes to a group called Sweden, if there is one.
+// Only a first guess, which can be changed: a +46 number goes to a group called Sweden, if there is one. Any other group is left to the person.
 const DIAL = { 1: "usa|united states|america|canada", 20: "egypt|مصر", 27: "south africa", 30: "greece", 31: "netherlands|holland", 32: "belgium", 33: "france", 34: "spain", 39: "italy", 41: "switzerland", 43: "austria", 44: "uk|united kingdom|england|britain|london", 45: "denmark", 46: "sweden|sverige", 47: "norway", 48: "poland", 49: "germany", 61: "australia", 90: "turkey|türkiye", 212: "morocco", 216: "tunisia", 351: "portugal", 353: "ireland", 358: "finland", 961: "lebanon", 962: "jordan", 965: "kuwait", 966: "saudi|ksa", 968: "oman", 971: "uae|emirates|dubai|abu dhabi", 973: "bahrain", 974: "qatar|doha" };
 function groupForPhone(phone, groups) {
   const t = String(phone || "").trim(); if (!/^(\+|00)/.test(t)) return "";
   const d = leadDigits(t).replace(/^00/, "");
   for (const len of [3, 2, 1]) {
     const names = DIAL[d.slice(0, len)]; if (!names) continue;
-    const re = new RegExp(names, "i"), g = groups.find(x => re.test(x.name || ""));
+    const g = groups.find(x => hasWord(names, x.name));
     return g ? g.id : "";
   }
   return "";
@@ -1159,8 +1168,8 @@ function openLeadPicker(text) {
   document.addEventListener("keydown", esc);
   const head = el("div", { class: "row" }, el("h2", { style: "margin:0" }, "Put numbers in a group"), el("span", { class: "spacer" }), el("button", { class: "x", "aria-label": "Close", onclick: close }, nIc("x")));
   if (!groups.length) {
-    card.append(head, el("p", { class: "lede" }, "There are no partner groups yet. Make a group for the country first, then come back to this message."),
-      el("div", { class: "row" }, el("span", { class: "spacer" }), el("button", { class: "btn primary", onclick: () => { close(); location.hash = "partners" } }, "Go to Partners")));
+    card.append(head, el("p", { class: "lede" }, "There are no partner groups yet. Make a group first, then come back to this message."),
+      el("div", { class: "row" }, el("span", { class: "spacer" }), el("button", { class: "btn primary", onclick: () => { close(); location.hash = "partners" } }, "Go to Sales")));
     document.body.append(wrap); return;
   }
   const gid0 = groups.some(g => g.id === lastPickGid) ? lastPickGid : groups[0].id;
