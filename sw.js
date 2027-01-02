@@ -21,7 +21,7 @@ async function refreshHome(res) {
   for (const k of keys.slice(2)) if (k.url !== (code && new URL(code, HOME).href)) await cache.delete(k);
 }
 
-self.addEventListener("install", e => { self.skipWaiting(); e.waitUntil(refreshHome().catch(() => {})) });
+self.addEventListener("install", e => { self.skipWaiting(); e.waitUntil(Promise.race([refreshHome().catch(() => {}), new Promise(r => setTimeout(r, 5000))])) });   // a slow connection must not hold up alerts
 self.addEventListener("activate", e => e.waitUntil((async () => {
   for (const k of await caches.keys()) if (k.startsWith("pitchroom-shell-") && k !== SHELL) await caches.delete(k);
   await self.clients.claim();
