@@ -6,7 +6,7 @@
 // lets whoever holds it send alerts to the team.
 const VAPID = null; // { kty, crv, x, y, d } — filled in only in the Cloudflare copy
 const CONTACT = "mailto:mohammedd.alajmiii@gmail.com";
-const VERSION = "2.0";
+const VERSION = "2.1";   // 2.1: rings every device at once, so one slow phone no longer holds up the others
 const ADMIN_EMAIL = "mohammedd.alajmiii@gmail.com";
 const TZ = "Africa/Cairo";
 const FIRESTORE = "https://firestore.googleapis.com/v1/projects/the-office-ab723/databases/(default)/documents";
@@ -45,7 +45,7 @@ export default {
     if (!msgs.length) return json({ sent: 0 });
 
     const devices = {};
-    const results = [];
+    const results = [], jobs = [];
     for (const m of msgs) {
       const to = String(m.to || "");
       if (!/^[A-Za-z0-9]{10,64}$/.test(to)) continue;
@@ -62,11 +62,9 @@ export default {
         icon: /^https:\/\/[^\s"]{1,400}$/.test(m.icon || "") ? m.icon : "",
         force: !!m.force,
       });
-      for (const s of devices[to]) {
-        try { const st = await sendPush(s, payload); results.push({ to, status: st }) }
-        catch (e) { results.push({ to, status: 0, error: String(e && e.message || e) }) }
-      }
+      for (const s of devices[to]) jobs.push(ringOne(s, payload).then(x => results.push({ to, ...x })));
     }
+    await Promise.all(jobs);
     return json({ sent: results.filter(r => r.status >= 200 && r.status < 300).length, results });
   },
 };
@@ -97,8 +95,14 @@ async function hkdf(salt, ikm, info, bytes) {
   return new Uint8Array(await crypto.subtle.deriveBits({ name: "HKDF", hash: "SHA-256", salt, info }, key, bytes * 8));
 }
 
-async function vapidHeader(endpoint) {
-  const aud = new URL(endpoint).origin;
+// the signature is the same for every device of one push service, so it's made once per service (and again after an hour)
+const signed = {};
+function vapidHeader(endpoint) {
+  const aud = new URL(endpoint).origin, had = signed[aud];
+  if (had && Date.now() - had.at < 36e5) return had.p;
+  const p = signVapid(aud); signed[aud] = { at: Date.now(), p }; p.catch(() => { delete signed[aud] }); return p;
+}
+async function signVapid(aud) {
   const head = b64u(enc.encode(JSON.stringify({ typ: "JWT", alg: "ES256" })));
   const claims = b64u(enc.encode(JSON.stringify({ aud, exp: Math.floor(Date.now() / 1000) + 12 * 3600, sub: CONTACT })));
   const key = await crypto.subtle.importKey("jwk", { ...VAPID, ext: true }, { name: "ECDSA", namedCurve: "P-256" }, false, ["sign"]);
@@ -124,9 +128,12 @@ async function encryptPayload(sub, text) {
   return concat(header, cipher);
 }
 
+// one device, with a time limit: a push service that doesn't answer must not hold up the answer to the site
+const ringOne = (s, text) => sendPush(s, text).then(status => ({ status }), e => ({ status: 0, error: String(e && e.message || e) }));
 async function sendPush(sub, text) {
   const r = await fetch(sub.endpoint, {
     method: "POST",
+    signal: AbortSignal.timeout(8000),
     headers: {
       Authorization: await vapidHeader(sub.endpoint),
       "Content-Encoding": "aes128gcm",
