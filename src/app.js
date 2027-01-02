@@ -3837,7 +3837,7 @@ function renderLog(k, fresh) {
   const denied = (u && dmOff) || (p && pcOff[p.id]);
   if (denied) {
     put(el("div", { class: "nc-empty" }, isAdmin
-      ? [el("span", {}, (p ? "Project chats" : "Private chats") + " need the latest database rules. Publish them the same way as last time (Cloud Shell), or copy them here and paste them in Firebase › Firestore › Rules."), el("button", { class: "btn small primary", onclick: () => copyText(PARTNER_RULES, "Rules copied. Paste them in Firebase › Firestore › Rules, then Publish") }, "Copy the rules")]
+      ? [el("span", {}, (p ? "Project chats" : "Private chats") + " need the latest database rules. It's one command, and takes about a minute."), el("button", { class: "btn small primary", onclick: () => { location.hash = "settings-rules" } }, "Show me how")]
       : `${p ? "Project chats aren't" : "Private chats aren't"} switched on yet. Ask ${ADMIN_NAME} to update the database rules.`));
     ncPatch(log, out); return;
   }
@@ -5730,13 +5730,8 @@ function settingsPage(box, sub, prof) {
           el("span", { class: "nickname-real" }, id === me ? x.name + " (you)" : x.name), inp, el("button", { class: "btn small", onclick: save }, "Save"));
       }))));
   }
-  if (sub === "rules" && isAdmin && TEST_COPY) box.append(el("div", { class: "notice", style: "margin:0 0 12px" }, "This is a test copy. These rules need this version of the site: publish them only after it goes live, or ticking tasks on the live site stops working. Until then, publish from the live site."));
   if (sub === "rules" && isAdmin) box.append(el("p", { class: "lede", style: "margin:0 0 12px" }, "What the database itself allows: who can see and change what. Publish them again whenever they change."),
-    card(item(((prof.rulesPublished === RULES_VERSION) ? "✓ Up to date" : "New rules to publish") + ` (version ${RULES_VERSION})`, "Protects money and the fund so only you and each project's planners can change them, and lets partners into private chats.",
-      el("button", { class: "btn small", onclick: () => copyText(PARTNER_RULES, "Rules copied. Paste them in Firebase, then Publish") }, "1. Copy rules"),
-      el("a", { class: "btn small", href: "https://console.firebase.google.com/project/the-office-ab723/firestore/rules", target: "_blank", rel: "noopener noreferrer" }, "2. Open Firebase"),
-      prof.rulesPublished === RULES_VERSION ? null : el("button", { class: "btn small primary", onclick: () => write(() => setDoc(doc(db, "users", me), { rulesPublished: RULES_VERSION }, { merge: true }), "Thanks. Marked as published") }, "3. I published them")),
-      item("How", "In Firebase: delete everything in the Rules box, paste, then press Publish.", null)));
+    card(rulesSteps()));
   if (sub === "backup" && isAdmin) box.append(card(item("Download a backup", "Everything on the board in one file: projects, tasks, money, chat, partners and clients. Keep it in Google Drive. Do it once a month." + (prof.lastBackup ? " Last one: " + fmtDay(prof.lastBackup) + "." : ""),
     el("button", { class: "btn small primary", onclick: downloadBackup }, "Download"))));
   if (sub === "guide") box.append(guidePage());
@@ -5831,24 +5826,35 @@ async function appCheckKey() {
   try { const k = localStorage.getItem("acKey"); if (k) return k } catch { }
   try {
     await fbReady;
-    const s = await getDoc(doc(db, "public", "appcheck")), k = s.exists() ? String((s.data() || {}).siteKey || "") : "";
+    const s = await within(getDoc(doc(db, "public", "appcheck")), 4000, "slow"), k = s.exists() ? String((s.data() || {}).siteKey || "") : "";
     if (k) try { localStorage.setItem("acKey", k) } catch { }
     return k;
   } catch { return "" }
 }
 function loadAI() {
   if (!aiP) aiP = (async () => {
-    const [appM, aiM, acM, key] = await Promise.all([import(AI_SDK + "firebase-app.js"), import(AI_SDK + "firebase-ai.js"), import(AI_SDK + "firebase-app-check.js"), appCheckKey()]);
-    const app = appM.getApps().find(a => a.name === "assistant") || appM.initializeApp(firebaseConfig, "assistant");
-    if (key) {
-      try {
-        const ac = acM.initializeAppCheck(app, { provider: new acM.ReCaptchaEnterpriseProvider(key), isTokenAutoRefreshEnabled: false });
-        acM.getToken(ac).catch(() => { });   // get the pass now, so the first message doesn't wait for it
-      } catch { }
-    }
-    return { aiM, ai: aiM.getAI(app, { backend: new aiM.GoogleAIBackend() }), appCheck: !!key };
+    const [appM, aiM, acM, key] = await within(Promise.all([import(AI_SDK + "firebase-app.js"), import(AI_SDK + "firebase-ai.js"), import(AI_SDK + "firebase-app-check.js"), appCheckKey()]), 15000, "Failed to fetch dynamically imported module");
+    const open = name => appM.getApps().find(a => a.name === name) || appM.initializeApp(firebaseConfig, name);
+    // The pass comes from a Google script that ad blockers and strict privacy settings stop. Then Google's code waits for it
+    // forever and the AI is never asked. So the pass gets a few seconds; without one the question goes out with no pass,
+    // and Google decides (it refuses when passes are required, and aiErrorText says so).
+    let app = null;
+    if (key && !aiNoPass) try {
+      const a = open("assistant"), ac = acM.initializeAppCheck(a, { provider: new acM.ReCaptchaEnterpriseProvider(key), isTokenAutoRefreshEnabled: false });
+      await within(acM.getToken(ac), 4000, "slow"); app = a;
+    } catch { aiNoPass = true }
+    return { aiM, ai: aiM.getAI(app || open("assistant-open"), { backend: new aiM.GoogleAIBackend() }), appCheck: !!app };
   })().catch(e => { aiP = null; throw e });
   return aiP;
+}
+let aiNoPass = false;
+// Reads an answer as it's written. Each part has a time limit, so a silent connection ends with a message, not endless dots.
+async function aiRead(model, ask, onText, ms = 12000) {
+  try {
+    const res = await within(model.generateContentStream(ask), ms, "too slow"), it = res.stream[Symbol.asyncIterator](); let full = "";
+    if (res.response) res.response.catch(() => { });
+    for (;;) { const { value, done } = await within(it.next(), ms, "too slow"); if (done) return full; let part = ""; try { part = value.text() } catch { } if (part) { full += part; if (onText) onText(full) } }
+  } catch (e) { if (e && e.message === "too slow") { aiNoPass = true; aiP = null } throw e }   // start fresh next time
 }
 
 async function askAIStream(prompt, system, onChunk) {
@@ -5865,15 +5871,7 @@ async function askAIStream(prompt, system, onChunk) {
           systemInstruction: system,
           generationConfig: { temperature: 0.4, maxOutputTokens: 2048 }
         });
-        const res = await model.generateContentStream(prompt);
-        let full = "";
-        for await (const chunk of res.stream) {
-          const part = chunk.text();
-          if (part) {
-            full += part;
-            if (onChunk) onChunk(full);
-          }
-        }
+        const full = await aiRead(model, prompt, onChunk);
         try { localStorage.setItem("aiModel", m) } catch { }
         asstStatus = "";
         return full;
@@ -5895,18 +5893,19 @@ function aiErrorRaw(e) {
 function aiErrorKind(e) {
   const t = aiErrorRaw(e), status = e && e.customErrorData && e.customErrorData.status;
   if (/app.?check|appcheck|UNAUTHENTICATED|\b401\b|recaptcha/i.test(t) || status === 401) { try { localStorage.removeItem("acKey") } catch { } return "appcheck" }
+  if (t === "too slow") return "overloaded";
   if (/thinking/i.test(t) && (status === 400 || /\b400\b|INVALID_ARGUMENT/i.test(t))) return "thinking";
   if (/api-not-enabled|SERVICE_DISABLED|has not been used|API_KEY_SERVICE_BLOCKED|is disabled|not been enabled|enable the/i.test(t) || status === 403) return "off";
   if (status === 404 || /\b404\b|not found for API version|is not found|not supported for generateContent|no longer available/i.test(t)) return "model";
   if (status === 429 || /RESOURCE_EXHAUSTED|\b429\b|quota exceeded|exceeded your current quota|Too Many Requests/i.test(t)) return "busy";
   if (status === 500 || status === 502 || status === 503 || status === 504 || /high demand|overloaded|UNAVAILABLE|\b50[0234]\b|try again later|INTERNAL|deadline exceeded/i.test(t)) return "overloaded";
-  if (/Failed to fetch|NetworkError|Load failed|ERR_INTERNET|network error/i.test(t)) return "net";
   if (/Failed to fetch dynamically imported module|Importing a module script failed/i.test(t)) return "load";
+  if (/Failed to fetch|NetworkError|Load failed|ERR_INTERNET|network error/i.test(t)) return "net";
   return "other";
 }
 function aiErrorText(e) {
   const k = aiErrorKind(e);
-  if (k === "appcheck") return isAdmin ? "Google now needs a one-time security setup (App Check) before the AI can answer. Run the Cloud Shell step from Claude once, then try again." : `The AI needs a one-time security setup. Ask ${ADMIN_NAME} to finish it.`;
+  if (k === "appcheck") return isAdmin ? "Google now needs a one-time security setup (App Check) before the AI can answer. If it's done already, turn off your ad blocker for this site and try again." : `The AI needs a one-time security setup. Ask ${ADMIN_NAME} to finish it.`;
   if (k === "off") return isAdmin ? "Help isn't switched on yet. In Firebase, open AI Logic and turn on the Gemini Developer API." : `Help isn't switched on yet. Ask ${ADMIN_NAME} to turn it on.`;
   if (k === "busy") return "Help has answered a lot today and reached its limit. Try again in a minute.";
   if (k === "overloaded") return "Help is very busy right now. Try again in a minute.";

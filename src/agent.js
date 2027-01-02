@@ -35,6 +35,8 @@ const HELP_TOPICS = [
     a: "Open the project, then Plan (on a phone it's under More).\nPlanners add stages and put tasks in them. Everyone else can read it." },
   { q: "How do I join a project's team?", on: ["projects", "project"], go: ["projects"], k: "join team member invite access can't take task",
     a: "Open the project and tap Ask to join the team. You get an alert when a planner accepts." },
+  { q: "How do I add someone to a project?", on: ["project"], go: ["projects"], k: "add someone friend person people member invite teammate team project",
+    a: "Planners do this.\n1. Open the project, then Team (on a phone it's under More).\n2. Tap Invite someone and pick the person.\nThey join when they accept." },
   { q: "What does a planner do?", on: ["project"], go: ["guide"], k: "planner role who decides admin permission allowed",
     a: "Runs the project: the plan, the task sizes, the team and the money. Planners also check finished tasks, but never their own." },
   { q: "How do I pitch an idea?", on: ["chat"], go: ["ideas"], k: "idea pitch vote keep drop propose suggest",
@@ -100,7 +102,7 @@ function helpStuck(p, t) {
 }
 
 /* ----- the brain: free Gemini ----- */
-const HELP_MODELS = ["gemini-3.5-flash-lite", "gemini-3.1-flash-lite", "gemini-2.5-flash-lite"];
+const HELP_MODELS = ["gemini-3.5-flash-lite", "gemini-3.1-flash-lite", "gemini-3.8-flash"];
 let helpWarm = false;
 function helpWarmUp() { if (helpWarm) return; helpWarm = true; loadAI().catch(() => { helpWarm = false }) }
 const HELP_RULES = () => `You are Help, the support agent inside Pitch Room, the private back office of a small creative agency team. People open you when they are stuck or don't understand something in Pitch Room.
@@ -145,7 +147,7 @@ OTHER THINGS
 function helpLanguage(text) {
   const l = asstLang();
   return l === "en" ? "Reply only in English." : l === "ar" ? "Reply only in spoken Egyptian Arabic in Arabic letters."
-    : isFrancoArabic(text) ? "They wrote in Egyptian Franco: reply in real Egyptian Franco." : /[؀-ۿ]/.test(text) ? "They wrote in Arabic letters: reply in spoken Egyptian Arabic." : "Reply in the language they wrote in.";
+    : isFrancoArabic(text) ? "They wrote in Egyptian Franco: reply in real Egyptian Franco." : /[؀-ۿ]/.test(text) ? "They wrote in Arabic letters: reply in spoken Egyptian Arabic." : "Reply in the language of the QUESTION. An English question gets an English answer, never Franco.";
 }
 // pull the "reply" text out of half-written JSON, so it can show as it's written
 function helpPartial(s) {
@@ -164,14 +166,15 @@ function helpPartial(s) {
   return out;
 }
 async function helpBrain(prompt, pic, onReply) {
-  const { aiM, ai } = await loadAI(), system = HELP_RULES();
+  const system = HELP_RULES(), ask = pic ? [{ text: prompt }, { inlineData: { mimeType: "image/jpeg", data: pic.split(",")[1] } }] : prompt, until = Date.now() + 18000;
   let good = ""; try { good = localStorage.getItem("helpModel") || "" } catch { }
   let last = null;
   for (const m of [...new Set([...(HELP_MODELS.includes(good) ? [good] : []), ...HELP_MODELS])]) {
+    if (last && Date.now() > until) break;
     try {
+      const { aiM, ai } = await loadAI();
       const model = aiM.getGenerativeModel(ai, { model: m, systemInstruction: system, generationConfig: { temperature: 0.2, maxOutputTokens: 700, responseMimeType: "application/json" } });
-      const res = await model.generateContentStream(pic ? [{ text: prompt }, { inlineData: { mimeType: "image/jpeg", data: pic.split(",")[1] } }] : prompt); let full = "";
-      for await (const chunk of res.stream) { let part = ""; try { part = chunk.text() } catch { } if (part) { full += part; onReply(helpPartial(full)) } }
+      const full = await aiRead(model, ask, t => onReply(helpTidy(helpPartial(t))), pic ? 18000 : 10000);
       if (!full.trim()) throw new Error("empty answer, try again later");
       try { localStorage.setItem("helpModel", m) } catch { }
       try { return JSON.parse(full.replace(/^\s*```(?:json)?|```\s*$/g, "").trim()) } catch { const r = helpPartial(full); if (r) return { reply: r }; throw new Error("unreadable answer, try again later") }
@@ -179,6 +182,8 @@ async function helpBrain(prompt, pic, onReply) {
   }
   throw last;
 }
+// no emoji in Help's answers, whatever the AI sends
+const helpTidy = s => String(s || "").replace(/ ?\p{Extended_Pictographic}[\uFE0F\u200D\p{Emoji_Modifier}]*/gu, "");
 
 /* ----- asking ----- */
 let helpPic = "", helpMsgs = [], helpBusy = false, helpStream = "", helpAll = false, helpShown = false;
@@ -204,10 +209,10 @@ async function helpAsk(text, topic, pic) {
   if (topic && asstLang() !== "ar") { helpMsgs.push(helpTopicAnswer(topic)); render(); helpDown(); return }
   helpBusy = true; helpStream = ""; render(); helpDown();
   const before = helpMsgs.slice(-7, -1).map(m => (m.by === "me" ? "Person: " : "Help: ") + (m.text || "(a picture)").slice(0, 600)).join("\n");
-  const prompt = [`The person is on this page: ${HELP_PAGE[helpWhere()]}.`, before ? `EARLIER IN THIS CHAT\n${before}` : "", `LANGUAGE: ${helpLanguage(text)}`, pic ? "They sent a picture of the page they need help with." : "", `QUESTION\n${text || "What do I do on this page?"}`].filter(Boolean).join("\n\n");
+  const prompt = [`The person is on this page: ${HELP_PAGE[helpWhere()]}.`, before ? `EARLIER IN THIS CHAT\n${before}` : "", `LANGUAGE: ${helpLanguage(text)}`, pic ? "They sent a picture. Answer about the page IN THE PICTURE, read from its title, even if it is a different page from the one named above." : "", `QUESTION\n${text || "What do I do on this page?"}`].filter(Boolean).join("\n\n");
   try {
     const out = await helpBrain(prompt, pic, s => { helpStream = s; const b = document.getElementById("hp-stream"); if (b && s) { b.classList.remove("hp-typing"); b.textContent = s; helpDown() } });
-    helpMsgs.push({ by: "help", text: String(out.reply || "").trim() || "I don't know that one.", links: (Array.isArray(out.open) ? out.open : []).filter(k => HELP_GO[k]).slice(0, 2).map(k => HELP_GO[k]) });
+    helpMsgs.push({ by: "help", text: helpTidy(out.reply).trim() || "I don't know that one.", links: (Array.isArray(out.open) ? out.open : []).filter(k => HELP_GO[k]).slice(0, 2).map(k => HELP_GO[k]) });
   } catch (e) {
     try { console.error("Help:", aiErrorRaw(e)) } catch { }
     const t = topic || helpFind(text);

@@ -100,7 +100,7 @@ function buildAlerts() {
   for (const n of unseenNews()) add("news:" + n.id, n.at || new Date(n.date + "T09:00").getTime(), n.by || null, n.by ? AL.news(nm(n.by)) : "New in Pitch Room", n.title, "me");
   { const v = rulesNow().version || 1; if (dealProjects().length && ((people[me] || {}).moneyAgreed || {}).version !== v) add("rules:" + v, (moneyRules || {}).updatedAt || dayStart(), null, rulesChanges(rulesNow()).length ? "The money rules changed" : "Read the money rules", "Read them and tap Agree", "money-rules", true) }
   for (const [pid, a] of Object.entries(activeMap)) { const p = ideas.find(i => i.id === pid); if (p && a && a.by !== me && p.status === "approved") add("start:" + pid + ":" + a.at, a.at, a.by, AL.start(), p.title, "build-" + pid) }
-  if (isAdmin && !TEST_COPY && (people[me] || {}).rulesPublished !== RULES_VERSION) add("rulesdb:" + RULES_VERSION, dayStart(), null, "Publish the new database rules", "Copy them in Settings", "settings-rules", true);
+  if (isAdmin && !TEST_COPY && (people[me] || {}).rulesPublished !== RULES_VERSION) add("rulesdb:" + RULES_VERSION, dayStart(), null, "Publish the new database rules", "One command, in Settings", "settings-rules", true);
   if (isAdmin && live && Date.now() - ((people[me] || {}).lastBackup || 0) > 30 * 864e5) add("backup:" + thisMonth(), dayStart(), null, "Time for a backup", "Once a month, in Settings", "settings-backup", true);
   for (const t of dmThreads) if (dmUnread(t)) add("dm:" + t.id + ":" + t.lastAt, t.lastAt, people[t.lastBy] ? t.lastBy : null, `Message from ${chatName(t.lastBy).split(" ")[0]}${isPartnerUid(t.lastBy) ? ", a partner" : ""}`, t.lastText, "dm-" + t.lastBy);
   for (const m of chat) { if (m.by === me || !m.replyTo) continue; const o = chat.find(x => x.id === m.replyTo); if (o && o.by === me) add("reply:" + m.id, m.at, m.by, `${nm(m.by)} replied to you`, msgSummary(m), m.ch === "ideas" ? "chat-ideas" : "chat-team") }
@@ -151,8 +151,8 @@ function renderAlerts() {
   const today = rest.filter(a => a.at >= t0), older = rest.filter(a => a.at < t0);
   panel.classList.add("al-p");
   const body = el("div", { class: "al-list" },
-    perm === "default" || (perm === "granted" && phone && !pushOn) ? el("div", { class: "al-tip" }, el("span", { class: "al-i" }, nIc("bell")), el("span", { class: "al-t" }, el("b", {}, "Get alerts with a sound"), el("small", {}, phone ? "Even when Pitch Room is closed" : "While Pitch Room is open")),
-      el("button", { class: "btn small primary", onclick: () => phone ? pushEnable() : enableDeviceAlerts() }, "Turn on")) : null,
+    perm === "default" || (perm === "granted" && phone && !pushOn) ? el("div", { class: "al-tip" }, el("span", { class: "al-i" }, nIc("bell")), el("span", { class: "al-t" }, el("b", {}, pushErr ? PUSH_WHY[pushErr][0] : "Get alerts with a sound"), el("small", {}, pushBusy ? pushStep : pushErr ? "See what to do" : phone ? "Even when Pitch Room is closed" : "While Pitch Room is open")),
+      el("button", { class: "btn small primary", disabled: pushBusy, onclick: () => pushErr ? (alertsOpen = false, location.hash = "settings-alerts", render()) : pushEnable() }, pushBusy ? "Wait" : pushErr ? "Show me" : "Turn on")) : null,
     sec("Needs you", need, "need", 4), sec("Today", today, "today", 6), sec("Earlier", older, "rest", 6),
     rows.length ? null : el("div", { class: "al-none" }, nIc("check"), el("b", {}, "You're all caught up"), el("small", {}, "New tasks, messages and deadlines show here.")));
   panel.replaceChildren(el("div", { class: "al-head" }, el("div", {}, el("h3", {}, "Alerts"), el("p", {}, need.length ? `${need.length} ${need.length === 1 ? "thing needs" : "things need"} you` : "Nothing needs you now")),

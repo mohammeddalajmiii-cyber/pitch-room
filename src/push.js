@@ -6,7 +6,7 @@
    so only the team can send. Its address is saved in meta/push by the admin. */
 
 var pushUrl = "", pushKey = null, pushOn = false, pushBusy = false, pushErr = "";
-var pushBaseline = null, pushTimer = null;
+var pushBaseline = null, pushTimer = null, pushStep = "";
 var PUSH_KINDS = ["fin", "ready", "idea", "done", "planner", "task", "help", "note", "goal", "blk", "file", "link", "meet", "meetn", "start", "news", "dm", "reply", "chat"];
 
 const pushSupported = () => "serviceWorker" in navigator && "PushManager" in window && "Notification" in window && window.isSecureContext;
@@ -30,7 +30,7 @@ function pushConfig(d) {
 async function pushCheck() {
   if (!pushSupported() || !pushBase() || !me) { pushOn = false; return }
   try {
-    const reg = await navigator.serviceWorker.ready;
+    const reg = await pushWorker();
     const sub = await reg.pushManager.getSubscription();
     if (Notification.permission !== "granted") { pushOn = false; render(); return }
     // still allowed, but the browser dropped the connection (cleared data, an update): reconnect by itself
@@ -42,59 +42,88 @@ async function pushCheck() {
     pushOn = true; render();
   } catch { }
 }
+// Waits for something, but never forever: a step that doesn't answer fails with a name, so the page can say what to do.
+const within = (p, ms, what) => new Promise((ok, no) => { const t = setTimeout(() => no(new Error(what)), ms); Promise.resolve(p).then(v => { clearTimeout(t); ok(v) }, e => { clearTimeout(t); no(e) }) });
+// The part of the browser that shows alerts. "ready" alone waits forever when it never got installed, so install it again first.
+async function pushWorker() {
+  try {
+    const reg = await within(navigator.serviceWorker.getRegistration(), 5000, "sw");
+    if (!reg) await within(navigator.serviceWorker.register("sw.js"), 12000, "sw");
+    return await within(navigator.serviceWorker.ready, 15000, "sw");
+  } catch { throw new Error("sw") }
+}
 const btoaUrl = buf => { let s = ""; for (const b of new Uint8Array(buf)) s += String.fromCharCode(b); return btoa(s).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "") };
 
 async function pushServerKey() {
   if (pushKey) return pushKey;
-  const r = await fetch(pushBase() + "/key", { cache: "no-store" });
-  const j = await r.json();
+  const j = await within(fetch(pushBase() + "/key", { cache: "no-store" }).then(r => r.json()), 12000, "server");
   if (!j.key) throw new Error(j.error || "no key");
   return pushKey = j.key;
 }
 
-function pushSave(sub) {
+function pushSave(sub, sure) {
   const saved = ((people[me] || {}).pushSubs || {})[pushDeviceId()];
   const now = JSON.stringify(sub.toJSON());
-  if (saved === now) return Promise.resolve();
+  if (saved === now && !sure) return Promise.resolve();
   people[me] = { ...(people[me] || {}), pushSubs: { ...((people[me] || {}).pushSubs || {}), [pushDeviceId()]: now } };
   return setDoc(doc(db, "users", me), { pushSubs: { [pushDeviceId()]: now } }, { merge: true });
 }
 
 // Turn on: ask the browser for permission, subscribe, save. quiet = no toasts (used when renewing).
+// Every step has a time limit, and a failed one leaves a line under the switch that says what to do (PUSH_WHY).
 async function pushEnable(quiet) {
-  if (pushBusy) return; pushBusy = true; pushErr = ""; render();
+  if (pushBusy) return; pushBusy = true; pushErr = ""; pushStep = "Choose Allow in the box your " + (devKind() === "ios" || devKind() === "android" ? "phone" : "browser") + " shows."; render();
+  const step = t => { pushStep = t; render() };
   try {
     if (!pushSupported()) throw new Error(isIOS() && !isHomeScreenApp() ? "ios" : "unsupported");
-    if (!pushBase()) { await enableDeviceAlerts(); return }
-    const perm = await Notification.requestPermission();
-    if (perm !== "granted") { if (!quiet) toast("Alerts stay off. You can allow them in your browser settings"); return }
-    await fbReady;
-    const reg = await navigator.serviceWorker.ready;
-    const key = await pushServerKey();
-    let sub = await reg.pushManager.getSubscription();
+    if (!pushBase()) { await within(enableDeviceAlerts(), 25000, "noask"); return }
+    const asked = Notification.permission === "granted" ? "granted" : Notification.requestPermission();
+    const perm = await within(asked, 25000, "noask").catch(e => { Promise.resolve(asked).then(x => { if (x === "granted" && !pushOn) pushEnable() }, () => { }); throw e });   // allowed late: carry on by itself
+    if (perm !== "granted") throw new Error(perm === "denied" ? "denied" : "closed");
+    step("Connecting this device…");
+    const [reg, key] = await Promise.all([pushWorker(), pushServerKey().catch(() => { throw new Error("server") })]);
+    let sub = await within(reg.pushManager.getSubscription(), 8000, "browser");
     if (sub && sub.options && sub.options.applicationServerKey && btoaUrl(sub.options.applicationServerKey) !== key) { await sub.unsubscribe(); sub = null }
-    if (!sub) sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: urlB64ToBytes(key) });
-    await pushSave(sub);
+    const join = () => within(reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: urlB64ToBytes(key) }), 15000, "hung");
+    if (!sub) try { sub = await join() } catch (e) {
+      if (e && e.message === "hung") throw new Error("browser");
+      // an old connection in the way: drop it and try once more
+      try { const o = await within(reg.pushManager.getSubscription(), 5000, "browser"); if (o) await o.unsubscribe(); sub = await join() } catch { throw new Error("browser") }
+    }
+    step("Saving…");
+    try { await within((async () => { await fbReady; await pushSave(sub, true) })(), 15000, "save") } catch { throw new Error("save") }
     pushOn = true;
     if (!quiet) toast("This device will ring for new alerts, even with Pitch Room closed", 3500);
   } catch (e) {
-    pushErr = e && e.message === "ios" ? "ios" : "failed";
-    if (!quiet) toast(pushErr === "ios" ? "On iPhone, add Pitch Room to your Home Screen first" : "Couldn't turn on alerts on this device. Try again in a moment", 4500);
-  } finally { pushBusy = false; render() }
+    pushErr = PUSH_WHY[e && e.message] ? e.message : "browser";
+    if (quiet) pushErr = ""; else toast(PUSH_WHY[pushErr][0], 4500);
+  } finally { pushBusy = false; pushStep = ""; render() }
 }
+// what went wrong, and the one thing to do about it
+const PUSH_WHY = {
+  ios: ["On iPhone, add Pitch Room to your Home Screen first", "Open How to set it up below and follow the iPhone steps. Then open it from the new icon and try again."],
+  unsupported: ["This browser can't get alerts", "Open Pitch Room in Chrome or Edge, or in Safari on a Mac."],
+  noask: ["Your browser didn't show the question", "Look for a small bell or lock next to the web address, tap it and choose Allow. Then try again."],
+  closed: ["The question was closed", "Try again, and choose Allow."],
+  denied: ["Alerts are blocked for Pitch Room", "Open Something not working? below, then Blocked by mistake."],
+  sw: ["This browser isn't ready for alerts yet", "Close Pitch Room fully, open it again and try again. In a private window alerts don't work."],
+  server: ["The alert server didn't answer", "Check your internet, turn off any VPN or ad blocker for this site, and try again."],
+  browser: ["This browser couldn't connect", "Try again. If it keeps happening, use Chrome, and turn off any VPN."],
+  save: ["It couldn't be saved", "Check your internet and try again."],
+};
 
 async function pushDisable() {
-  pushBusy = true; render();
+  pushBusy = true; pushErr = ""; pushStep = "Turning it off…"; render();
   try {
-    const reg = await navigator.serviceWorker.ready;
-    const sub = await reg.pushManager.getSubscription();
-    if (sub) await sub.unsubscribe();
+    const reg = await pushWorker();
+    const sub = await within(reg.pushManager.getSubscription(), 8000, "browser");
+    if (sub) await within(sub.unsubscribe(), 8000, "browser");
     const subs = { ...((people[me] || {}).pushSubs || {}) }; delete subs[pushDeviceId()];
     people[me] = { ...(people[me] || {}), pushSubs: subs };
-    await setDoc(doc(db, "users", me), { pushSubs: { [pushDeviceId()]: DEL() } }, { merge: true });
+    await within(setDoc(doc(db, "users", me), { pushSubs: { [pushDeviceId()]: DEL() } }, { merge: true }), 12000, "save");
     pushOn = false; toast("This device won't get alerts when the site is closed");
   } catch { toast("Couldn't turn it off. Try again") }
-  finally { pushBusy = false; render() }
+  finally { pushBusy = false; pushStep = ""; render() }
 }
 
 // On sign out: this device stops ringing for this account.
@@ -103,7 +132,7 @@ async function pushForget() {
   const reg = await navigator.serviceWorker.getRegistration();
   const sub = reg && await reg.pushManager.getSubscription();
   if (sub) await sub.unsubscribe();
-  await setDoc(doc(db, "users", me), { pushSubs: { [pushDeviceId()]: DEL() } }, { merge: true });
+  await within(setDoc(doc(db, "users", me), { pushSubs: { [pushDeviceId()]: DEL() } }, { merge: true }), 5000, "save");
   pushOn = false;
 }
 
@@ -323,8 +352,8 @@ async function pushServerCheck() {
 }
 // Turn this device off and on again: fixes an expired or broken connection.
 async function pushReconnect() {
-  try { const reg = await navigator.serviceWorker.ready; const sub = await reg.pushManager.getSubscription(); if (sub) await sub.unsubscribe() } catch { }
-  pushOn = false; await pushEnable(true);
+  try { const reg = await pushWorker(); const sub = await reg.pushManager.getSubscription(); if (sub) await sub.unsubscribe() } catch { }
+  pushOn = false; await pushEnable();
 }
 // Only this device keeps getting alerts for my account (old phones and browsers stop).
 async function pushOnlyThisDevice() {
@@ -413,8 +442,9 @@ function pushSettings() {
   // the switch comes first; the rest is for checking, or for when something is wrong
   const isOn = pushOn && perm === "granted", can = pushSupported() && perm !== "denied" && pushServerState !== "none";
   const box = el("section", { class: "idea alertsetup" }, el("div", { class: "al-sw" }, el("div", { class: "al-t" }, el("h3", {}, "Alerts on this device"),
-      el("span", {}, pushBusy ? "One moment…" : isOn ? "On. It rings even when the site is closed." : can ? "Off. Turn it on, then choose Allow." : "Off. The line marked ! below says why.")),
+      el("span", {}, pushBusy ? pushStep || "One moment…" : isOn ? "On. It rings even when the site is closed." : can ? "Off. Turn it on, then choose Allow." : "Off. The line marked ! below says why.")),
     el("button", { class: "al-switch", role: "switch", "aria-checked": String(isOn), "aria-label": "Alerts on this device", disabled: pushBusy || (!isOn && !can), onclick: () => isOn ? pushDisable() : pushEnable() }, el("i"))));
+  if (pushErr && !pushBusy && !isOn) box.append(el("div", { class: "al-why", role: "alert" }, el("b", {}, PUSH_WHY[pushErr][0]), el("span", {}, PUSH_WHY[pushErr][1]), can ? el("button", { class: "btn small", onclick: () => pushEnable() }, "Try again") : null));
 
   // the checklist: each line says what's wrong and the one thing to do about it
   const srv = pushServerState, check = (ok, title, sub, ...act) => el("div", { class: "chk " + (ok === true ? "ok" : ok === false ? "bad" : "wait") },

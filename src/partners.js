@@ -231,20 +231,59 @@ function partnerAlerts(add) {
 }
 function teamName() { return realName(me) || (myProfile && myProfile.name) || "Ardent Creative Studios" }
 
+/* Publishing the rules with one pasted command in Google Cloud Shell, because Firebase's own page can ask for a check
+   that not everyone can pass. The command only fetches the rules text, never code, and stops if that text isn't exactly the one
+   this page was built with. Google checks the rules before anything changes, and the old ones stay in Firebase's history. */
+const RULES_SHA = "/*RULES_SHA*/";
+const RULES_COMMAND = ["python3 - <<'PITCHROOM'",
+  "import hashlib, json, subprocess, sys, urllib.request as web",
+  'P = "projects/the-office-ab723"; LIVE = P + "/releases/cloud.firestore"; H = {}',
+  "def get(url, body=None, method=None):",
+  "    r = web.Request(url, json.dumps(body).encode() if body else None, H, method=method)",
+  "    return web.urlopen(r, timeout=60).read().decode()",
+  "def api(path, body=None, method=None):",
+  '    return json.loads(get("https://firebaserules.googleapis.com/v1/" + path, body, method))',
+  "try:",
+  '    rules = get("https://mohammeddalajmiii-cyber.github.io/pitch-room/firestore.rules?v=' + RULES_SHA.slice(0, 12) + '").strip()',
+  '    if hashlib.sha256(rules.encode()).hexdigest() != "' + RULES_SHA + '":',
+  '        sys.exit("NOT CHANGED. This command is old. Refresh Pitch Room, copy it again and run it.")',
+  '    key = subprocess.run(["gcloud", "auth", "print-access-token"], capture_output=True, text=True).stdout.strip()',
+  '    if not key:',
+  '        sys.exit("NOT CHANGED. Cloud Shell is not signed in. Run: gcloud auth login   Then paste this again.")',
+  '    H.update({"Authorization": "Bearer " + key, "x-goog-user-project": "the-office-ab723", "Content-Type": "application/json"})',
+  '    old = api(LIVE)["rulesetName"]',
+  '    files = api(old)["source"]["files"]',
+  '    if len(files) == 1 and files[0]["content"].strip() == rules:',
+  '        print("DONE. Your rules were already up to date.")',
+  "    else:",
+  '        new = api(P + "/rulesets", {"source": {"files": [{"name": "firestore.rules", "content": rules}]}})["name"]',
+  '        api(LIVE, {"release": {"name": LIVE, "rulesetName": new}}, "PATCH")',
+  '        print("DONE. The new rules are published. The old ones are kept as " + old)',
+  "except OSError as e:",
+  '    print("NOT CHANGED.", e, e.read().decode()[:600] if hasattr(e, "read") else "")',
+  "PITCHROOM", ""].join("\n");
+function rulesSteps() {
+  const done = (people[me] || {}).rulesPublished === RULES_VERSION;
+  const step = (n, t, s, b) => el("li", {}, el("i", { "aria-hidden": "true" }, n), el("span", { class: "rs-t" }, el("b", {}, t), el("small", {}, s)), b);
+  const more = (t, ...k) => el("details", { class: "mp-more rs-more" }, el("summary", {}, el("span", {}, t), nIc("down")), el("div", {}, ...k));
+  return el("div", { class: "rs" },
+    TEST_COPY ? el("div", { class: "notice" }, "This is a test copy. Publish the rules from the live site.") : null,
+    el("div", { class: "rs-h" }, el("b", {}, done ? "Marked as up to date" : "New rules to publish"), el("small", {}, done ? "Not sure? Run it again any time. It's safe." : "It takes about a minute.")),
+    TEST_COPY ? null : el("ol", { class: "rs-l" },
+      step("1", "Copy the command", "It's the same button every time the rules change.", el("button", { class: "btn small" + (done ? "" : " primary"), onclick: () => copyText(RULES_COMMAND, "Copied. Now open Cloud Shell and paste it") }, "Copy")),
+      step("2", "Paste it in Cloud Shell", "Press Enter. If Google asks, press Authorize. Wait for the word DONE.", el("a", { class: "btn small", href: "https://shell.cloud.google.com/?show=terminal", target: "_blank", rel: "noopener noreferrer" }, "Open")),
+      done ? null : step("3", "Tell Pitch Room", "Only after it says DONE. This stops the reminder.", el("button", { class: "btn small", onclick: () => write(() => setDoc(doc(db, "users", me), { rulesPublished: RULES_VERSION }, { merge: true }), "Thanks. Marked as published") }, "It said DONE"))),
+    TEST_COPY ? null : more("It said NOT CHANGED", el("p", {}, "Nothing was changed, so nothing is broken. Read the line after it: it says what to do. If it isn't clear, send a picture of it to whoever looks after the site.")),
+    TEST_COPY ? null : more("See the command", el("pre", { class: "rs-c", tabindex: "0" }, RULES_COMMAND)),
+    TEST_COPY ? null : more("Do it in Firebase instead", el("p", {}, "If Firebase lets you in: delete everything in its Rules box, paste, and press Publish."),
+      el("div", { class: "row" }, el("button", { class: "btn small", onclick: () => copyText(PARTNER_RULES, "Rules copied. Paste them in Firebase, then Publish") }, "Copy rules"),
+        el("a", { class: "btn small", href: "https://console.firebase.google.com/project/the-office-ab723/firestore/rules", target: "_blank", rel: "noopener noreferrer" }, "Open Firebase"))));
+}
 function rulesCard(open) {
-  const ta = el("textarea", { class: "rulesbox", readonly: true, "aria-label": "Rules to paste" }, PARTNER_RULES);
   return el("section", { class: "idea", style: "margin-top:14px" },
     el("h3", {}, open ? "One step left: lock the partner area" : "Database rules for partners"),
-    el("p", { class: "label", style: "margin:0" }, "The site hides your projects from partners, but the database rules are what actually block them. Do this once:"),
-    TEST_COPY ? el("div", { class: "notice" }, "This is a test copy. Publish these rules only after this version goes live, or ticking tasks on the live site stops working.") : null,
-    el("ol", { class: "rules", style: "margin:0;padding-left:20px;font-size:14px" },
-      el("li", {}, "Tap Open Firebase rules (or console.firebase.google.com \u203a the-office project \u203a Firestore Database \u203a Rules)."),
-      el("li", {}, "Delete everything there and paste the text below."),
-      el("li", {}, "Press Publish, then reload this page.")),
-    ta,
-    el("div", { class: "row" }, el("span", { class: "spacer" }),
-      el("a", { class: "btn small", href: "https://console.firebase.google.com/project/the-office-ab723/firestore/rules", target: "_blank", rel: "noopener noreferrer" }, "Open Firebase rules"),
-      el("button", { class: "btn primary small", onclick: () => copyText(PARTNER_RULES, "Rules copied. Paste them in Firebase, then Publish") }, "Copy rules")));
+    el("p", { class: "label", style: "margin:0" }, "The site hides your projects from partners, but the database rules are what actually block them."),
+    rulesSteps());
 }
 
 function renderPartnersTeam(gid) {
