@@ -72,36 +72,31 @@ html[data-theme="light"] .morebox{background:linear-gradient(180deg,rgba(240,250
 html[data-theme="light"] .morebox .moretile{background:rgba(255,255,255,.86)!important;box-shadow:inset 0 1px 0 #fff!important;-webkit-backdrop-filter:none;backdrop-filter:none}
 
 /* ----- the tab bar, as in the sample: a thin bar of frosted glass with a raised lens under the open place.
-   Only the open place shows its name, under its symbol. The lens springs, follows a drag, and taps send rings out (src/feel.js). ----- */
+   Only the open place shows its name, under its symbol. The sizes and colours are from Hamo's own file (Jan 2); src/feel.js moves it. ----- */
 @media (max-width:1023px){
-  html[data-theme="light"] #app>.nav{display:flex!important;left:24px!important;right:24px!important;bottom:calc(18px + env(safe-area-inset-bottom,0px))!important;top:auto!important;height:54px!important;padding:0 4px!important;gap:0!important;border:0!important;border-radius:27px!important;
-    background:rgba(250,253,252,.92)!important;-webkit-backdrop-filter:blur(8px) saturate(1.6)!important;backdrop-filter:blur(8px) saturate(1.6)!important;touch-action:none;overflow:visible;
-    box-shadow:0 0 0 1px rgba(13,74,69,.07),0 1px 2px rgba(8,60,56,.06),0 12px 24px -10px rgba(8,60,56,.28)!important}
+  html[data-theme="light"] #app>.nav{display:flex!important;left:24px!important;right:24px!important;bottom:calc(18px + env(safe-area-inset-bottom,0px))!important;top:auto!important;height:52px!important;padding:0 4px!important;gap:0!important;border:0!important;border-radius:26px!important;
+    background:linear-gradient(180deg,rgba(255,255,255,.8),rgba(232,246,243,.62))!important;-webkit-backdrop-filter:blur(8px) saturate(1.6)!important;backdrop-filter:blur(8px) saturate(1.6)!important;touch-action:none;overflow:visible;
+    box-shadow:inset 0 1px 0 #fff,inset 0 0 0 1px rgba(255,255,255,.5),0 1px 2px rgba(8,60,56,.08),0 8px 16px -6px rgba(8,60,56,.2),0 24px 34px -18px rgba(8,60,56,.36)!important}
   html[data-theme="light"] #app>.nav .tab{position:relative;z-index:2;flex:1 1 0;min-width:44px;height:100%;padding:0!important;border-radius:22px;background:none!important;box-shadow:none!important;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;
-    color:#6B7580;font:600 11px/1.1 "Inter",var(--body);letter-spacing:0;white-space:nowrap;-webkit-user-drag:none;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
+    color:#6B7580;font:600 11px/1.1 "Inter",var(--body);letter-spacing:0;white-space:nowrap;transition:color .25s;-webkit-touch-callout:none;-webkit-user-drag:none;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
   html[data-theme="light"] #app>.nav .tab[aria-selected="true"]{flex-grow:2.5;color:var(--accent);font-weight:700}
   html[data-theme="light"] #app>.nav .tab:active{transform:none}
   html[data-theme="light"] #app>.nav .tab .nm{display:none}
   html[data-theme="light"] #app>.nav .tab[aria-selected="true"] .nm{display:block;animation:fgnmu .35s cubic-bezier(.2,.8,.2,1)}
-  html[data-theme="light"] #app>.nav .tab .ico{display:block;width:auto;height:22px;background:none!important;box-shadow:none!important;transition:transform .35s cubic-bezier(.2,.8,.2,1),opacity .3s;opacity:.95}
-  html[data-theme="light"] #app>.nav .tab .ico svg{display:block;width:22px;height:22px;overflow:visible}
-  html[data-theme="light"] #app>.nav .tab[aria-selected="true"] .ico{opacity:1;transform:scale(1.06)}
-  html[data-theme="light"] #app>.nav .tab.hov:not([aria-selected="true"]) .ico{transform:translateY(-2px) scale(1.06)}
-  html[data-theme="light"] #app>.nav .tab .ico.bump{animation:fgbump .5s cubic-bezier(.2,.8,.2,1)}
-  html[data-theme="light"] #app>.nav .tab .count{position:absolute;top:4px;left:calc(50% + 7px);right:auto;min-width:14px;height:14px;line-height:14px;font-size:9px;font-weight:700;padding:0 3px;border-radius:8px;background:var(--accent);color:#fff;border:1.5px solid #fff;box-sizing:content-box;text-align:center}
-  html[data-theme="light"] #app>.nav .lens{position:absolute;z-index:1;top:4px;bottom:4px;left:0;width:0;border-radius:999px;pointer-events:none;will-change:transform,width;
-    background:var(--gl-key);box-shadow:inset 0 1px 0 #fff,0 1px 1px rgba(8,60,56,.1),0 3px 6px -1px rgba(8,60,56,.16);transition:background .2s,box-shadow .2s}
-  html[data-theme="light"] #app>.nav .lens.held{background:linear-gradient(180deg,rgba(255,255,255,.7),rgba(220,237,238,.45));box-shadow:inset 0 1px 0 #fff,inset 0 0 12px rgba(255,255,255,.9),0 0 0 .5px rgba(13,94,99,.16),0 8px 20px rgba(34,38,43,.14)}
-  html[data-theme="light"] #app>.nav .wring{position:absolute;z-index:5;width:20px;height:20px;margin:-10px 0 0 -10px;border-radius:50%;border:2px solid rgba(95,179,168,.45);pointer-events:none;animation:wring 1s cubic-bezier(.2,.8,.2,1) both}
-  html[data-theme="light"] #app>.nav .wring.r2{border-color:rgba(95,179,168,.3)} html[data-theme="light"] #app>.nav .wring.r3{border-color:rgba(95,179,168,.18)}
+  html[data-theme="light"] #app>.nav .tab .ico{display:block;width:24px;height:24px;background:none!important;box-shadow:none!important;transition:transform .35s cubic-bezier(.34,1.45,.5,1),opacity .3s;opacity:.92}
+  html[data-theme="light"] #app>.nav .tab .ico svg{display:block;width:100%!important;height:100%!important;overflow:visible}
+  html[data-theme="light"] #app>.nav .tab[aria-selected="true"] .ico{opacity:1;transform:scale(1.06);height:22px}
+  html[data-theme="light"] #app>.nav .tab.hov:not([aria-selected="true"]) .ico{transform:translateY(-2px) scale(1.06);opacity:.95}
+  html[data-theme="light"] #app>.nav .tab .count{position:absolute;top:5px;left:calc(50% + 4px);right:auto;min-width:14px;height:14px;line-height:14px;font-size:9px;font-weight:700;padding:0 3px;border-radius:8px;background:var(--accent);color:#fff;border:1.5px solid #fff;box-sizing:content-box;text-align:center}
+  html[data-theme="light"] #app>.nav .tab[aria-selected="true"] .count{top:4px;left:calc(50% + 7px)}
+  html[data-theme="light"] #app>.nav .lens{position:absolute;z-index:1;top:4px;bottom:4px;left:0;width:0;border-radius:999px;pointer-events:none;will-change:transform;transform-origin:0 50%;
+    background:var(--gl-key);box-shadow:inset 0 1px 0 #fff,0 1px 1px rgba(8,60,56,.1),0 3px 6px -1px rgba(8,60,56,.16)}
 }
 @media (min-width:1024px){html[data-theme="light"] #app>.nav .lens{position:absolute;z-index:1;pointer-events:none;will-change:transform,height;top:0;bottom:auto;left:0;border-radius:22px;background:linear-gradient(180deg,#FFFFFF,#EDF6F4);box-shadow:inset 0 1px 0 #fff,0 1px 1px rgba(8,60,56,.1),0 3px 6px -1px rgba(8,60,56,.14),0 12px 18px -12px rgba(8,60,56,.24)}
   html[data-theme="light"] #app>.nav .tab{position:relative;z-index:2}
   html[data-theme="light"] #app>.nav .tab .ico{transition:transform .35s cubic-bezier(.2,.8,.2,1)}
   html[data-theme="light"] #app>.nav .tab:hover .ico{transform:translateX(2px) scale(1.06)}}
 @keyframes fgnmu{from{opacity:0;transform:translateY(-4px)}}
-@keyframes fgbump{0%{transform:scale(1.06)}35%{transform:translateY(-3px) scale(1.18)}70%{transform:scale(.98)}100%{transform:scale(1.06)}}
-@keyframes wring{from{transform:scale(1);opacity:1}to{transform:scale(22);opacity:0}}
 html[data-theme="light"] #app>.nav{grid-auto-columns:minmax(0,1fr)}
 /* on a computer the tab list is a tall glass pane on the left */
 @media (min-width:1024px){
@@ -1482,7 +1477,6 @@ html[data-theme="light"] :is(.label,.add-note,.mx-hint,.sp-hint,.pcount){letter-
 @media (max-width:1023px){
   :is(.msg-del,.catchip button,.planner .x,.task .chev,.who .x){position:relative}
   :is(.msg-del,.catchip button,.planner .x,.task .chev,.who .x)::after{content:"";position:absolute;inset:50% auto auto 50%;width:40px;height:40px;transform:translate(-50%,-50%)}
-  html[data-theme="light"] #app>.nav .tab .count{font-size:11px;min-width:13px;height:15px;line-height:15px;top:3px}
 }
 /* nothing smaller than 11px */
 :is(.msg-time,.nc-tag,.rolebadge,.itag,.emg-h,.skind,.nowtag,.brand-sub,.chipsep,.fext){font-size:11px!important}

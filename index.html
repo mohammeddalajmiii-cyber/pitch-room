@@ -16,13 +16,13 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:image" content="https://mohammeddalajmiii-cyber.github.io/pitch-room/og.png?v=4">
 <meta name="apple-mobile-web-app-title" content="Pitch Room">
-<meta name="build" content="20270102190320">
-<link rel="manifest" href="manifest.json?v=5">
-<link rel="icon" href="favicon.ico" sizes="48x48">
-<link rel="icon" href="torch-32.png" type="image/png" sizes="32x32">
-<link rel="icon" href="torch-icon.svg" type="image/svg+xml">
-<link rel="icon" href="torch-192.png" type="image/png" sizes="192x192">
-<link rel="apple-touch-icon" href="torch-apple.png" sizes="180x180">
+<meta name="build" content="20270102191529">
+<link rel="manifest" href="manifest.json?v=6">
+<link rel="icon" href="favicon.ico?v=2" sizes="48x48">
+<link rel="icon" href="icon-32.png" type="image/png" sizes="32x32">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="icon" href="icon-192.png" type="image/png" sizes="192x192">
+<link rel="apple-touch-icon" href="icon-apple.png" sizes="180x180">
 <meta name="theme-color" content="#2A2D31">
 <script>
   // Dark (galaxy), light, or match the device. Chosen in Settings and kept on this device.
@@ -51,7 +51,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://firestore.googleapis.com">
-<link rel="modulepreload" href="assets/app-20270102190320.js">
+<link rel="modulepreload" href="assets/app-20270102191529.js">
 <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js">
 <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js">
 <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js">
@@ -2933,34 +2933,29 @@ html[data-theme] .morebox .moretile{background:rgba(255,255,255,.62)!important;b
 
 
 @media (max-width:1023px){
-  html[data-theme] #app>.nav{display:flex!important;left:24px!important;right:24px!important;bottom:calc(18px + env(safe-area-inset-bottom,0px))!important;top:auto!important;height:54px!important;padding:0 4px!important;gap:0!important;border:0!important;border-radius:27px!important;
-    background:rgba(250,253,252,.92)!important;-webkit-backdrop-filter:blur(8px) saturate(1.6)!important;backdrop-filter:blur(8px) saturate(1.6)!important;touch-action:none;overflow:visible;
-    box-shadow:0 0 0 1px rgba(13,74,69,.07),0 1px 2px rgba(8,60,56,.06),0 12px 24px -10px rgba(8,60,56,.28)!important}html:not([data-theme="light"]) #app>.nav{background:rgba(41,63,61,0.92)!important;box-shadow:0 0 0 1px rgba(255,255,255,0.08),0 1px 2px rgba(0,0,0,0.114),0 12px 24px -10px rgba(0,0,0,0.532)!important}
+  html[data-theme] #app>.nav{display:flex!important;left:24px!important;right:24px!important;bottom:calc(18px + env(safe-area-inset-bottom,0px))!important;top:auto!important;height:52px!important;padding:0 4px!important;gap:0!important;border:0!important;border-radius:26px!important;
+    background:linear-gradient(180deg,rgba(255,255,255,.8),rgba(232,246,243,.62))!important;-webkit-backdrop-filter:blur(8px) saturate(1.6)!important;backdrop-filter:blur(8px) saturate(1.6)!important;touch-action:none;overflow:visible;
+    box-shadow:inset 0 1px 0 #fff,inset 0 0 0 1px rgba(255,255,255,.5),0 1px 2px rgba(8,60,56,.08),0 8px 16px -6px rgba(8,60,56,.2),0 24px 34px -18px rgba(8,60,56,.36)!important}html:not([data-theme="light"]) #app>.nav{background:linear-gradient(180deg,rgba(255,255,255,0.064),rgba(39,61,59,0.62))!important;box-shadow:inset 0 1px 0 rgba(255,255,255,0.08),inset 0 0 0 1px rgba(255,255,255,0.04),0 1px 2px rgba(0,0,0,0.152),0 8px 16px -6px rgba(0,0,0,0.38),0 24px 34px -18px rgba(0,0,0,0.55)!important}
   html[data-theme] #app>.nav .tab{position:relative;z-index:2;flex:1 1 0;min-width:44px;height:100%;padding:0!important;border-radius:22px;background:none!important;box-shadow:none!important;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;
-    color:#6B7580;font:600 11px/1.1 "Inter",var(--body);letter-spacing:0;white-space:nowrap;-webkit-user-drag:none;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}html:not([data-theme="light"]) #app>.nav .tab{color:#ABC4C0}
+    color:#6B7580;font:600 11px/1.1 "Inter",var(--body);letter-spacing:0;white-space:nowrap;transition:color .25s;-webkit-touch-callout:none;-webkit-user-drag:none;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}html:not([data-theme="light"]) #app>.nav .tab{color:#ABC4C0}
   html[data-theme] #app>.nav .tab[aria-selected="true"]{flex-grow:2.5;color:var(--accent);font-weight:700}
   html[data-theme] #app>.nav .tab:active{transform:none}
   html[data-theme] #app>.nav .tab .nm{display:none}
   html[data-theme] #app>.nav .tab[aria-selected="true"] .nm{display:block;animation:fgnmu .35s cubic-bezier(.2,.8,.2,1)}
-  html[data-theme] #app>.nav .tab .ico{display:block;width:auto;height:22px;background:none!important;box-shadow:none!important;transition:transform .35s cubic-bezier(.2,.8,.2,1),opacity .3s;opacity:.95}
-  html[data-theme] #app>.nav .tab .ico svg{display:block;width:22px;height:22px;overflow:visible}
-  html[data-theme] #app>.nav .tab[aria-selected="true"] .ico{opacity:1;transform:scale(1.06)}
-  html[data-theme] #app>.nav .tab.hov:not([aria-selected="true"]) .ico{transform:translateY(-2px) scale(1.06)}
-  html[data-theme] #app>.nav .tab .ico.bump{animation:fgbump .5s cubic-bezier(.2,.8,.2,1)}
-  html[data-theme] #app>.nav .tab .count{position:absolute;top:4px;left:calc(50% + 7px);right:auto;min-width:14px;height:14px;line-height:14px;font-size:9px;font-weight:700;padding:0 3px;border-radius:8px;background:var(--accent);color:#fff;border:1.5px solid #fff;box-sizing:content-box;text-align:center}html:not([data-theme="light"]) #app>.nav .tab .count{border:1.5px solid rgba(255,255,255,0.12)}
-  html[data-theme] #app>.nav .lens{position:absolute;z-index:1;top:4px;bottom:4px;left:0;width:0;border-radius:999px;pointer-events:none;will-change:transform,width;
-    background:var(--gl-key);box-shadow:inset 0 1px 0 #fff,0 1px 1px rgba(8,60,56,.1),0 3px 6px -1px rgba(8,60,56,.16);transition:background .2s,box-shadow .2s}html:not([data-theme="light"]) #app>.nav .lens{box-shadow:inset 0 1px 0 rgba(255,255,255,0.08),0 1px 1px rgba(0,0,0,0.19),0 3px 6px -1px rgba(0,0,0,0.304)}
-  html[data-theme] #app>.nav .lens.held{background:linear-gradient(180deg,rgba(255,255,255,.7),rgba(220,237,238,.45));box-shadow:inset 0 1px 0 #fff,inset 0 0 12px rgba(255,255,255,.9),0 0 0 .5px rgba(13,94,99,.16),0 8px 20px rgba(34,38,43,.14)}html:not([data-theme="light"]) #app>.nav .lens.held{background:linear-gradient(180deg,rgba(255,255,255,0.056),rgba(37,59,57,0.45));box-shadow:inset 0 1px 0 rgba(255,255,255,0.08),inset 0 0 12px rgba(255,255,255,0.072),0 0 0 .5px rgba(0,0,0,0.304),0 8px 20px rgba(0,0,0,0.266)}
-  html[data-theme] #app>.nav .wring{position:absolute;z-index:5;width:20px;height:20px;margin:-10px 0 0 -10px;border-radius:50%;border:2px solid rgba(95,179,168,.45);pointer-events:none;animation:wring 1s cubic-bezier(.2,.8,.2,1) both}html:not([data-theme="light"]) #app>.nav .wring{border:2px solid rgba(190,226,219,0.4)}
-  html[data-theme] #app>.nav .wring.r2{border-color:rgba(95,179,168,.3)}html:not([data-theme="light"]) #app>.nav .wring.r2{border-color:rgba(190,226,219,0.32)} html[data-theme] #app>.nav .wring.r3{border-color:rgba(95,179,168,.18)}html:not([data-theme="light"]) #app>.nav .wring.r3{border-color:rgba(190,226,219,0.2)}
+  html[data-theme] #app>.nav .tab .ico{display:block;width:24px;height:24px;background:none!important;box-shadow:none!important;transition:transform .35s cubic-bezier(.34,1.45,.5,1),opacity .3s;opacity:.92}
+  html[data-theme] #app>.nav .tab .ico svg{display:block;width:100%!important;height:100%!important;overflow:visible}
+  html[data-theme] #app>.nav .tab[aria-selected="true"] .ico{opacity:1;transform:scale(1.06);height:22px}
+  html[data-theme] #app>.nav .tab.hov:not([aria-selected="true"]) .ico{transform:translateY(-2px) scale(1.06);opacity:.95}
+  html[data-theme] #app>.nav .tab .count{position:absolute;top:5px;left:calc(50% + 4px);right:auto;min-width:14px;height:14px;line-height:14px;font-size:9px;font-weight:700;padding:0 3px;border-radius:8px;background:var(--accent);color:#fff;border:1.5px solid #fff;box-sizing:content-box;text-align:center}html:not([data-theme="light"]) #app>.nav .tab .count{border:1.5px solid rgba(255,255,255,0.12)}
+  html[data-theme] #app>.nav .tab[aria-selected="true"] .count{top:4px;left:calc(50% + 7px)}
+  html[data-theme] #app>.nav .lens{position:absolute;z-index:1;top:4px;bottom:4px;left:0;width:0;border-radius:999px;pointer-events:none;will-change:transform;transform-origin:0 50%;
+    background:var(--gl-key);box-shadow:inset 0 1px 0 #fff,0 1px 1px rgba(8,60,56,.1),0 3px 6px -1px rgba(8,60,56,.16)}html:not([data-theme="light"]) #app>.nav .lens{box-shadow:inset 0 1px 0 rgba(255,255,255,0.08),0 1px 1px rgba(0,0,0,0.19),0 3px 6px -1px rgba(0,0,0,0.304)}
 }
 @media (min-width:1024px){html[data-theme] #app>.nav .lens{position:absolute;z-index:1;pointer-events:none;will-change:transform,height;top:0;bottom:auto;left:0;border-radius:22px;background:linear-gradient(180deg,#FFFFFF,#EDF6F4);box-shadow:inset 0 1px 0 #fff,0 1px 1px rgba(8,60,56,.1),0 3px 6px -1px rgba(8,60,56,.14),0 12px 18px -12px rgba(8,60,56,.24)}html:not([data-theme="light"]) #app>.nav .lens{background:linear-gradient(180deg,#2A403E,#273D3B);box-shadow:inset 0 1px 0 rgba(255,255,255,0.08),0 1px 1px rgba(0,0,0,0.19),0 3px 6px -1px rgba(0,0,0,0.266),0 12px 18px -12px rgba(0,0,0,0.456)}
   html[data-theme] #app>.nav .tab{position:relative;z-index:2}
   html[data-theme] #app>.nav .tab .ico{transition:transform .35s cubic-bezier(.2,.8,.2,1)}
   html[data-theme] #app>.nav .tab:hover .ico{transform:translateX(2px) scale(1.06)}}
 @keyframes fgnmu{from{opacity:0;transform:translateY(-4px)}}
-@keyframes fgbump{0%{transform:scale(1.06)}35%{transform:translateY(-3px) scale(1.18)}70%{transform:scale(.98)}100%{transform:scale(1.06)}}
-@keyframes wring{from{transform:scale(1);opacity:1}to{transform:scale(22);opacity:0}}
 html[data-theme] #app>.nav{grid-auto-columns:minmax(0,1fr)}
 
 @media (min-width:1024px){
@@ -4281,7 +4276,6 @@ html[data-theme] .sz-col:empty{display:none}html[data-theme] .sz-col:empty+.sz-k
 
 @media (max-width:1023px){
   :is(.msg-del,.catchip button,.planner .x,.task .chev,.who .x){position:relative}:is(.msg-del,.catchip button,.planner .x,.task .chev,.who .x)::after{content:"";position:absolute;inset:50% auto auto 50%;width:40px;height:40px;transform:translate(-50%,-50%)}
-  html[data-theme] #app>.nav .tab .count{font-size:11px;min-width:13px;height:15px;line-height:15px;top:3px}
 }.msg-time,.nc-tag,.rolebadge,.itag,.emg-h,.skind,.nowtag,.brand-sub,.chipsep,.fext{font-size:11px!important}
 .phub .cc,.ld .cc,.topbar .bell .count{font-size:11px}
 
@@ -5104,6 +5098,8 @@ html[data-theme] #settings .alertsetup>.setdetails{padding:14px 16px!important}
 .phub .cc{max-width:170px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;letter-spacing:0;font-weight:650;display:inline-block;vertical-align:bottom}.ph-ccard .code svg{width:22px;height:22px}
 .ph-row .cc{max-width:130px;margin-inline-end:6px}
 
+@media (max-width:1023px){html,body{overflow-x:clip}}
+
 </style>
 </head>
 <body>
@@ -5606,7 +5602,7 @@ html.tb-up #app{visibility:hidden}
     setTimeout(function () { stuck(false) }, 20000);
   })();
 </script>
-<script type="module" src="assets/app-20270102190320.js"></script>
+<script type="module" src="assets/app-20270102191529.js"></script>
     <svg width="0" height="0" style="position:absolute" aria-hidden="true" id="nc-icons">
       <symbol id="ni-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></symbol>
       <symbol id="ni-edit" viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></symbol>

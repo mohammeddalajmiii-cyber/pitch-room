@@ -6455,7 +6455,7 @@ function installNudge() {
   if (ex) return;
   const hide = () => { try { localStorage.setItem("installLater", String(Date.now() + 7 * 864e5)) } catch { } document.getElementById("install-nudge")?.remove() };
   document.body.append(el("div", { class: "install-nudge", id: "install-nudge", role: "region", "aria-label": "Open as an app" },
-    el("img", { src: "torch-192.png", alt: "", width: "40", height: "40" }),
+    el("img", { src: "icon-192.png", alt: "", width: "40", height: "40" }),
     el("div", { class: "in-t" }, el("b", {}, "Get the Pitch Room app"), el("span", {}, "Full screen, no browser bar")),
     el("button", { class: "btn small primary", onclick: () => { document.getElementById("install-nudge")?.remove(); if (installEvt) { installEvt.prompt(); installEvt = null } else location.hash = "settings-install" } }, "Set up"),
     el("button", { class: "x", "aria-label": "Not now", title: "Not now", onclick: hide }, "✕")));
