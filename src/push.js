@@ -119,7 +119,7 @@ async function pushSend(msgs) {
 
 async function pushTest() {
   const r = await pushSend([{ to: me, title: "Pitch Room", body: "Test alert: this device rings even when the site is closed.", tag: "test-" + Date.now(), go: "settings-alerts", force: true }]);
-  if (!r) return toast("Couldn't reach the alert server. Check your internet" + (isAdmin ? ", and the server address below" : `, or tell ${ADMIN_NAME}`), 5000);
+  if (!r) return toast("Couldn't reach the alert server. Check your internet" + (isAdmin ? ", and the address in More settings › Alert server" : `, or tell ${ADMIN_NAME}`), 5000);
   if (r.error) return toast(r.error === "Not allowed" ? "The server said you're not allowed. Sign out and in again" : "The alert server had a problem: " + r.error, 5000);
   if (r.sent) return toast("Sent! It should pop up now. Next time, close the site to see how alerts arrive", 4500);
   // nothing delivered: this device's connection is missing or expired, so make a fresh one
@@ -131,61 +131,61 @@ async function pushTest() {
    so if their page is open the two pop-ups merge into one. Only things *I* just did. */
 function pushAlertsFor(u) {
   const out = [], me1 = (realName(me) || "A friend").split(" ")[0], meFull = realName(me) || "Pitch Room";
-  // title = who did it, text = what happened (without repeating the name)
-  const add = (key, at, text, go, title) => { if (at) out.push({ key, at, text, go, title: title || meFull }) };
+  // title = what happened, in the same words as the alerts panel (AL); text = what it's about
+  const add = (key, at, text, go, title) => { if (at) out.push({ key, at, text: String(text || "").slice(0, 140), go, title: title || (AL[key.split(":")[0]] || (() => meFull))(cap(me1)) }) };
   const uAdmin = ADMINS.includes(((people[u] || {}).email || "").toLowerCase());
   const uPlans = p => uAdmin || p.author === u || !!(p.planners || {})[u];
   for (const p of ideas) {
-    if (p.status === "voting" && p.author === me) add("idea:" + p.id, p.createdAt, `Pitched a new idea: ${p.title}`, "chat-ideas");
-    if (p.status === "voting" && p.author === u && p.wonAt && p.wonBy === me) add("ideawon:" + p.id + ":" + p.wonAt, p.wonAt, `Voted Keep: “${p.title}” won the vote. Confirm it to Projects`, "chat-ideas");
-    if (p.status === "completed" && p.completedBy === me) add("done:" + p.id, p.completedAt, `Marked ${p.title} as completed`, "projects-done");
+    if (p.status === "voting" && p.author === me) add("idea:" + p.id, p.createdAt, p.title, "chat-ideas");
+    if (p.status === "voting" && p.author === u && p.wonAt && p.wonBy === me) add("ideawon:" + p.id + ":" + p.wonAt, p.wonAt, "Confirm it: " + p.title, "chat-ideas");
+    if (p.status === "completed" && p.completedBy === me) add("done:" + p.id, p.completedAt, p.title, "projects-done");
     const pl = (p.planners || {})[u];
-    if (pl && typeof pl === "object" && pl.by === me) add("planner:" + p.id, pl.at, `Made you a planner of ${p.title}`, "plan-" + p.id);
+    if (pl && typeof pl === "object" && pl.by === me) add("planner:" + p.id, pl.at, p.title, "plan-" + p.id);
     if (isProj(p)) {
-      const iv = (p.invites || {})[u]; if (iv && iv.by === me) add("inv:" + p.id + ":" + iv.at, iv.at, `Invited you to join the team of ${p.title}`, "project-" + p.id);
-      const jn = (p.joined || {})[u]; if (jn && jn.by === me) add("in:" + p.id + ":" + jn.at, jn.at, jn.vote ? `Made ${p.title} a project. You voted Keep, so you're on its team` : `Accepted you onto the team of ${p.title}`, "project-" + p.id);
-      const rq = (p.joinReqs || {})[me]; if (rq && rq.at && uPlans(p)) add("ask:" + p.id + ":" + me + ":" + rq.at, rq.at, `Wants to join the team of ${p.title}`, "project-" + p.id);
-      const mj = (p.joined || {})[me]; if (mj && mj.inv === u) add("acc:" + p.id + ":" + me + ":" + mj.at, mj.at, `Accepted your invite and joined the team of ${p.title}`, "project-" + p.id);
+      const iv = (p.invites || {})[u]; if (iv && iv.by === me) add("inv:" + p.id + ":" + iv.at, iv.at, "Join " + p.title, "project-" + p.id);
+      const jn = (p.joined || {})[u]; if (jn && jn.by === me) add("in:" + p.id + ":" + jn.at, jn.at, p.title, "project-" + p.id);
+      const rq = (p.joinReqs || {})[me]; if (rq && rq.at && uPlans(p)) add("ask:" + p.id + ":" + me + ":" + rq.at, rq.at, p.title, "part-team-" + p.id);
+      const mj = (p.joined || {})[me]; if (mj && mj.inv === u) add("acc:" + p.id + ":" + me + ":" + mj.at, mj.at, p.title, "project-" + p.id);
     }
     if (p.status !== "approved") continue;
     for (const t of tasksOf(p)) {
-      if (inCheck(t) && (t.checker === u || (t.checker === "planners" && uPlans(p))) && t.review.by === me) add("chk:" + t.id + ":" + t.review.at, t.review.at, `Finished "${t.text}". Please check it (${p.title})`, taskLink(p, t));
-      if (isAssignee(t, u) && !t.done && !inCheck(t) && t.changes && t.changes.by === me) add("chg:" + t.id + ":" + t.changes.at, t.changes.at, `Asked for changes on "${t.text}": ${t.changes.text}`, taskLink(p, t));
-      if (isAssignee(t, u) && t.done && t.checked && t.checked.by === me) add("ok:" + t.id + ":" + t.checked.at, t.checked.at, `Checked "${t.text}" ✓ (${p.title})`, taskLink(p, t));
+      if (inCheck(t) && (t.checker === u || (t.checker === "planners" && uPlans(p))) && t.review.by === me) add("chk:" + t.id + ":" + t.review.at, t.review.at, t.text, taskLink(p, t));
+      if (isAssignee(t, u) && !t.done && !inCheck(t) && t.changes && t.changes.by === me) add("chg:" + t.id + ":" + t.changes.at, t.changes.at, t.text, taskLink(p, t));
+      if (isAssignee(t, u) && t.done && t.checked && t.checked.by === me) add("ok:" + t.id + ":" + t.checked.at, t.checked.at, t.text, taskLink(p, t));
       if (!isAssignee(t, u)) {
         // a task they gave out: tell them when I finish it or leave a note
         if (t.assignedBy !== u || !isAssignee(t, me)) continue;
-        if (t.done && t.doneBy === me) add("fin:" + t.id + ":" + (t.doneAt || 0), t.doneAt, `Finished "${t.text}" (${p.title})`, taskLink(p, t));
-        for (const [nid, n] of Object.entries(t.notes || {})) if (n && n.by === me) add("note:" + nid, n.at, `Left a note on a task you gave out: ${t.text}`, taskLink(p, t));
+        if (t.done && t.doneBy === me) add("fin:" + t.id + ":" + (t.doneAt || 0), t.doneAt, t.text, taskLink(p, t));
+        for (const [nid, n] of Object.entries(t.notes || {})) if (n && n.by === me) add("note:" + nid, n.at, t.text, taskLink(p, t));
         continue;
       }
-      if (t.assignedBy === me) add("task:" + t.id + ":" + t.assignedAt, t.assignedAt, `Gave you a task: ${t.text} · ${p.title}`, taskLink(p, t));
+      if (t.assignedBy === me) add("task:" + t.id + ":" + t.assignedAt, t.assignedAt, t.text, taskLink(p, t));
       const h = (t.helpers || {})[u];
-      if (h && h.by === me) add("help:" + t.id, h.at, `Added you to a task: ${t.text} · ${p.title}`, taskLink(p, t));
-      for (const [nid, n] of Object.entries(t.notes || {})) if (n && n.by === me) add("note:" + nid, n.at, `Left a note on your task: ${t.text}`, taskLink(p, t));
+      if (h && h.by === me) add("help:" + t.id, h.at, t.text, taskLink(p, t));
+      for (const [nid, n] of Object.entries(t.notes || {})) if (n && n.by === me) add("note:" + nid, n.at, t.text, taskLink(p, t));
       if (!t.done) {
         const w = waitInfo(p, t);
         if (w.deps.length && !w.open.length) {
           const last = w.deps.reduce((a, d) => (d.doneAt || 0) > (a.doneAt || 0) ? d : a, w.deps[0]);
-          if ((last.checked ? last.checked.by : last.doneBy) === me) add("ready:" + p.id + ":" + t.id + ":" + (last.doneAt || 0), last.doneAt, `Finished "${last.text}", so you can start "${t.text}"`, taskLink(p, t));
+          if ((last.checked ? last.checked.by : last.doneBy) === me) add("ready:" + p.id + ":" + t.id + ":" + (last.doneAt || 0), last.doneAt, t.text, taskLink(p, t));
         }
       }
     }
     const inIt = uPlans(p) || !!(p.members || {})[u] || tasksOf(p).some(t => isAssignee(t, u));
     if (!inIt) continue;
     const wk = weekKey(), g = (p.goals || {})[wk];
-    if (g && g.text && g.by === me) add("goal:" + p.id + ":" + wk + ":" + g.at, g.at, `New goal this week in ${p.title}: ${g.text}`, "build-" + p.id);
+    if (g && g.text && g.by === me) add("goal:" + p.id + ":" + wk + ":" + g.at, g.at, g.text, "build-" + p.id);
     const c = ((p.checkins || {})[wk] || {})[me];
-    if (c && c.blockers) add("blk:" + p.id + ":" + me + ":" + c.at, c.at, `Is blocked in ${p.title}: ${c.blockers}`, "build-" + p.id);
-    for (const f of filesOf(p)) if (f.by === me) add("file:" + f.id, f.at, `Added a file to ${p.title}: ${f.name}`, "project-" + p.id);
-    for (const [lid, l] of Object.entries(p.links || {})) if (l && l.by === me) add("link:" + lid, l.at, `Added a link to ${p.title}: ${l.label || hostOf(l.url)}`, "project-" + p.id);
+    if (c && c.blockers) add("blk:" + p.id + ":" + me + ":" + c.at, c.at, c.blockers, "build-" + p.id);
+    for (const f of filesOf(p)) if (f.by === me) add("file:" + f.id, f.at, f.name, "project-" + p.id);
+    for (const [lid, l] of Object.entries(p.links || {})) if (l && l.by === me) add("link:" + lid, l.at, l.label || hostOf(l.url), "project-" + p.id);
     for (const m of meetsOf(p)) {
-      if (m.by === me) add("meet:" + m.id, m.at, m.text && !m.notedAt ? `Added meeting notes in ${p.title}${m.title ? ": " + m.title : ""}` : `Set a meeting in ${p.title}: ${m.title || "Meeting"}${m.date ? ", " + meetWhenShort(m) : ""}`, "part-notes-" + p.id);
-      if (m.notedAt && m.notedBy === me) add("meetn:" + m.id + ":" + m.notedAt, m.notedAt, `Wrote the notes of ${m.title || "a meeting"} in ${p.title}`, "part-notes-" + p.id);
+      if (m.by === me) add("meet:" + m.id, m.at, (m.title || p.title) + (m.date && !(m.text && !m.notedAt) ? ", " + meetWhenShort(m) : ""), "part-notes-" + p.id, m.text && !m.notedAt ? AL.notes() : "");
+      if (m.notedAt && m.notedBy === me) add("meetn:" + m.id + ":" + m.notedAt, m.notedAt, m.title || p.title, "part-notes-" + p.id, AL.notes());
     }
   }
-  for (const [pid, a] of Object.entries(activeMap)) { const p = ideas.find(i => i.id === pid); if (p && a && a.by === me && p.status === "approved") add("start:" + pid + ":" + a.at, a.at, `We started building ${p.title}`, "build-" + pid) }
-  if (!(people[u] || {}).newsOff) for (const [id, v] of Object.entries((newsDoc || {}).items || {})) if (v && v.title && v.by === me) add("news:post-" + id, v.at, `Posted: ${v.title}`, "me");
+  for (const [pid, a] of Object.entries(activeMap)) { const p = ideas.find(i => i.id === pid); if (p && a && a.by === me && p.status === "approved") add("start:" + pid + ":" + a.at, a.at, p.title, "build-" + pid) }
+  if (!(people[u] || {}).newsOff) for (const [id, v] of Object.entries((newsDoc || {}).items || {})) if (v && v.title && v.by === me) add("news:post-" + id, v.at, v.title, "me");
   // chats: each person picks per chat whether their phone rings for every message, only @mentions, or never
   const lvl = k => ((((people[u] || {}).chatNotify) || {})[k]) || "all";
   const pinged = mentions => Array.isArray(mentions) && (mentions.includes(u) || mentions.includes("all"));
@@ -200,7 +200,7 @@ function pushAlertsFor(u) {
     if (m.by !== me) continue;
     const o = m.replyTo && chat.find(x => x.id === m.replyTo);
     const men = pinged(m.mentions), ck = m.ch === "ideas" ? "ideas" : "team";
-    if (o && o.by === u) add("reply:" + m.id, m.at, `Replied: ${msgSummary(m)}`, chatHash(ck));
+    if (o && o.by === u) add("reply:" + m.id, m.at, msgSummary(m), chatHash(ck), `${cap(me1)} replied to you`);
     else if (lvl(ck) === "all" || men) add("chat:" + m.id, m.at, (men ? "Mentioned you: " : "") + msgSummary(m), chatHash(ck), `${meFull} · ${ck === "ideas" ? "Ideas" : "team chat"}`);
   }
   return out;
@@ -265,20 +265,8 @@ function photoUrl(u) {
   const x = people[u] || {}, src = [x.pic, x.photo].find(v => typeof v === "string" && /^https:\/\//.test(v) && v.length < 400);
   return src || "";
 }
-// "Omar Ayman gave you a task: …" -> title "Omar Ayman", text "Gave you a task: …"
-function splitAlert(a) {
-  let text = a.text || "", title = "Pitch Room";
-  if (a.who) {
-    const full = realName(a.who) || "", first = full.split(" ")[0];
-    title = full || "Pitch Room";
-    for (const n of [full, first]) if (n && text.startsWith(n + " ")) { text = text.slice(n.length + 1); break }
-    text = text.charAt(0).toUpperCase() + text.slice(1);
-  } else if (a.key.startsWith("late:")) title = "Payment";
-  else if (a.key.startsWith("due:")) title = "Reminder";
-  else if (a.key.startsWith("sub:") || a.key.startsWith("review:") || a.key.startsWith("rules:")) title = "Money";
-  else if (a.key.startsWith("news:")) title = "What's new";
-  return { title, text };
-}
+// the same two lines as in the alerts panel: what happened, and what it's about
+const splitAlert = a => ({ title: a.t, text: a.s.slice(0, 140) });
 var pingSeen = new Set();
 const BELL_SVG = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.9 1.9 0 0 0 3.4 0"/></svg>';
 // Show one alert: a card in the page if you're looking at it, otherwise the device's own pop-up.
@@ -367,7 +355,7 @@ function teamSetupMessage() {
    iPhone: open it in Safari, tap Share > Add to Home Screen, then open Pitch Room from the new icon.
    Android: open it in Chrome (menu > Add to Home screen is best).
    Laptop: open it in Chrome or Edge.
-2. Tap ⋯ (top right) > Settings > Alerts, then Turn on and Allow.
+2. Tap ⋯ (top right) > Settings > Alerts, tap the switch, then Allow.
 3. Tap Send a test. You should hear it ring.
 Stuck? Settings > Alerts > Something not working? has a fix for every problem.`;
 }
@@ -377,36 +365,36 @@ const STEPS_FN = () => ({
     ["Open the site in Safari", "Alerts on iPhone only work from the Home Screen app, and it has to be added from Safari.", copyBox(SETUP_LINK, "Link copied. Paste it in Safari")],
     ["Add it to your Home Screen", "Tap the Share button (the square with an arrow), scroll down, tap Add to Home Screen, then Add."],
     ["Open Pitch Room from the new icon", "Not from Safari. It opens full screen, like an app."],
-    ["Turn on alerts", "Come back here (Me › Settings › Alerts), tap Turn on, then Allow."],
+    ["Turn on alerts", "Come back here (More › Settings › Alerts), tap the switch at the top, then Allow."],
     ["Send a test", "Then lock the phone. Alerts arrive with your iPhone's sound."]],
     note: "Needs iOS 16.4 or newer (Settings › General › About)." },
   android: { name: "Android", steps: [
     ["Open the site in Chrome", "Other browsers on Android often don't ring.", copyBox(SETUP_LINK, "Link copied. Paste it in Chrome")],
     ["Add it to your Home screen (best)", "Tap ⋮ at the top right, then Add to Home screen or Install app."],
-    ["Turn on alerts", "Tap Turn on below, then Allow."],
+    ["Turn on alerts", "Tap the switch at the top of this page, then Allow."],
     ["Send a test", "Then close the app. Alerts ring with your phone's notification sound."]] },
   computer: { name: "Computer (Chrome or Edge)", steps: [
     ["Open the site in Chrome or Edge", "They ring even with every Pitch Room tab closed, as long as the browser is running.", copyBox(SETUP_LINK, "Link copied")],
-    ["Turn on alerts", "Tap Turn on below, then Allow in the box near the address bar."],
+    ["Turn on alerts", "Tap the switch at the top of this page, then Allow in the box near the address bar."],
     ["Send a test", "Then close the tab. Windows and Mac show it in the corner with a sound."],
     ["Keep it in the background", "Chrome: Settings › System › Continue running background apps when Chrome is closed: on."]] },
   macsafari: { name: "Mac (Safari)", steps: [
     ["Open the site in Safari", "Needs macOS 13 or newer. Chrome on Mac works too.", copyBox(SETUP_LINK, "Link copied")],
     ["Best: add it to the Dock", "File › Add to Dock. It then rings even when Safari is closed."],
-    ["Turn on alerts", "Tap Turn on below, then Allow."],
+    ["Turn on alerts", "Tap the switch at the top of this page, then Allow."],
     ["Send a test", "Alerts show at the top right of the screen."]] },
 });
 function blockedFix(kind) {
   const b = browserName();
   if (kind === "ios") return el("ol", { class: "fixsteps" }, el("li", {}, "Open the iPhone Settings app › Notifications › Pitch Room."), el("li", {}, "Turn on Allow Notifications, Sounds and Lock Screen."),
-    el("li", {}, "Not in the list? Delete the Pitch Room icon from your Home Screen, add it again from Safari, open it and tap Turn on."));
+    el("li", {}, "Not in the list? Delete the Pitch Room icon from your Home Screen, add it again from Safari, open it and tap the switch."));
   if (kind === "android") return el("ol", { class: "fixsteps" }, el("li", {}, "In Chrome, tap the icon left of the address › Permissions › Notifications › Allow."),
-    el("li", {}, "Or: phone Settings › Apps › Chrome (or Pitch Room) › Notifications › turn everything on."), el("li", {}, "Come back and tap Turn on."));
-  if (kind === "macsafari") return el("ol", { class: "fixsteps" }, el("li", {}, "Safari › Settings › Websites › Notifications."), el("li", {}, "Find mohammeddalajmiii-cyber.github.io and set it to Allow."), el("li", {}, "Reload this page and tap Turn on."));
+    el("li", {}, "Or: phone Settings › Apps › Chrome (or Pitch Room) › Notifications › turn everything on."), el("li", {}, "Come back and tap the switch."));
+  if (kind === "macsafari") return el("ol", { class: "fixsteps" }, el("li", {}, "Safari › Settings › Websites › Notifications."), el("li", {}, "Find mohammeddalajmiii-cyber.github.io and set it to Allow."), el("li", {}, "Reload this page and tap the switch."));
   const url = b === "Edge" ? "edge://settings/content/notifications" : b === "Firefox" ? "about:preferences#privacy" : "chrome://settings/content/notifications";
   return el("ol", { class: "fixsteps" }, el("li", {}, "Click the icon left of the address bar (ⓘ or the sliders) › Notifications › Allow, then reload."),
     el("li", {}, `Or paste this in a new ${b} tab and move this site from Not allowed to Allowed:`, copyBox(url, "Copied. Paste it in the address bar")),
-    el("li", {}, "Reload this page and tap Turn on."));
+    el("li", {}, "Reload this page and tap the switch."));
 }
 function soundFix(kind) {
   return el("ol", { class: "fixsteps" }, ...({
@@ -422,33 +410,34 @@ function pushSettings() {
   const perm = "Notification" in window ? Notification.permission : "unsupported";
   const kind = devKind(), showKind = pushGuide || kind, iosNeedsApp = kind === "ios" && !isHomeScreenApp();
   if (!pushServerState) setTimeout(pushServerCheck, 0);
-  const box = el("section", { class: "idea alertsetup" }, el("div", { class: "row" }, el("h3", {}, "Alerts on this device"), el("span", { class: "spacer" }),
-    el("span", { class: "mstat " + (pushOn && perm === "granted" ? "paid" : "due") }, pushOn && perm === "granted" ? "✓ On" : "Off")));
+  // the switch comes first; the rest is for checking, or for when something is wrong
+  const isOn = pushOn && perm === "granted", can = pushSupported() && perm !== "denied" && pushServerState !== "none";
+  const box = el("section", { class: "idea alertsetup" }, el("div", { class: "al-sw" }, el("div", { class: "al-t" }, el("h3", {}, "Alerts on this device"),
+      el("span", {}, pushBusy ? "One moment…" : isOn ? "On. It rings even when the site is closed." : can ? "Off. Turn it on, then choose Allow." : "Off. The line marked ! below says why.")),
+    el("button", { class: "al-switch", role: "switch", "aria-checked": String(isOn), "aria-label": "Alerts on this device", disabled: pushBusy || (!isOn && !can), onclick: () => isOn ? pushDisable() : pushEnable() }, el("i"))));
 
   // the checklist: each line says what's wrong and the one thing to do about it
   const srv = pushServerState, check = (ok, title, sub, ...act) => el("div", { class: "chk " + (ok === true ? "ok" : ok === false ? "bad" : "wait") },
     el("span", { class: "chk-i" }, ok === true ? "✓" : ok === false ? "!" : "•"), el("div", { class: "chk-t" }, el("b", {}, title), sub ? el("span", {}, sub) : null), act.length ? el("div", { class: "chk-a" }, ...act) : null);
   const list = el("div", { class: "chklist" });
   list.append(check(srv === "ok" ? true : srv === "checking" || !srv ? null : false, "Alert server",
-    srv === "ok" ? "Working. It rings phones and computers when the site is closed." : srv === "checking" || !srv ? "Checking…" : srv === "none" ? (isAdmin ? "Not set up yet. It's free and takes 5 minutes: see Set up the alert server below." : `Not set up yet. ${ADMIN_NAME} sets it up once for everyone.`)
-      : srv === "nokey" ? (isAdmin ? "The server has no key. Copy the server code again (step 3 below) and deploy it." : `The server needs fixing. Tell ${ADMIN_NAME}.`) : "Not answering right now. Check your internet, then try again.",
+    srv === "ok" ? "Working. It rings phones and computers when the site is closed." : srv === "checking" || !srv ? "Checking…" : srv === "none" ? (isAdmin ? "Not set up yet. It's free and takes 5 minutes: open More settings › Alert server." : `Not set up yet. ${ADMIN_NAME} sets it up once for everyone.`)
+      : srv === "nokey" ? (isAdmin ? "The server has no key. Copy the server code again (More settings › Alert server, step 3) and deploy it." : `The server needs fixing. Tell ${ADMIN_NAME}.`) : "Not answering right now. Check your internet, then try again.",
     srv === "down" ? el("button", { class: "btn small", onclick: () => { pushServerState = ""; render() } }, "Check again") : null));
   list.append(check(pushSupported() ? true : false, "This " + (kind === "ios" ? (isHomeScreenApp() ? "Home Screen app" : "browser") : "browser"),
-    pushSupported() ? browserName() + " can get alerts." : iosNeedsApp ? "On iPhone, alerts only work from the Home Screen app. Follow the iPhone steps below." : "This browser can't get alerts. Use Chrome or Edge (or Safari on iPhone and Mac)."));
+    pushSupported() ? browserName() + " can get alerts." : iosNeedsApp ? "On iPhone, alerts only work from the Home Screen app. Open How to set it up and follow the iPhone steps." : "This browser can't get alerts. Use Chrome or Edge (or Safari on iPhone and Mac)."));
   list.append(check(perm === "granted" ? true : perm === "denied" ? false : null, "Permission",
-    perm === "granted" ? "Allowed." : perm === "denied" ? "Blocked. See Blocked by mistake below to allow it again." : "Not asked yet. Tap Turn on and choose Allow."));
+    perm === "granted" ? "Allowed." : perm === "denied" ? "Blocked. See Blocked by mistake below to allow it again." : "Not asked yet. Tap the switch and choose Allow."));
   const devs = Object.keys((people[me] || {}).pushSubs || {}).length;
   list.append(check(pushOn ? true : null, "This device", pushOn ? `Connected. ${devs > 1 ? `You get alerts on ${devs} devices.` : "Do the same on your other phone or computer."}` : "Not connected yet.",
-    pushOn ? el("button", { class: "btn small primary", onclick: pushTest }, "Send a test")
-      : pushSupported() && perm !== "denied" && srv !== "none" ? el("button", { class: "btn small primary", disabled: pushBusy, onclick: () => pushEnable() }, pushBusy ? "Turning on…" : "Turn on") : null));
+    pushOn ? el("button", { class: "btn small primary", onclick: pushTest }, "Send a test") : null));
   box.append(list);
   box.append(el("div", { class: "row", style: "gap:8px" }, el("span", { class: "label", style: "flex:1 1 200px;text-transform:none;letter-spacing:0" }, "Turn it on once on each phone and computer you use."),
-    el("button", { class: "btn quiet small", onclick: () => { chimeAt = 0; pingCard({ title: realName(me) || "Pitch Room", who: me, sub: "now", text: "This is how a new alert looks and sounds", go: "" }); chime() } }, "Preview"),
-    pushOn ? el("button", { class: "btn quiet small", disabled: pushBusy, onclick: pushDisable }, "Turn off") : null));
+    el("button", { class: "btn quiet small", onclick: () => { chimeAt = 0; pingCard({ title: realName(me) || "Pitch Room", who: me, sub: "now", text: "This is how a new alert looks and sounds", go: "" }); chime() } }, "Preview")));
 
   // step by step for this kind of device (switchable, to help someone else)
   const STEPS = STEPS_FN(), g = STEPS[showKind];
-  box.append(el("details", { class: "setdetails", open: !pushOn }, el("summary", {}, el("b", {}, "How to set it up"), el("span", { class: "label" }, g.name)),
+  box.append(el("details", { class: "setdetails" }, el("summary", {}, el("b", {}, "How to set it up"), el("span", { class: "label" }, g.name)),
     el("div", { class: "seg seg-sm", role: "group", "aria-label": "Device", style: "margin-bottom:10px;flex-wrap:wrap" }, Object.entries(STEPS).map(([k, v]) => el("button", { "aria-pressed": String(showKind === k), onclick: () => { pushGuide = k; render() } }, v.name.replace(" (Chrome or Edge)", "").replace(" or iPad", "")))),
     el("ol", { class: "setsteps" }, g.steps.map(([t, d, extra]) => el("li", {}, el("b", {}, t), el("span", {}, d), extra || null))),
     g.note ? el("p", { class: "label", style: "margin:0;text-transform:none;letter-spacing:0" }, g.note) : null));
@@ -461,7 +450,7 @@ function pushSettings() {
     ["sound", "It arrives but makes no sound", () => soundFix(kind)],
     ["stopped", "It worked before, then stopped", () => el("ol", { class: "fixsteps" }, el("li", {}, "Open Pitch Room once: it reconnects by itself when it can."), el("li", {}, "If not, tap Reconnect this device in The test didn't arrive."),
       el("li", {}, "Getting alerts on an old phone you don't use? Keep only this device, then turn alerts on again on the others.", el("div", { class: "row", style: "margin-top:6px" }, el("button", { class: "btn small", onclick: pushOnlyThisDevice }, "Keep only this device"))))],
-    ["ios", "iPhone: there's no Turn on button", () => el("ol", { class: "fixsteps" }, el("li", {}, "You're in Safari, not the Home Screen app. Follow the iPhone steps above."), el("li", {}, "Update iOS if it's older than 16.4."))],
+    ["ios", "iPhone: the switch doesn't work", () => el("ol", { class: "fixsteps" }, el("li", {}, "You're in Safari, not the Home Screen app. Follow the iPhone steps above."), el("li", {}, "Update iOS if it's older than 16.4."))],
   ];
   box.append(el("details", { class: "setdetails" }, el("summary", {}, el("b", {}, "Something not working?"), el("span", { class: "label" }, "Quick fixes")),
     el("div", { class: "fixlist" }, fixes.map(([k, t, body]) => el("div", { class: "fix" + (pushFix === k ? " open" : "") },
@@ -475,30 +464,36 @@ function pushSettings() {
     el("div", { class: "row", style: "margin-top:8px" }, el("span", { class: "label", style: "flex:1 1 200px;text-transform:none;letter-spacing:0" }, "Send this to anyone who isn't on yet:"),
       el("button", { class: "btn small", onclick: () => copyText(teamSetupMessage(), "Message copied. Paste it in WhatsApp or the chat") }, "Copy setup message"))));
 
-  // the one-time server setup (admin only)
-  if (isAdmin) {
+  return box;
+}
+// the one-time server setup, on its own page under More settings (admin only)
+function pushServerSettings() {
+  const srv = pushServerState; if (!srv) setTimeout(pushServerCheck, 0);
+  const box = el("section", { class: "idea alertsetup" }, el("div", { class: "row" }, el("h3", {}, "Is it working?"), el("span", { class: "spacer" }),
+    el("span", { class: "mstat " + (srv === "ok" ? "paid" : "due") }, srv === "ok" ? "✓ Working" : !srv || srv === "checking" ? "Checking…" : srv === "none" ? "Not set up" : srv === "nokey" ? "Needs its key" : "Not answering")));
+  {
     const inp = el("input", { class: "noteinput", style: "flex:1 1 240px", placeholder: "https://pitch-room-push.yourname.workers.dev", "aria-label": "Alert server address", value: pushUrl });
     const save = async () => {
       let v = inp.value.trim().replace(/\/+$/, ""); if (v && !/^https?:\/\//.test(v)) v = "https://" + v;
       if (v && !/^https:\/\/[^\s]+$/.test(v)) { toast("That should start with https://"); return }
       if (v) { try { const j = await (await fetch(v + "/key", { cache: "no-store" })).json(); if (!j.key) { toast(j.error === "This server has no key yet" ? "The server has no key. Copy the code from step 3 again, paste it and Deploy" : "That address answered, but it isn't the alert server", 5000); return } } catch { toast("Couldn't reach a server at that address. Check it was deployed, and copy the address exactly", 5000); return } }
-      await write(() => setDoc(doc(db, "meta", "push"), { url: v, by: me, at: Date.now() }, { merge: true }), v ? "Alert server connected. Now tap Turn on" : "Alert server removed");
+      await write(() => setDoc(doc(db, "meta", "push"), { url: v, by: me, at: Date.now() }, { merge: true }), v ? "Alert server connected. Now turn alerts on in Settings › Alerts" : "Alert server removed");
       pushServerState = ""; render();
     };
     const getCode = async () => { if (pushCodeBusy) return; pushCodeBusy = true; render();
       try { const code = await pushWorkerCode(); await copyText(code, "Server code copied. Paste it in Cloudflare (step 4)") }
       catch { toast("Couldn't make the code. Check your internet and try again", 4500) } finally { pushCodeBusy = false; render() } };
     const dl = async () => { try { const code = await pushWorkerCode(); const a = el("a", { href: URL.createObjectURL(new Blob([code], { type: "text/javascript" })), download: "pitch-room-push-worker.js" }); document.body.append(a); a.click(); a.remove() } catch { toast("Couldn't make the file") } };
-    box.append(el("details", { class: "setdetails", open: srv === "none" || srv === "nokey" }, el("summary", {}, el("b", {}, "Set up the alert server"), el("span", { class: "label" }, srv === "ok" ? "Done ✓ · only you see this" : "Once, for the whole team · only you see this")),
+    box.append(el("details", { class: "setdetails", open: srv === "none" || srv === "nokey" }, el("summary", {}, el("b", {}, "Set up the alert server"), el("span", { class: "label" }, srv === "ok" ? "Done ✓" : "About 5 minutes, once")),
       el("ol", { class: "setsteps" },
         el("li", {}, el("b", {}, "Make a free Cloudflare account"), el("span", {}, "Free plan is plenty (100,000 alerts a day)."), el("a", { class: "btn small", href: "https://dash.cloudflare.com/sign-up", target: "_blank", rel: "noopener noreferrer" }, "Open Cloudflare")),
         el("li", {}, el("b", {}, "Create a Worker"), el("span", {}, "Workers & Pages › Create › Create Worker (Start with Hello World). Name it:"), copyBox("pitch-room-push", "Name copied"), el("span", {}, "Then click Deploy.")),
         el("li", {}, el("b", {}, "Copy the server code"), el("span", {}, "It comes with your own secret key already filled in. Don't share it or put it on GitHub."),
-          el("div", { class: "row", style: "gap:6px" }, el("button", { class: "btn small primary", disabled: pushCodeBusy, onclick: getCode }, pushCodeBusy ? "Making it…" : "Copy server code"), el("button", { class: "btn small quiet", onclick: dl }, "Download it instead"))),
+          el("div", { class: "row", style: "gap:6px" }, el("button", { class: "btn small primary", disabled: pushCodeBusy, onclick: getCode }, pushCodeBusy ? busyLabel("Making it…") : "Copy server code"), el("button", { class: "btn small quiet", onclick: dl }, "Download it instead"))),
         el("li", {}, el("b", {}, "Paste it into the Worker"), el("span", {}, "Click Edit code, select everything and delete it, paste, then click Deploy.")),
         el("li", {}, el("b", {}, "Paste the Worker's address here"), el("span", {}, "It's shown on the Worker's page, like https://pitch-room-push.yourname.workers.dev"),
           el("div", { class: "row", style: "gap:8px" }, inp, el("button", { class: "btn small primary", onclick: save }, "Save and test"))),
-        el("li", {}, el("b", {}, "Turn it on and tell the team"), el("span", {}, "Tap Turn on above, send a test, then copy the setup message in Who gets alerts and send it to everyone."))),
+        el("li", {}, el("b", {}, "Turn it on and tell the team"), el("span", {}, "In Settings › Alerts, turn it on and send a test. Then copy the setup message in Who gets alerts and send it to everyone."))),
       el("p", { class: "label", style: "margin:0;text-transform:none;letter-spacing:0" }, "Copying the code again on this device gives the same key. If you copy it on another device, everyone's alerts reconnect by themselves the next time they open the site.")));
     box.append(timedSetup(getCode, dl, srv === "ok"));
   }
@@ -516,17 +511,17 @@ async function timedCheck() {
   timedState = { ready, version, last }; render();
 }
 function timedSetup(getCode, dl, serverOk) {
-  if (!serverOk) return el("details", { class: "setdetails" }, el("summary", {}, el("b", {}, "Timed alerts"), el("span", { class: "label" }, "After the alert server · only you see this")),
+  if (!serverOk) return el("details", { class: "setdetails" }, el("summary", {}, el("b", {}, "Timed alerts"), el("span", { class: "label" }, "After the alert server")),
     el("p", { style: "margin:0;font-size:14px" }, "Meeting reminders, late payments and a 9 AM note about tasks due today, even when nobody has Pitch Room open. Set up the alert server above first, then come back here."));
   timedCheck();
   const st = timedState, running = st && st.ready && st.last && Date.now() - st.last < 40 * 60e3;
   const label = !st ? "Checking…" : running ? `Running ✓ last check ${ago(st.last)}` : st.ready ? "Almost: add the timer (step 4)" : st.version ? "Next: steps 2 to 4" : "Start with step 1";
-  return el("details", { class: "setdetails", open: !!st && !running }, el("summary", {}, el("b", {}, "Timed alerts"), el("span", { class: "label" }, label + " · only you see this")),
+  return el("details", { class: "setdetails", open: !!st && !running }, el("summary", {}, el("b", {}, "Timed alerts"), el("span", { class: "label" }, label)),
     el("p", { style: "margin:0 0 8px;font-size:14px" }, "Meeting reminders the evening before and 1 hour before, late client payments for planners (once a week each), and a 9 AM note to anyone with tasks due today. They ring phones even when nobody has Pitch Room open. About 10 minutes, once, on a computer."),
     st && !running ? el("div", { class: "row", style: "gap:8px;margin:0 0 8px;flex-wrap:wrap" }, [["New server code", !!st.version], ["Firebase key", !!st.ready], ["Timer running", !!running]].map(([t, ok]) => el("span", { class: "chip", style: ok ? "background:var(--accent-soft);color:var(--accent)" : "" }, (ok ? "✓ " : "○ ") + t))) : null,
     el("ol", { class: "setsteps" },
       el("li", {}, el("b", {}, "Paste the new server code"), el("span", {}, "Same as before: copy it, then in Cloudflare open the Worker › Edit code, replace everything and Deploy. The key stays the same, so nobody has to turn alerts on again."),
-        el("div", { class: "row", style: "gap:6px" }, el("button", { class: "btn small primary", disabled: pushCodeBusy, onclick: getCode }, pushCodeBusy ? "Making it…" : "Copy server code"), el("button", { class: "btn small quiet", onclick: dl }, "Download it instead"))),
+        el("div", { class: "row", style: "gap:6px" }, el("button", { class: "btn small primary", disabled: pushCodeBusy, onclick: getCode }, pushCodeBusy ? busyLabel("Making it…") : "Copy server code"), el("button", { class: "btn small quiet", onclick: dl }, "Download it instead"))),
       el("li", {}, el("b", {}, "Get a key from Firebase"), el("span", {}, "Firebase › Project settings › Service accounts › Generate new private key. A small file downloads. It opens your database, so keep it private and never put it on GitHub."),
         el("a", { class: "btn small", href: "https://console.firebase.google.com/project/the-office-ab723/settings/serviceaccounts/adminsdk", target: "_blank", rel: "noopener noreferrer" }, "Open Firebase")),
       el("li", {}, el("b", {}, "Give the key to the Worker"), el("span", {}, "Cloudflare › your Worker › Settings › Variables and Secrets › Add. Type: Secret. Name:"), copyBox("FIREBASE_SA", "Name copied"), el("span", {}, "Value: open the downloaded file, copy all of it and paste. Then Deploy, and delete the file from your computer.")),

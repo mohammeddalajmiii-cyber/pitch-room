@@ -60,6 +60,35 @@ const monthOf = d => (d || "").slice(0, 7);
 function addMonths(ym, n) { const [y, m] = ym.split("-").map(Number); const d = new Date(y, m - 1 + n, 1); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}` }
 function monthsBetween(a, b) { const [y1, m1] = a.split("-").map(Number), [y2, m2] = b.split("-").map(Number); return (y2 - y1) * 12 + (m2 - m1) }
 
+// ---- deals paid again and again: the same payment every few days, weeks or months (money.every + money.unit) ----
+// For a set number of payments (money.installments) or until we stop (money.open). money.amount is each payment; when
+// it's missing, money.price is split into equal payments.
+const isRepeat = m => !!m && m.type === "installments" && Number(m.every) > 0;
+const REPEAT_MAX = 600;
+// the date of payment i (0 is the first). Months keep the same day, or the month's last day when it's shorter.
+function repeatDate(start, every, unit, i) {
+  const [y, mo, d] = start.split("-").map(Number), k = every * i;
+  const x = unit === "month" ? new Date(Date.UTC(y, mo - 1 + k, Math.min(d, new Date(Date.UTC(y, mo + k, 0)).getUTCDate()))) : new Date(Date.UTC(y, mo - 1, d + k * (unit === "week" ? 7 : 1)));
+  return x.toISOString().slice(0, 10);
+}
+// how many payments fit in a stretch of time, like every 1 week for 3 months
+function repeatCount(start, every, unit, n, nUnit) {
+  const end = repeatDate(start, n, nUnit, 1); let c = 0;
+  while (c < REPEAT_MAX && repeatDate(start, every, unit, c) < end) c++;
+  return Math.max(1, c);
+}
+function repeatRows(m, today, received) {
+  const start = m.startDate || today, every = Math.max(1, Math.round(Number(m.every))), unit = m.unit || "month", open = !!m.open;
+  const N = open ? 0 : Math.max(1, Math.round(Number(m.installments) || 1)), each = toP(m.amount) || (N ? Math.floor(toP(m.price) / N) : 0);
+  const upTo = d => { let c = 0; while (c < REPEAT_MAX && repeatDate(start, every, unit, c) <= d) c++; return c };
+  const stopped = m.stage === "ended", paid = each ? Math.ceil(received / each) : 0;
+  let n = open ? Math.max(upTo(stopped ? m.endedDate || today : today), stopped ? paid : Math.floor(each ? received / each : 0)) + (stopped ? 0 : 1)   // the next one always shows
+    : stopped && m.endedDate ? Math.min(N, Math.max(upTo(m.endedDate), paid)) : N;
+  n = Math.min(REPEAT_MAX, n);
+  const rows = Array.from({ length: n }, (_, i) => ({ date: repeatDate(start, every, unit, i), amt: !m.amount && i === N - 1 ? toP(m.price) - each * (N - 1) : each, label: `Payment ${i + 1}` + (open ? "" : ` of ${N}`) }));
+  return { rows, open, N, each, every, unit, start, total: rows.reduce((a, x) => a + x.amt, 0) };
+}
+
 // Split an amount by percentage shares; leftover piasters go to the biggest share so nothing is lost.
 function splitByShares(amount, shares) {
   const ids = Object.keys(shares || {}).filter(u => Number(shares[u]) > 0);
@@ -76,7 +105,9 @@ function splitByShares(amount, shares) {
 function computeMoney(p, todayStr, rules, opts) {
   const m0 = p.money || {}, R = { ...MONEY_DEFAULTS, ...(rules || {}) };
   // a deal in phases (one-time only): the price is the agreed phases added up, the plan is their payments in order
-  const phased = isPhased(m0), m = phased ? { ...m0, price: phasesPrice(m0) } : m0;
+  // (and a repeating deal's price is its payments added up)
+  const phased = isPhased(m0), rep = isRepeat(m0) ? repeatRows(m0, todayStr, Object.values(p.payments || {}).reduce((a, x) => a + (x && x.amount != null ? toP(x.amount) : 0), 0)) : null;
+  const m = phased ? { ...m0, price: phasesPrice(m0) } : rep ? { ...m0, price: rep.total / 100, installments: rep.rows.length } : m0;
   const fundPct = m.fundCustom && m.fundPct != null ? Number(m.fundPct) : R.fundPct;
   // who brought the client: one or several people share the finder's fee; "the team" puts it in the fund
   const finders = m.finderTeam ? [] : (Array.isArray(m.finders) ? m.finders : (m.finder ? [m.finder] : [])).filter(Boolean);
@@ -102,6 +133,11 @@ function computeMoney(p, todayStr, rules, opts) {
     flow: { costs: 0, partner: 0, fund: 0, finder: 0, shares: 0 }, planned: false, planOff: 0,
     byTasks, byFund, holding, holdAmt: 0, tasks: {}, taskHeld: 0, priced: 0, pricedOver: false,
     byPoints, finderCase: null, points: null };
+  // a fee that repeats is like a monthly fee: the finder's fee is on the first months only
+  const feeMonth = d => !rep || !m0.amount || monthsBetween(monthOf(rep.start), monthOf(d || todayStr)) < R.finderMonths;
+  // all the money the deal will bring, after costs: [with the finder's fee, without it]
+  const wholeParts = whole => { const net = Math.max(0, whole - res.costsTotal); if (!rep || !m0.amount) return [net, 0]; const first = Math.min(net, Math.max(0, Math.round(rep.rows.filter(x => feeMonth(x.date)).reduce((a, x) => a + x.amt, 0) * dealRate) - res.costsTotal)); return [first, net - first] };
+  if (rep) res.repeat = { open: rep.open, count: rep.N, each: rep.each, every: rep.every, unit: rep.unit, start: rep.start, last: rep.open || !rep.rows.length ? "" : rep.rows[rep.rows.length - 1].date };
   const person = u => res.people[u] || (res.people[u] = { earned: 0, back: 0, paid: 0, balance: 0 });
   // deals in phases: what came in, went to the fund and went to each person, phase by phase
   res.parts = {};
@@ -170,7 +206,7 @@ function computeMoney(p, todayStr, rules, opts) {
       let used = 0;
       takes.forEach(([b, take], i) => {
         const part = i === takes.length - 1 ? inEGP - used : Math.round(inEGP * take / amt); used += part;
-        fundInto(b.part, () => splitProfit(reimburse(part), null, true, null, rest => { b.pot += rest }));
+        fundInto(b.part, () => splitProfit(reimburse(part), null, feeMonth(x.date), null, rest => { b.pot += rest }));
       });
     }
     // what each task gets from its payment's money
@@ -192,7 +228,7 @@ function computeMoney(p, todayStr, rules, opts) {
     // what it looks like when the client has paid everything and every task is done (assuming no more costs)
     const pv = { fund: 0, finderAmt: 0, unassigned: 0, people: {}, flow: { costs: 0, partner: 0, fund: 0, finder: 0, shares: 0 } };
     const whole = Math.round(total * dealRate); pv.whole = whole; pv.flow.costs = Math.min(whole, res.costsTotal);
-    let net = 0; splitProfit(Math.max(0, whole - res.costsTotal), null, true, pv, rest => { net = rest });
+    let net = 0; wholeParts(whole).forEach((v, i) => splitProfit(v, null, !i, pv, rest => { net += rest }));
     const sumAmt = buckets.reduce((a, b) => a + b.amt, 0) || 1;
     for (const b of buckets) {
       const pot = Math.floor(net * b.amt / sumAmt); let given = 0;
@@ -262,12 +298,12 @@ function computeMoney(p, todayStr, rules, opts) {
     for (const [u, v] of Object.entries(weights(tl, true))) if (u !== "__nobody") pp(u).estPts = v;
 
     if (type !== "monthly") {
-      for (const x of payments) P.pot += cut(reimburse(egp(x)), true);
+      for (const x of payments) P.pot += cut(reimburse(egp(x)), feeMonth(x.date));
       P.value = share(P.pot, weights(tl, false));
       // when the client has paid everything and every sized task is done (assuming no more costs)
       const pv = { fund: 0, finderAmt: 0, unassigned: 0, partner: 0, people: {}, flow: { costs: 0, partner: 0, fund: 0, finder: 0, shares: 0 } };
       const whole = Math.round(toP(m.price) * dealRate); pv.whole = whole; pv.flow.costs = Math.min(whole, res.costsTotal);
-      const restAll = cut(Math.max(0, whole - res.costsTotal), true, pv);
+      const restAll = wholeParts(whole).reduce((a, v, i) => a + cut(v, !i, pv), 0);
       P.estValue = share(restAll, weights(tl, true), pv);
       res.preview = pv;
     } else {
@@ -304,7 +340,7 @@ function computeMoney(p, todayStr, rules, opts) {
     pointsSplit();
   } else if (byFund) {
     res.expected = type === "monthly" ? 0 : toP(m.price);
-    for (const x of payments) splitProfit(reimburse(egp(x)), null, true);
+    for (const x of payments) splitProfit(reimburse(egp(x)), null, feeMonth(x.date));
   } else if (type === "one" && phased) {
     // in phases, by % shares: each phase's money is split once that phase is fully paid
     res.expected = toP(m.price);
@@ -343,7 +379,7 @@ function computeMoney(p, todayStr, rules, opts) {
     const startM = m.startMonth || monthOf(todayStr);
     for (const x of payments) {
       const avail = reimburse(egp(x));
-      let shares = m.shares, withFinder = true;
+      let shares = m.shares, withFinder = feeMonth(x.date);
       if (x.kind === "monthly") {
         shares = (m.monthShares || {})[x.month] || m.monthlyShares || m.shares;
         withFinder = monthsBetween(startM, x.month || startM) < R.finderMonths;
@@ -375,6 +411,14 @@ function computeMoney(p, todayStr, rules, opts) {
       res.schedule.push({ label: mm, month: mm, expected: fee, received: got, status: got >= fee ? "paid" : pastDue(mm) ? "late" : mm === nowM ? "due" : "upcoming" });
     }
     res.expected = res.schedule.filter(s => s.status !== "upcoming").reduce((s, x) => s + x.expected, 0);
+  } else if (rep) {
+    // the same payment again and again: money fills them in order, and one is late the day after its date
+    let pool = res.received;
+    for (const x of rep.rows) { const got = Math.min(pool, x.amt); pool -= got;
+      res.schedule.push({ label: x.label, month: monthOf(x.date), date: x.date, expected: x.amt, received: got, status: got >= x.amt ? "paid" : x.date < todayStr ? "late" : monthOf(x.date) === nowM ? "due" : "upcoming" }) }
+    // with no end, what's expected is what has come due so far
+    res.expected = rep.open ? res.schedule.filter(s => s.date <= todayStr || s.status === "paid").reduce((a, s) => a + s.expected, 0) : rep.total;
+    if (rep.open) { res.preview = null; if (res.points) res.points.estValue = 0; if (proposal) res.expected = 0 }
   } else if (type === "installments" && toP(m.price) > 0) {
     const n = Math.max(1, Number(m.installments) || 1), total = toP(m.price), each = Math.floor(total / n), startM = m.startMonth || nowM;
     let pool = payments.reduce((s, x) => s + toP(x.amount), 0);

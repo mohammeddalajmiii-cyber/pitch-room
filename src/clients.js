@@ -83,20 +83,21 @@ function clientTeamSubs() {
   ];
 }
 function clientAlerts(add) {
-  for (const p of cPosts) if (!p.team) { const cp = cpOf(p.pid); add("cpost:" + p.id, p.at, null, `${p.name || "A client"} (${cp ? cp.title : "client"}): ${(p.text || "").slice(0, 80)}`, "project-" + p.pid) }
-  for (const t of cTasks) if (t.done && t.doneAt) { const cp = cpOf(t.pid); add("ptask:" + t.id, t.doneAt, null, `${t.name || t.email} finished "${t.text}"${cp ? " on " + cp.title : ""}`, "project-" + t.pid) }
+  for (const p of cPosts) if (!p.team) { const cp = cpOf(p.pid); add("cpost:" + p.id, p.at, null, `Message from ${(p.name || "a client").split(" ")[0]}${cp ? ", " + cp.title : ""}`, p.text, "project-" + p.pid) }
+  for (const t of cTasks) if (t.done && t.doneAt) { const cp = cpOf(t.pid); add("ptask:" + t.id, t.doneAt, null, `${(t.name || "A partner").split(" ")[0]} finished a task`, t.text + (cp ? ", " + cp.title : ""), "project-" + t.pid) }
 }
 
 function saveCP(p, data, ok) {
   const cp = cpOf(p.id);
   const base = cp ? {} : { title: p.title, clients: [], partners: [], stage: 0, stages: CSTAGES, progress: 0, next: {}, links: {}, createdAt: Date.now(), createdBy: me };
-  return write(() => setDoc(doc(db, "cprojects", p.id), { ...base, ...data, updatedAt: Date.now() }, { merge: true }), ok);
+  return write(() => setDoc(doc(db, "cprojects", p.id), { ...base, ...(cp && cp.off && (data.clients || []).length ? { off: false } : {}), ...data, updatedAt: Date.now() }, { merge: true }), ok);   // letting someone in turns the page on
 }
 
 function renderShare(box, p) {
-  const cp = cpOf(p.id), cName = clientOf(p), client = cName || "the client";
+  // a page that was turned off keeps its settings, but shows as off until it's turned on again
+  const cpAll = cpOf(p.id), isOff = !!(cpAll && cpAll.off), cp = isOff && shareTab === "status" ? null : cpAll, cName = clientOf(p), client = cName || "the client";
   const kick = (t, ...extra) => el("div", { class: "ptab-h" }, el("h2", {}, el("span", { class: "kick", "aria-hidden": "true" }), t), el("span", { class: "spacer" }), ...extra);
-  if (!cp && shareTab !== "status") shareTab = "status";
+  if (!cpAll && shareTab !== "status") shareTab = "status";
   // messages, partners and partner tasks open on their own, with a way back to the Client tab
   if (shareTab !== "status") box.append(el("button", { class: "pp-back cv-back", onclick: () => { shareTab = "status"; render() } }, nIc("back"), "Client"));
 
@@ -108,7 +109,9 @@ function renderShare(box, p) {
     const sent = !!(cp && cp.linkSentAt);
     const page = el("section", { class: "idea cvpage1" }, el("div", { class: "row" }, el("h3", {}, cName ? `${cName}'s page` : "The client's page"), el("span", { class: "spacer" }),
       el("span", { class: "cvchip" + (cp && emails.length && sent ? " ok" : "") }, !cp ? "Off" : !emails.length ? "Nobody can open it yet" : sent ? "Sent " + ago(cp.linkSentAt) : "Not sent yet")));
-    if (!cp) page.append(el("p", {}, `A page where ${client} follows this project: progress, payments and files you share. They never see your tasks, chat, money or other projects.`),
+    if (isOff) page.append(el("p", {}, "It's off, so the client can't open it. Everything you set is kept."),
+      el("div", { class: "row" }, el("button", { class: "btn primary", onclick: () => { const back = cpAll.clientsOff || []; saveCP(p, { off: false, clients: back, clientsOff: [] }, back.length ? "Their page is on again. The same people can open it" : "Their page is on. Now give someone access below") } }, "Turn it on again")));
+    else if (!cp) page.append(el("p", {}, `A page where ${client} follows this project: progress, payments and files you share. They never see your tasks, chat, money or other projects.`),
       el("div", { class: "row" }, el("button", { class: "btn primary", onclick: () => saveCP(p, {}, "Their page is on. Now give someone access below") }, "Turn on their page")));
     else {
       const live0 = { ...cp, ...clientLive(p, cp) };
@@ -122,6 +125,12 @@ function renderShare(box, p) {
           emails.length ? el("button", { class: "btn", onclick: async () => { try { await navigator.clipboard.writeText(msg); toast("Message copied with the link") } catch { toast(SITE_LINK, 5000) } markSent() } }, "Copy the message") : null,
           el("button", { class: "btn", "aria-expanded": String(pvOpen), onclick: () => { cvOpen[p.id] = pvOpen ? "" : "preview"; render() } }, pvOpen ? "Close the preview" : "Open full preview")),
         emails.length ? null : el("p", { class: "label", style: "margin:0" }, "Give someone access below, then send them the link."));
+      // nobody is on the list while it's off, so the database itself refuses them
+      const turnOff = () => { cvOpen[p.id] = ""; saveCP(p, { off: true, clients: [], clientsOff: emails }, "Their page is off") };
+      const asking = cvOpen[p.id] === "off";
+      page.append(asking ? el("div", { class: "cv-off ask" }, el("span", {}, `Turn it off? ${emails.length === 1 ? "1 person" : emails.length + " people"} won't be able to open it.`),
+          el("button", { class: "btn small", onclick: () => { cvOpen[p.id] = ""; render() } }, "Keep it on"), el("button", { class: "btn small danger-btn", onclick: turnOff }, "Turn off"))
+        : el("div", { class: "cv-off" }, el("button", { class: "linkbtn lnk", onclick: () => { if (!emails.length) return turnOff(); cvOpen[p.id] = "off"; render() } }, "Turn off this page")));
       if (pvOpen) page.append(el("div", { class: "cvpreview" }, el("div", { class: "cvbar" }, el("span", { class: "cvdots" }, el("i"), el("i"), el("i")), el("span", {}, `What ${first || client} sees, live`)),
         el("div", { class: "cvpage" }, ...clientPage(live0, { first, preview: true, posts: cPosts.filter(x => x.pid === p.id) }))));
     }
@@ -140,7 +149,7 @@ function renderShare(box, p) {
       const e = c.email ? lower(c.email) : "", has = !!e && emails.includes(e);
       const sure = delContact === c.id;
       const remove = () => { if (!sure) { delContact = c.id; render(); return } delContact = null;
-        write(() => upd(p.id, { ["contacts." + c.id]: DEL() }), `${c.name} removed`); if (has) saveCP(p, { clients: emails.filter(x => x !== e) }, null) };
+        write(() => upd(p.id, { ["contacts." + c.id]: DEL() }), `${c.name} removed`); if (has) saveCP(p, { clients: emails.filter(x => x !== e) }, null); else if (isOff && e) saveCP(p, { clientsOff: (cpAll.clientsOff || []).filter(x => lower(x) !== e) }, null) };
       const editing = cpEmailFor === c.id;
       const inp = editing ? el("input", { id: "cvc-email-" + c.id, class: "noteinput", type: "email", placeholder: "Their Google email", autocomplete: "off", value: c.email || "" }) : null;
       if (inp) inp.addEventListener("keydown", ev => { if (ev.key === "Enter") { ev.preventDefault(); giveAccess(c, lower(inp.value)) } });
@@ -157,7 +166,9 @@ function renderShare(box, p) {
     box.append(kick(cName ? `People at ${cName}` : "People at the client"), el("section", { class: "idea cvpeople" }, rows.length ? rows : el("p", {}, "Nobody yet. Add the people you deal with, like the owner."),
       addContactFor === "client:" + p.id ? addContactForm(p) : el("button", { class: "linkbtn mq-add", onclick: () => { addContactFor = "client:" + p.id; render(); setTimeout(() => { const n = document.getElementById("mc-name"); if (n) n.focus() }, 40) } }, `+ Add a person from ${client}`)),
       el("p", { class: "label cv-note" }, "The same people show up when you set a meeting."));
-    if (!cp) return;
+    if (!cp) { const np = ((cpAll || {}).partners || []).length;   // partners on the project still see it, so they stay in reach
+      if (np) box.append(el("section", { class: "setgroup cvmore" }, el("div", { class: "setlist2" }, el("button", { class: "setrow2", onclick: () => { shareTab = "people"; render(); scrollTo(0, 0) } }, el("span", { class: "setrow2-name" }, "Partners on this project"), el("span", { class: "setrow2-val" }, String(np)), el("span", { class: "chev2", "aria-hidden": "true" }, "›")))));
+      return }
     const sh = cvShow(cp), live = { ...cp, ...clientLive(p, cp) }, open = cvOpen[p.id] || "";
     const setShow = (k, v) => saveCP(p, { show: { ...sh, [k]: v }, ...(k === "pay" ? { showPay: v, ...(v ? {} : { pay: null }) } : {}) }, v ? "The client sees it now" : "Hidden from the client");
     const toggle = k => { cvOpen[p.id] = open === k ? "" : k; render() };
@@ -306,7 +317,7 @@ function renderClient() {
   const first = (myProfile && myProfile.name || "").split(" ")[0];
   const cp = myCP.find(c => c.id === cSel);
   if (myCP.length > 1) box.append(el("div", { class: "seg seg-wide", role: "group", "aria-label": "Your projects", style: "margin:12px 0" }, myCP.map(c => el("button", { "aria-pressed": String(c.id === cSel), onclick: () => { cSel = c.id; render() } }, c.title))));
-  if (!cp) { box.append(el("h1", { class: "c-hello" }, first ? `Hi ${first}` : "Hi"), el("div", { class: "empty" }, "Loading your project…")); return }
+  if (!cp) { box.append(el("h1", { class: "c-hello" }, first ? `Hi ${first}` : "Hi"), skelPage("Loading your project")); return }
   box.append(...clientPage(cp, { first, posts: myCPosts[cp.id] || [] }),
     chatComposer("c-msg", "Message the Ardent Creative Studios team", t => write(() => setDoc(doc(db, "cposts", uid()), { pid: cp.id, by: me, name: myProfile.name, photo: myProfile.photo || "", team: false, text: t, at: Date.now() }))),
     el("div", { class: "row", style: "margin-top:22px" }, el("span", { class: "label", style: "text-transform:none;letter-spacing:0" }, "Signed in as " + (myProfile.email || "")), el("span", { class: "spacer" }),
@@ -397,9 +408,9 @@ function accessSection() {
         : el("span", { class: "label" }, "No projects yet."))
       : null;
   const what = { team: "Sees everything: ideas, projects, chat, money and partners.", creator: "A team member who can also change Pitch Room itself: features, fixes and design. They get its code on GitHub. Money, the team list and database rules stay yours.", partner: "Sees only their group's numbers, updates and info, plus projects you add them to.", client: "Sees only their project's progress, next step, files and updates." }[accessRole];
-  const sec = el("section", { class: "idea" }, el("div", { class: "row" }, el("h3", {}, "People and access"), el("span", { class: "spacer" }), el("span", { class: "label" }, "Only you see this")),
+  const sec = el("section", { class: "idea" }, el("div", { class: "row" }, el("h3", {}, "Add someone"), el("span", { class: "spacer" }), el("span", { class: "label" }, "Only you see this")),
     el("p", { style: "margin:0;font-size:14px" }, "Everyone signs in on the same link with Google, using exactly the email you add here. What they see depends on who they are."),
-    el("div", { class: "seg seg-wide", role: "group", "aria-label": "Add as" }, ["team", "creator", "partner", "client"].map(r => el("button", { "aria-pressed": String(accessRole === r), onclick: () => { accessRole = r; render() } }, ROLE_NAME[r]))),
+    el("div", { class: "seg seg-wide", role: "group", "aria-label": "Add as" }, ["team", "creator", "partner", "client"].map(r => el("button", { "aria-pressed": String(accessRole === r), onclick: () => { accessRole = r; render() } }, r === "team" ? "Team" : ROLE_NAME[r]))),
     el("p", { class: "label", style: "margin:0;text-transform:none;letter-spacing:0" }, what),
     em, accessRole === "partner" ? nm : null, pick,
     el("div", { class: "row" }, el("span", { class: "spacer" }), el("button", { class: "btn primary", onclick: add }, "Add " + ROLE_NAME[accessRole].toLowerCase())));
@@ -416,7 +427,7 @@ function accessSection() {
         (c.github || "") ? el("button", { class: "btn small quiet", onclick: () => copyText(c.github, "Username copied") }, "Copy @" + c.github) : null,
         el("span", { class: "spacer" }), el("button", { class: "btn small quiet", onclick: () => { creatorStep = null; render() } }, "Done"))));
   }
-  if (!teamLoaded) sec.append(el("p", { class: "label" }, "Loading…"));
+  if (!teamLoaded) sec.append(skelRows(3));
 
   const joined = new Set(Object.values(people).map(p => (p.email || "").toLowerCase()).filter(Boolean));
   const row = (key, label, badge, onRemove, locked) => el("div", { class: "teamrow" }, el("span", { class: "teammail" }, label), badge,
@@ -451,11 +462,11 @@ function accessSection() {
 function payOf(p) {
   if (!p.money || p.money.stage === "proposal") return null;
   const r = moneyOf(p), m = p.money, nowM = thisMonth();
-  const items = r.schedule.filter(x => x.label !== "Total").slice(-8).map(x => ({ label: x.label.match(/^\d{4}-\d{2}$/) ? monthLabel(x.label) : x.label, amount: x.expected, status: x.status }));
+  const items = (r.repeat ? payWindow(r.schedule) : r.schedule.filter(x => x.label !== "Total").slice(-8)).map(x => ({ label: r.repeat ? fmtDate(x.date) : x.label.match(/^\d{4}-\d{2}$/) ? monthLabel(x.label) : x.label, amount: x.expected, status: x.status }));
   const open = r.schedule.find(x => x.status !== "paid" && x.label !== "Total");
   const total = m.type === "monthly" ? r.schedule.filter(x => x.status === "late" || x.status === "due" || x.status === "paid").reduce((a, x) => a + x.expected, 0) : r.expected;
   return { currency: r.currency, total, paid: r.received, monthly: m.type === "monthly", late: r.late.length > 0,
-    next: open ? { label: open.label.match(/^\d{4}-\d{2}$/) ? monthLabel(open.label) : open.label, amount: open.expected - open.received } : (m.type === "one" && r.expected > r.received ? { label: "balance", amount: r.expected - r.received } : null), items };
+    next: open ? { label: r.repeat ? fmtDate(open.date) : open.label.match(/^\d{4}-\d{2}$/) ? monthLabel(open.label) : open.label, amount: open.expected - open.received } : (m.type === "one" && r.expected > r.received ? { label: "balance", amount: r.expected - r.received } : null), items };
 }
 // What the client page shows that comes from the project itself: its name, progress, stages, the work list and payments.
 // The task phases the client sees: all of them, unless the team picked some (cp.showPhases)

@@ -84,7 +84,7 @@ h3{font-weight:800}
 .sp-chip{display:inline-flex;align-items:center;gap:5px;min-height:22px;padding:2px 9px;box-sizing:border-box;border-radius:999px;font:600 12px/1.2 var(--body);background:var(--field);color:var(--muted);white-space:nowrap}
 .sp-chip .nic{width:13px;height:13px}
 .sp-chip .nic svg{width:100%;height:100%;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
-.sp-chip.late{background:var(--ink);color:var(--bg)}
+.sp-chip.late{background:var(--ink);color:var(--on-ink,var(--bg))}
 .sp-chip.today,.sp-chip.hi{background:var(--accent-soft);color:var(--accent)}
 .sp-chip.wait{background:var(--field);color:var(--ink)}
 .sp-chip.size{background:none;border:1px solid var(--line);color:var(--muted);gap:4px}
@@ -100,7 +100,7 @@ h3{font-weight:800}
 /* Needs you today: the same chips as the task list */
 .mx-tt .mx-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px;font-size:12px;line-height:1.2}
 .mx-tt .mx-chips .sp-chip{color:var(--muted)}
-.mx-tt .mx-chips .sp-chip.late{color:var(--bg)}
+.mx-tt .mx-chips .sp-chip.late{color:var(--on-ink,var(--bg))}
 .mx-tt .mx-chips .sp-chip.today,.mx-tt .mx-chips .sp-chip.hi{color:var(--accent)}
 .mx-tt .mx-chips .sp-chip.size b{color:var(--ink)}
 /* the project cards' progress bar was there but had no width */
@@ -111,3 +111,144 @@ h3{font-weight:800}
 a.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;box-sizing:border-box}
 /* an emoji on its own has no bubble, so its time is grey and on one line (it was white on the light background) */
 .nc-b.emo .nc-meta,.nc-m.mine .nc-b.emo .nc-meta{color:var(--muted)!important;white-space:nowrap}
+
+/* ===== Today (Dec 24): the date over the title, the team's week, and sizing many tasks at once ===== */
+.td-hello .td-date{display:block;font-size:13px;color:var(--muted);font-weight:500}
+.td-hello h1{margin-top:2px}
+.td-week{display:grid;gap:8px;padding:12px 14px;margin:2px 0 6px}
+.td-wrow{display:flex;justify-content:space-between;gap:10px;font-size:13.5px;align-items:baseline}
+.td-wsub{color:var(--muted);white-space:nowrap}
+.td-bar{display:block;height:6px;border-radius:3px;background:var(--accent-soft);overflow:hidden}
+.td-bar i{display:block;height:100%;border-radius:3px;background:var(--fill)}
+.bs-sheet{position:fixed;inset:0;z-index:80;background:rgba(34,38,43,.38);display:flex;align-items:flex-end;justify-content:center}
+@media (min-width:720px){.bs-sheet{align-items:center}}
+.bs-card{background:var(--bg);color:var(--ink);width:min(520px,100%);max-height:92dvh;display:flex;flex-direction:column;border-radius:18px 18px 0 0;padding:20px 18px calc(14px + env(safe-area-inset-bottom));box-sizing:border-box}
+@media (min-width:720px){.bs-card{border-radius:18px}}
+.bs-head span{font-size:13px;color:var(--muted)}
+.bs-head h2{margin:2px 0 0;font:800 26px/1.1 var(--display);letter-spacing:-.015em}
+.bs-help{margin:8px 0 12px;font-size:13.5px;line-height:1.45;color:var(--muted)}
+.bs-list{overflow-y:auto;display:grid;gap:8px;padding-bottom:4px;min-height:0;flex:1}
+.bs-row{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:10px 12px;display:grid;gap:8px}
+.bs-top{display:flex;justify-content:space-between;gap:10px;align-items:baseline}
+.bs-top b{font-size:14.5px;font-weight:600;line-height:1.3}
+.bs-top span{font-size:11.5px;color:var(--muted);white-space:nowrap}
+.bs-seg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.bs-seg button{height:38px;border:0;border-radius:10px;background:var(--field);color:var(--ink);font:700 13px var(--body);cursor:pointer}
+.bs-seg button[aria-pressed="true"]{background:var(--fill);color:#fff}
+.bs-foot{display:flex;gap:8px;padding-top:12px}
+.bs-foot .btn.primary{flex:1;height:46px}
+.bs-foot .btn{height:46px}
+.sp-next{border-left:3px solid var(--fill)}
+.pj-ideas{margin-top:10px}
+
+/* ===== One look for every page (Dec 24) ===== */
+/* plain Mist behind everything: the moving contour map is left out, so the cards are the only thing to look at */
+#stars{display:none!important}
+/* the app refreshes itself; Refresh this device stays in Settings */
+#refresh-btn{display:none!important}
+/* every main page starts the same way: where you are, the page's name, and one button */
+.pg-head{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;margin:8px 0 12px}
+.pg-t{display:flex;flex-direction:column;gap:2px;min-width:0}
+.pg-k{font-size:13px;color:var(--muted);font-weight:500}
+.pg-head h1{margin:0;font:800 clamp(28px,7.5vw,34px)/1.05 var(--display);letter-spacing:-.02em}
+.pg-head .btn{flex:none}
+.pg-sub{margin:-4px 0 8px;font-size:15px;color:var(--muted)}
+/* room under the last card, so the + button and the tab bar never cover it */
+.has-add main,.has-add #view-me,.has-add #view-projects,.has-add #view-money{padding-bottom:96px}
+
+/* ===== Bold layout (Dec 24, round 3) ===== */
+/* Today: the next step stands on its own on Graphite; everything else follows */
+.td-focus{background:#2A2D31;border-radius:18px;padding:14px 12px 12px;display:grid;gap:10px;margin:4px 0 6px}
+.td-fk{font:700 11.5px/1 var(--body);letter-spacing:.12em;text-transform:uppercase;color:#A8D8D0;padding:2px 4px 0}
+.td-focus .mx-card{border:0}
+/* Projects: a board. Three columns on a computer, three groups on a phone */
+.pb{display:grid;gap:18px;margin-top:4px}
+@media (min-width:900px){.pb{grid-template-columns:repeat(3,minmax(0,1fr));align-items:start}}
+.pb-col{display:grid;gap:10px;align-content:start}
+@media (min-width:900px){.pb-col{background:color-mix(in srgb,var(--surface) 45%,transparent);border:1px solid var(--line);border-radius:18px;padding:12px}}
+.pb-h{display:flex;align-items:center;gap:8px;padding:2px 4px;font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.pb-h b{font-weight:700}
+.pb-n{min-width:22px;height:22px;border-radius:11px;background:var(--accent-soft);color:var(--accent);display:inline-grid;place-items:center;font:700 12px/1 var(--body);letter-spacing:0}
+.pb-empty{padding:14px;border:1px dashed var(--line);border-radius:18px;color:var(--muted);font-size:14px;text-align:center}
+.pt-card{all:unset;box-sizing:border-box;cursor:pointer;display:grid;gap:9px;background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:14px 16px;color:var(--ink);font-family:var(--body)}
+.pt-card:active{filter:brightness(.97)}
+.pt-card:focus-visible{outline:2px solid var(--fill);outline-offset:2px}
+.pt-card.bad{border-left:4px solid var(--ink)}
+.pt-top{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+.pt-top b{font:700 16.5px/1.25 var(--body)}
+.pt-h{flex:none;font:700 11.5px/1 var(--body);padding:6px 9px;border-radius:999px;background:var(--accent-soft);color:var(--accent)}
+.pt-h.stuck,.pt-h.attn{background:#2A2D31;color:#fff}
+.pt-h.hold,.pt-h.new{background:var(--field);color:var(--muted)}
+.pt-next{font-size:14px;line-height:1.4;color:var(--muted)}
+.pt-steps{display:flex;gap:4px}
+.pt-steps i{flex:1;height:6px;border-radius:3px;background:var(--accent-soft)}
+.pt-steps i.done{background:var(--fill)}
+.pt-steps i.now{background:linear-gradient(90deg,var(--fill) 50%,var(--accent-soft) 50%)}
+.pt-foot{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:13px;color:var(--muted)}
+.pt-avs{display:flex}.pt-avs .av{width:24px;height:24px;border-radius:50%;border:2px solid var(--surface);margin-right:-6px}
+/* a project's hero: state, stages and three numbers, on every tab */
+.sp-hero{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:16px 16px 14px;margin:6px 0 12px;display:grid;gap:10px}
+.sp-hero p{margin:0}
+.sh-top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+.sh-top h1{margin:0}
+.sh-steps{list-style:none;margin:0;padding:0;display:flex;gap:6px;overflow-x:auto}
+.sh-steps li{flex:1;min-width:84px;display:grid;gap:6px;font-size:12.5px;color:var(--muted)}
+.sh-steps li i{height:6px;border-radius:3px;background:var(--accent-soft)}
+.sh-steps li.done i{background:var(--fill)}
+.sh-steps li.now i{background:var(--fill)}
+.sh-steps li.now span{color:var(--ink);font-weight:700}
+.sh-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.sh-tile{background:var(--field);border-radius:12px;padding:10px 12px;display:grid;gap:3px;min-width:0}
+.sh-tile span{font-size:11.5px;color:var(--muted);letter-spacing:.04em}
+.sh-tile b{font:700 15px/1.25 var(--body);overflow:hidden;text-overflow:ellipsis}
+@media (min-width:1024px){.sh-tile b{font-size:17px}}
+/* Money: your balance stands out on Graphite; the money pages sit side by side on a computer */
+#money .mo-hero{background:#2A2D31;color:#fff;border:0}
+#money .mo-hero .mo-k{color:#A8D8D0}
+#money .mo-hero .mo-sub{color:#D5DADF}
+@media (min-width:1024px){#money>.setlist2:last-of-type{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}}
+/* Chat: Ideas and Everyone as two tiles, then Projects, People and Partners as groups */
+.nc-pins{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;padding:4px 2px 8px}
+.nc-pin{all:unset;box-sizing:border-box;cursor:pointer;display:grid;gap:6px;align-content:start;background:var(--field);border-radius:16px;padding:12px;min-width:0;font-family:var(--body);color:var(--ink)}
+.nc-pin[aria-current="true"]{outline:2px solid var(--fill)}
+.nc-pin:focus-visible{outline:2px solid var(--fill)}
+.nc-pin .nc-av{width:38px;height:38px}
+.nc-pin-t{display:flex;align-items:center;justify-content:space-between;gap:6px;min-width:0}
+.nc-pin-t b{font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.nc-pin .nc-cprev{font-size:12.5px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;white-space:normal}
+.nc-pin.unread{background:var(--accent-soft)}
+.nc-sect{font:700 11.5px/1 var(--body)!important;letter-spacing:.12em!important;text-transform:uppercase;color:var(--muted)!important;padding:14px 10px 6px!important}
+/* More: tiles in two groups */
+.more-k{font:700 11px/1 var(--body);letter-spacing:.12em;text-transform:uppercase;color:var(--muted);padding:12px 6px 6px}
+.moregrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;padding:0 2px}
+.moretile{all:unset;box-sizing:border-box;cursor:pointer;display:grid;gap:4px;align-content:start;background:var(--field);border-radius:14px;padding:12px;min-height:96px;font-family:var(--body);color:var(--ink)}
+.moretile:focus-visible{outline:2px solid var(--fill)}
+.moretile:active{filter:brightness(.96)}
+.moretile .moreico{width:32px;height:32px;border-radius:10px;background:var(--accent-soft);color:var(--accent);display:grid;place-items:center;margin-bottom:4px}
+.moretile b{font-size:15px}
+.moretile span:last-child{font-size:12.5px;color:var(--muted);line-height:1.35}
+@media (max-width:1023px){.morebox{width:auto!important;left:10px!important;right:10px!important}}
+/* Partner screen: the call to make now stands out on Graphite, like Today */
+.ph-hi2{margin-top:4px}
+#partner .ph-next{background:#2A2D31!important;color:#fff!important;border:0!important}
+#partner .ph-next .k{color:#A8D8D0!important}
+#partner .ph-next .m,#partner .ph-next .note{color:#D5DADF!important;background:transparent!important}
+#partner .ph-next .btn:not(.primary){background:transparent!important;color:#fff!important;border-color:rgba(255,255,255,.35)!important}
+#partner .ph-today>div{background:var(--surface);border:1px solid var(--line);border-radius:18px}
+.moretile{min-height:0;padding:10px 12px}
+.moretile .moreico{width:28px;height:28px;margin-bottom:2px}
+.moregrid>.moretile:last-child:nth-child(odd){grid-column:1/-1}
+.morebox{max-height:calc(100dvh - 150px);overflow-y:auto}
+/* ===== Today: one list (picked Dec 24) ===== */
+.tl-prog{display:grid;gap:8px;font-size:14px;color:var(--muted);margin:0 2px 4px}
+.tl-prog b{color:var(--ink);font-weight:600}
+.tl-n{min-width:22px;height:20px;padding:0 6px;border-radius:10px;background:var(--accent-soft);color:var(--accent);display:inline-grid;place-items:center;letter-spacing:0;flex:none!important}
+.tl-list{background:var(--surface);border:1px solid var(--line);border-radius:18px;overflow:hidden}
+.tl-list>.mx-card{border:0!important;border-radius:0!important;margin:0!important;background:transparent}
+.tl-list>.mx-card+.mx-card{border-top:1px solid var(--line)!important}
+#me .mx-col>.mx-k{margin-top:14px}
+.tl-projs{padding:4px 0!important;display:grid}
+.tl-proj{all:unset;box-sizing:border-box;cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px 14px;font-family:var(--body)}
+.tl-proj+.tl-proj{border-top:1px solid var(--line)}
+.tl-proj b{font-size:14.5px;font-weight:600;color:var(--ink)}
+.tl-proj:focus-visible{outline:2px solid var(--fill)}

@@ -51,7 +51,8 @@ async function clearUnusedLeads(list) {
     for (let i = 0; i < list.length; i += 400) { const b = writeBatch(db); list.slice(i, i + 400).forEach(l => b.delete(doc(db, "pleads", l.id))); await b.commit() }
   }, `Deleted ${list.length} unused ${list.length === 1 ? "number" : "numbers"}`);
 }
-const postAv = src => el("img", { class: "av", src: src || AV, alt: "", referrerpolicy: "no-referrer" });
+// someone's photo, or their initials when they have none
+const postAv = (src, who) => src ? el("img", { class: "av", src, alt: "", referrerpolicy: "no-referrer" }) : el("span", { class: "av ph-av", "aria-hidden": "true" }, initials(who));
 
 // Everything that happened in a group, newest first: messages, and calls the partners logged.
 function groupFeed(gid, posts, leads) {
@@ -63,14 +64,14 @@ function groupFeed(gid, posts, leads) {
 function groupChatItems(gid, canDelete) {
   const out = [];
   for (const p of pPosts) if (p.gid === gid) out.push({ id: p.id, by: p.by, name: p.by === me ? "You" : (p.name || "Someone"), photo: p.photo, role: p.team ? "team" : "partner", text: p.text || "", at: p.at || 0, canDelete: canDelete(p), ref: p });
-  for (const l of pLeads) if (l.gid === gid) for (const h of historyOf(l)) out.push({ system: true, at: h.at || 0, text: `\u260E ${h.by === me ? "You" : (h.name || "Someone")} marked ${leadTitle(l)} as ${LEAD_NAME[h.s] || "updated"}${h.note ? ": " + h.note : ""}` });
+  for (const l of pLeads) if (l.gid === gid) for (const h of historyOf(l)) out.push({ system: true, at: h.at || 0, text: `${h.by === me ? "You" : (h.name || "Someone")} marked ${leadTitle(l)} as ${LEAD_NAME[h.s] || "updated"}${h.note ? ": " + h.note : ""}` });
   return out.sort((a, b) => a.at - b.at).slice(-250);
 }
 function feedItem(it, { canDelete } = {}) {
   if (it.kind === "post") {
     const p = it.p;
     return el("article", { class: "post" + (p.team ? " team" : "") },
-      postAv(p.photo),
+      postAv(p.photo, p.by === me && !partnerMode ? realName(me) : p.name),
       el("div", { class: "post-body" },
         el("div", { class: "post-meta" }, el("b", {}, p.by === me ? "You" : (p.name || "Someone")), p.team ? el("span", { class: "chip" }, "Ardent Creative Studios") : null, el("span", {}, ago(p.at))),
         el("div", { class: "post-text" }, p.text)),
@@ -78,7 +79,7 @@ function feedItem(it, { canDelete } = {}) {
   }
   const { l, h } = it;
   return el("article", { class: "post call" },
-    el("span", { class: "call-dot" }, "☎"),
+    el("span", { class: "call-dot", "aria-hidden": "true" }, nIc("phone")),
     el("div", { class: "post-body" },
       el("div", { class: "post-meta" }, el("b", {}, h.by === me ? "You" : (h.name || "Someone")), el("span", {}, "updated " + leadTitle(l)), el("span", {}, ago(h.at))),
       el("div", { class: "row", style: "gap:8px" }, stPill(h.s), h.note ? el("span", { class: "post-text" }, h.note) : null)));
@@ -224,9 +225,9 @@ function partnerUnread(gid) {
 }
 function partnerAlerts(add) {
   if (partnerMode) return;
-  for (const p of pPosts) if (!p.team) add("ppost:" + p.id, p.at, null, `${p.name || "A partner"} (${groupName(p.gid)}): ${(p.text || "").slice(0, 80)}`, "pg-" + p.gid);
+  for (const p of pPosts) if (!p.team) add("ppost:" + p.id, p.at, null, `Message from ${(p.name || "a partner").split(" ")[0]}, ${groupName(p.gid)}`, p.text, "pg-" + p.gid);
   for (const l of pLeads) for (const h of historyOf(l)) if (h.by !== me && (HOT.includes(h.s) || h.s === "won"))
-    add("plead:" + l.id + ":" + h.id, h.at, null, `${h.name || "A partner"} (${groupName(l.gid)}): ${leadTitle(l)} is ${LEAD_NAME[h.s].toLowerCase()}`, "pg-" + l.gid);
+    add("plead:" + l.id + ":" + h.id, h.at, null, `${LEAD_NAME[h.s]}: ${leadTitle(l)}`, `${(h.name || "A partner").split(" ")[0]}, ${groupName(l.gid)}`, "pg-" + l.gid);
 }
 function teamName() { return realName(me) || (myProfile && myProfile.name) || "Ardent Creative Studios" }
 
@@ -260,9 +261,10 @@ function stats(leads) {
 }
 
 function renderPartnerGroupTeam(box, gid) {
-  box.append(el("button", { class: "back", onclick: () => { phTab = "countries"; location.hash = "partners" } }, "← Partners"));
+  box.append(el("button", { class: "back", onclick: () => { phTab = "people"; location.hash = "partners" } }, nIc("back"), "Partners"));
   const g = pGroups.find(x => x.id === gid);
-  if (!g) { box.append(el("div", { class: "empty" }, pLoaded ? "This group isn't here anymore." : "Loading…")); return }
+  if (!g && !pLoaded) { box.append(skelRows(5)); return }
+  if (!g) { box.append(el("div", { class: "empty" }, "This group isn't here anymore.")); return }
   const leads = pLeads.filter(l => l.gid === gid), people = pMembers.filter(m => m.gid === gid);
   if (pgTab === "updates") pSetSeen(gid);
   const unread = partnerUnread(gid);
@@ -272,11 +274,11 @@ function renderPartnerGroupTeam(box, gid) {
 
   if (pgTab === "updates") {
     pSetSeen(gid);
-    box.append(el("div", { class: "chat-who", style: "margin-top:12px" }, el("span", { class: "teamdot big" }, "#"), el("span", { class: "who-n" }, el("b", {}, g.name + " group"), el("span", { class: "label" }, `The Ardent Creative Studios team and the ${people.length} ${people.length === 1 ? "partner" : "partners"} in ${g.name}`))),
+    box.append(el("div", { class: "chat-who", style: "margin-top:12px" }, el("span", { class: "teamdot big" }, "#"), el("span", { class: "who-n" }, el("b", {}, g.name), el("span", { class: "label" }, `The Ardent Creative Studios team and ${people.length} ${people.length === 1 ? "partner" : "partners"}`))),
       chatView(groupChatItems(gid, () => true), { onDelete: m => write(() => deleteDoc(doc(db, "pposts", m.id)), "Message deleted"), empty: "No messages yet. Say hi to the partners in " + g.name + "." }),
       chatComposer("pgmsg-" + gid, `Message everyone in ${g.name}`, t => write(() => setDoc(doc(db, "pposts", uid()), { gid, by: me, name: teamName(), photo: photoOf(me) === AV ? "" : photoOf(me), team: true, text: t, at: Date.now() }))),
       ...(people.filter(m => m.uid).length ? [el("div", { class: "row", style: "gap:6px;margin-top:10px" }, el("span", { class: "label" }, "Message privately:"),
-        people.filter(m => m.uid).map(m => el("button", { class: "pchip partnerchip", onclick: () => { location.hash = "dm-" + m.uid } }, postAv(m.photo), (m.name || m.email).split(" ")[0])))] : []));
+        people.filter(m => m.uid).map(m => el("button", { class: "pchip partnerchip", onclick: () => { location.hash = "dm-" + m.uid } }, postAv(m.photo, m.name || m.email), (m.name || m.email).split(" ")[0])))] : []));
   }
 
   if (pgTab === "leads") {
@@ -368,7 +370,7 @@ function renderPartnerGroupTeam(box, gid) {
       const did = pLeads.filter(l => l.gid === gid && historyOf(l).some(h => m.uid && h.by === m.uid)).length;
       const won = pLeads.filter(l => l.gid === gid && l.status === "won" && m.uid && l.claimBy === m.uid).length;
       list.append(el("article", { class: "idea", style: "gap:6px" },
-        el("div", { class: "row" }, postAv(m.photo), el("b", {}, m.name || m.email), el("span", { class: "spacer" }),
+        el("div", { class: "row" }, postAv(m.photo, m.name || m.email), el("b", {}, m.name || m.email), el("span", { class: "spacer" }),
           pDelMember === m.id
             ? el("button", { class: "btn small danger-btn", onclick: () => { pDelMember = null; write(() => deleteDoc(doc(db, "pmembers", m.id)), "Removed. They can't open the partner area anymore") } }, "Yes, remove")
             : el("button", { class: "btn quiet small", onclick: () => { pDelMember = m.id; render() } }, "Remove")),
@@ -407,7 +409,7 @@ function renderPartnerGroupTeam(box, gid) {
     const rn = el("input", { class: "noteinput", id: "pgrn-" + gid, maxlength: "40", placeholder: g.name });
     const row = (title, sub, ...ctrl) => el("div", { class: "setrow" }, el("div", { class: "setrow-t" }, el("b", {}, title), sub ? el("span", {}, sub) : null), el("div", { class: "setrow-c" }, ...ctrl));
     box.append(el("div", { class: "idea", style: "margin-top:12px;gap:0" },
-      row("Group name", "Partners see it at the top of their page.", el("div", { class: "addtask", style: "margin:0;flex-wrap:nowrap" }, rn, el("button", { class: "btn", onclick: () => { const v = rn.value.trim(); if (!v || v === g.name) return; rn.value = ""; write(() => updateDoc(doc(db, "pgroups", gid), { name: v }), "Renamed") } }, "Rename"))),
+      row("Group name", "Partners see it at the top of their page.", el("div", { class: "addtask", style: "margin:0;flex-wrap:nowrap" }, rn, el("button", { class: "btn", onclick: () => { const v = rn.value.trim(); if (!v || v === g.name) { toast(v ? "That's already its name" : "Type the new name first"); rn.focus(); return } rn.value = ""; write(() => updateDoc(doc(db, "pgroups", gid), { name: v }), "Renamed") } }, "Rename"))),
       row("Link for partners", SITE_LINK, el("button", { class: "btn small", onclick: async () => { try { await navigator.clipboard.writeText(SITE_LINK); toast("Link copied") } catch { toast(SITE_LINK, 5000) } } }, "Copy")),
       row("In this group", `${people.length} ${people.length === 1 ? "partner" : "partners"} · ${leads.length} numbers · made ${g.createdAt ? fmtDay(g.createdAt) : ""}`, el("button", { class: "btn small quiet", onclick: () => { pgTab = "people"; render() } }, "Manage people")),
       row("Delete group", "Removes its partners' access, all its numbers and updates. This can't be undone.",
@@ -497,7 +499,7 @@ function renderPortalNow() {
   const box = $("#pv"); box.replaceChildren();
   const first = partnerName().split(" ")[0];
   if (v === "projects") { renderPartnerProjects(box); return }
-  if (!pGroup) { box.append(el("div", { class: "empty" }, pGroupGone ? "Your group was closed. Message the Ardent Creative Studios team." : "Loading your group…")); return }
+  if (!pGroup) { box.append(pGroupGone ? el("div", { class: "empty" }, "Your group was closed. Message the Ardent Creative Studios team.") : skelPage("Loading your group")); return }
 
   if (v === "leads") { box.classList.add("phub"); renderPartnerHome(box) } else box.classList.remove("phub");
   if (v === "updates") renderPartnerChat(box, dmWith);
@@ -513,7 +515,7 @@ function renderPortalNow() {
 
 /* ---------- Partners page (team): one sales board for every country ----------
    Leads from every country in one place (To call, Interested, Meeting set, Client), what we owe partners,
-   what needs you, the partners as people, and the countries (each keeps its group chat, info and files). */
+   the partners as people, and the countries (each keeps its group chat, info and files). */
 const PH_STAGES = [["call", "To call", "var(--ph-call)"], ["hot", "Interested", "var(--ph-hot)"], ["meet", "Meeting set", "var(--fill)"], ["won", "Client", "var(--ph-gr)"]];
 const STAGE_TAG = { call: "To call", hot: "Interested", meet: "Meeting set", won: "Client", lost: "Not interested" };
 const stageOf = l => { const s = l.status || "new"; return TO_CALL.includes(s) ? "call" : s === "interested" ? "hot" : s === "meeting" ? "meet" : s === "won" ? "won" : "lost" };
@@ -537,32 +539,42 @@ function leadDueText(t) {
   return diff === 0 ? "Today " + hm : diff === 1 ? "Tomorrow " + hm : diff === -1 ? "Yesterday " + hm : diff > 1 && diff < 7 ? d.toLocaleDateString([], { weekday: "short" }) + " " + hm : fmtDay(t);
 }
 // late first, then the soonest call-back, then the newest change
-const leadOrder = (a, b) => (isLate(b) - isLate(a)) || ((leadDueOf(a) || 9e15) - (leadDueOf(b) || 9e15)) || ((b.updatedAt || b.createdAt || 0) - (a.updatedAt || a.createdAt || 0));
+// a new client nobody has started a project for yet
+const leadWaits = l => !partnerMode && l.status === "won" && !(l.projectId && ideas.find(i => i.id === l.projectId));
+const leadOrder = (a, b) => (leadWaits(b) - leadWaits(a)) || (isLate(b) - isLate(a)) || ((leadDueOf(a) || 9e15) - (leadDueOf(b) || 9e15)) || ((b.updatedAt || b.createdAt || 0) - (a.updatedAt || a.createdAt || 0));
 function leadMatch(l, q) {
   const qq = q.trim().toLowerCase(), qd = leadDigits(q); if (!qq) return true;
   return [l.name, l.biz, l.city, l.note, l.extra, leadOwner(l), groupName(l.gid)].join(" ").toLowerCase().includes(qq) || (qd.length > 2 && leadDigits(l.phone).includes(qd));
 }
 function phAv(name, photo, cls = "") { return photo ? el("img", { class: "ph-av " + cls, src: photo, alt: "", referrerpolicy: "no-referrer" }) : el("span", { class: "ph-av " + cls }, initials(name)) }
 
-let phTab = "leads", phView = "board", phGid = "", phSt = "", phQ = "", phDelM = null, phMore = {};
+let phTab = "", phView = "board", phGid = "", phSt = "", phQ = "", phDelM = null, phMore = {};
 
+const WIDE = () => matchMedia("(min-width: 1024px)").matches;
+let phViewSet = false;
 function renderPartnersHub(box) {
+  if (!phViewSet && WIDE()) { phView = "list"; phViewSet = true }
+  const DOCS = WIDE() && canMakeDocs(), PDOCS = !WIDE() && canMakeDocs(), sub = el("span", { class: "ph-sub" }, "Our partners in Egypt and abroad, the numbers they call, and the clients they bring.");
   const now = Date.now(), wk = 7 * 864e5;
   box.classList.add("phub");
-  box.append(el("div", { class: "ph-head" }, el("h1", { class: "ph-h1" }, "Partners"),
-    el("span", { class: "ph-sub" }, "People in Egypt and around the world who bring us clients."), el("span", { class: "spacer" }),
-    el("div", { class: "ph-acts" },
+  box.append(el("div", { class: "ph-head" }, el("h1", { class: "ph-h1" }, "Sales"),
+    sub, el("span", { class: "spacer" }), DOCS || PDOCS ? el("span", { class: "ph-art", "aria-hidden": "true" }, i3("chart3", DOCS ? 64 : 56)) : null,
+    // on a computer, as in the laptop sample: the head makes quotations and invoices; numbers and partners are added in their own tabs
+    DOCS ? el("div", { class: "ph-acts" },
+      el("a", { class: "btn", href: "#company-new-quote" }, nIc("plus"), "New quotation"),
+      el("a", { class: "btn", href: "#company-new-invoice" }, nIc("plus"), "New invoice")) :
+    PDOCS ? null : el("div", { class: "ph-acts" },
       el("button", { class: "btn", disabled: !pGroups.length, onclick: () => phSheetNumbers({}) }, nIc("plus"), "Add numbers"),
       isAdmin ? el("button", { class: "btn primary", onclick: () => phSheetPartner({}) }, nIc("plus"), "Add a partner") : null)));
   if (pErr === "rules") { box.append(rulesCard(true)); return }
-  if (pErr === "network") box.append(el("p", { class: "status warn" }, "Can't reach the partner area. Check your connection."));
-  if (!pLoaded) { box.append(el("div", { class: "empty" }, "Loading…")); return }
+  if (pErr === "network") { const f = failCard("The sales pages didn't load", "Check your internet connection, then try again.", () => location.reload()); box.append(f); if (!pGroups.length) return }
+  if (!pLoaded) { box.append(skelRows(6)); return }
   if (!pGroups.length) { box.append(el("div", { class: "ph-card ph-first" }, el("h3", {}, "Start with a country"), el("p", { class: "ph-sub" }, "Each country gets a group: its partners, its numbers to call, a group chat, info and files. Partners only ever see their own country."), phNewCountry())); return }
 
   const leads = phGid ? pLeads.filter(l => l.gid === phGid) : pLeads;
   const byStage = { call: [], hot: [], meet: [], won: [], lost: [] };
   for (const l of leads) byStage[stageOf(l)].push(l);
-  const needsProj = pLeads.filter(l => l.status === "won" && !(l.projectId && ideas.find(i => i.id === l.projectId)));
+  const needsProj = pLeads.filter(leadWaits);
   const late = pLeads.filter(isLate).sort((a, b) => leadDueOf(a) - leadDueOf(b));
   const lateHere = phGid ? late.filter(l => l.gid === phGid) : late;
   const meetWeek = byStage.meet.filter(l => { const d = leadDueOf(l); return d && d > now - 864e5 && d < now + wk }).length;
@@ -570,39 +582,65 @@ function renderPartnersHub(box) {
   const owed = pMembers.reduce((s, m) => s + Math.max(0, ((m.earnings || {}).earned || 0) - ((m.earnings || {}).paid || 0)), 0);
   const hint = { call: lateHere.length ? `${lateHere.length} call-back${lateHere.length > 1 ? "s are" : " is"} late` : "", hot: hotWeek ? `${hotWeek} new this week` : "", meet: meetWeek ? `${meetWeek} this week` : "",
     won: (phGid ? needsProj.filter(l => l.gid === phGid) : needsProj).length ? `${(phGid ? needsProj.filter(l => l.gid === phGid) : needsProj).length} need${needsProj.length > 1 ? "" : "s"} a project` : "" };
-  box.append(el("div", { class: "ph-funnel" }, PH_STAGES.map(([s, label]) => el("button", { "aria-pressed": String(phSt === s), onclick: () => { phSt = phSt === s ? "" : s; phTab = "leads"; render() } },
-      el("span", { class: "n" }, byStage[s].length), el("span", { class: "l" }, label), el("span", { class: "h" }, hint[s] || " "))),
-    el("button", { class: "money", "aria-pressed": "false", onclick: () => { phTab = "people"; render() } }, el("span", { class: "n" }, fmtEGP(owed)), el("span", { class: "l" }, "Owed to partners"), el("span", { class: "h" }, owed ? "Pay out from Money" : "All paid"))));
+  // where every number stands, always on top. Tapping one shows just those leads
+  const stats = () => box.append(el("div", { class: "sl-stats" }, PH_STAGES.map(([s, label]) => el("button", { class: "mp-stat", "aria-pressed": String(phTab === "leads" && phSt === s), onclick: () => { phSt = phTab === "leads" && phSt === s ? "" : s; phTab = "leads"; render() } },
+      el("b", {}, byStage[s].length), el("span", {}, s === "meet" && !WIDE() ? "Meeting" : label), hint[s] ? el("small", {}, hint[s]) : null)),
+    el("button", { class: "mp-stat soft", "aria-pressed": "false", onclick: () => { phTab = "people"; render() } }, el("b", {}, fmtEGP(owed)), el("span", {}, "Owed to partners"), owed ? el("small", {}, "Pay it from Money") : null)));
 
-  // Needs you: new clients without a project, late call-backs, partners who went quiet
-  const rows = [];
-  for (const l of needsProj) rows.push(["star", [el("b", {}, leadTitle(l)), ` became a client (${[fName(leadOwner(l)), groupName(l.gid)].filter(Boolean).join(", ")})`], "Start a project", () => startProjectFromLead(l)]);
-  for (const l of late) rows.push(["clock", [el("b", {}, leadTitle(l)), ` ${l.status === "meeting" ? "meeting" : "call-back"} was due ${leadDueText(leadDueOf(l)).toLowerCase()} (${[fName(leadOwner(l)), groupName(l.gid)].filter(Boolean).join(", ")})`], "Open", () => openLead(l.id)]);
-  const lastCall = {}, toCall = {};
-  for (const l of pLeads) { if (TO_CALL.includes(l.status || "new")) toCall[l.gid] = (toCall[l.gid] || 0) + 1; for (const [, h] of Object.entries(l.history || {})) if (h && h.by && (h.at || 0) > (lastCall[h.by] || 0)) lastCall[h.by] = h.at }
-  for (const m of pMembers) {
-    if (!m.uid || m.active === false || !toCall[m.gid]) continue;
-    const since = lastCall[m.uid] || m.addedAt || 0, days = Math.floor((now - since) / 864e5);
-    if (since && days >= 3) rows.push(["users", [el("b", {}, fName(m.name || m.id)), lastCall[m.uid] ? ` hasn't called anyone in ${days} days (${groupName(m.gid)})` : ` hasn't made a call yet (${groupName(m.gid)})`], "Message", () => { location.hash = "dm-" + m.uid }]);
+  // on a computer, as in the sample: the head says what waits (drafts, numbers to call), and Quotations and invoices comes first
+  if (DOCS || PDOCS) { const qd = coDocList().filter(d => d.type !== "invoice" && (d.status === "Draft" || !d.status)).length, c = byStage.call.length;
+    sub.textContent = [late.length ? `${late.length} ${late.length === 1 ? "call-back is" : "call-backs are"} late.` : "", needsProj.length ? `${needsProj.length} new ${needsProj.length === 1 ? "client needs" : "clients need"} a project.` : "", qd ? `${qd} ${qd === 1 ? "quotation is" : "quotations are"} still a draft.` : "", c ? `${c} ${c === 1 ? "number" : "numbers"} to call.` : "No numbers to call yet."].filter(Boolean).join(" ") }
+  // three rooms: the leads (what is late or waiting comes first), the paperwork, and the partners with their countries
+  if (!phTab) phTab = !pLeads.length && canMakeDocs() && coDocList().length ? "docs" : "leads";
+  if (phTab === "docs" && !canMakeDocs()) phTab = "leads";
+  const W = WIDE(); stats();
+  box.append(el("div", { class: "ph-tabs", role: "group", "aria-label": "Show" }, [["leads", "Leads", pLeads.length], ...(canMakeDocs() ? [["docs", W ? "Quotations and invoices" : "Quotations", coDocList().length]] : []), ["people", "Partners", pMembers.length]]
+    .map(([k, label, n]) => el("button", { "aria-pressed": String(phTab === k), onclick: () => { phTab = k; phSt = ""; render() } }, label, W ? el("span", { class: "n" }, n) : null))));
+  if (phTab === "leads") phLeads(box, leads)
+  if (phTab === "docs") { if (W) phDocs(box); else { const b = el("div", { class: "co-part ph-alld" }); box.append(b); coAllDocs(b) } }
+  if (phTab === "people") {
+    const sec = (t, n, btn) => box.append(el("div", { class: "ph-dsec" }, el("h2", {}, t), el("span", { class: "n" }, String(n)), btn || null));
+    sec("Partners", pMembers.length, isAdmin && canMakeDocs() && pMembers.length ? el("button", { class: "btn small ph-secb", onclick: () => phSheetPartner({}) }, nIc("plus"), "Add a partner") : null); 
+    phPeople(box);
+    sec("Countries", pGroups.length); phCountries(box);
   }
-  if (rows.length) box.append(el("div", { class: "ph-attn" }, el("b", { class: "t" }, "Needs you"),
-    rows.slice(0, phMore.attn ? 30 : 4).map(([ic, tx, label, go]) => el("div", { class: "row" }, el("span", { class: "ic" }, nIc(ic)), el("span", { class: "tx" }, tx), el("button", { class: "btn small", onclick: go }, label))),
-    rows.length > 4 ? el("button", { class: "more", onclick: () => { phMore.attn = !phMore.attn; render() } }, phMore.attn ? "Show less" : `Show ${rows.length - 4} more`) : null));
-
-  box.append(el("div", { class: "ph-tabs", role: "group", "aria-label": "Show" }, [["leads", "Leads", pLeads.length], ["people", "Partners", pMembers.length], ["countries", "Countries", pGroups.length]]
-    .map(([k, label, n]) => el("button", { "aria-pressed": String(phTab === k), onclick: () => { phTab = k; render() } }, label, el("span", { class: "n" }, n)))));
-  if (phTab === "leads") phLeads(box, leads);
-  if (phTab === "people") phPeople(box);
-  if (phTab === "countries") phCountries(box);
+}
+// the sample's table of quotations and invoices: number, kind, who it's for, the project, status and total
+function phDocs(box) {
+  const l = coDocList();
+  // as in the laptop sample: a line on where they stand, then Quotations and Invoices, each with its own table
+  const qs = l.filter(d => d.type !== "invoice"), inv = l.filter(d => d.type === "invoice"), draft = d => d.status === "Draft" || !d.status;
+  const qd = qs.filter(draft).length, ip = inv.filter(d => /Paid/.test(d.status || "")).length;
+  const qline = !qs.length ? "No quotations yet." : qs.length === 1 ? `1 quotation${qd ? ", still a draft" : ""}.` : `${qs.length} quotations${qd ? `, ${qd} still ${qd === 1 ? "a draft" : "drafts"}` : ""}.`;
+  const iline = !inv.length ? "No invoices yet." : `${inv.length} ${inv.length === 1 ? "invoice" : "invoices"}${ip ? `, ${ip} paid` : ""}.`;
+  box.append(el("p", { class: "ph-docline" }, `${qline} ${iline}`));
+  const table = a => el("div", { class: "ph-tw" }, el("table", {}, el("thead", {}, el("tr", {}, ["Number", "For", "Project", "Status"].map(h => el("th", {}, h)), el("th", { class: "r" }, "Total"))),
+    el("tbody", {}, a.map(d => { const t = coTotals(d);
+      return el("tr", { class: "hit", onclick: () => { location.hash = "company-doc-" + d.id } },
+        el("td", {}, el("a", { class: "link", href: "#company-doc-" + d.id, onclick: e => e.stopPropagation() }, d.number || "No number yet")),
+        el("td", {}, d.client.company || d.client.name || "No client yet"), el("td", {}, d.project || d.title || "No title yet"),
+        el("td", {}, el("span", { class: "chip " + (draft(d) ? "amber" : "green") }, coStatusName(d))),
+        el("td", { class: "r nw" }, el("b", {}, coMoney(t.totalOnce || t.totalMonth, d.currency)), !t.totalOnce && t.totalMonth ? " a month" : "")) }))));
+  const sec = (t, a, empty) => box.append(el("div", { class: "ph-dsec" }, el("h2", {}, t), el("span", { class: "n" }, String(a.length))), a.length ? table(a) : el("div", { class: "ph-dempty" }, empty));
+  sec("Quotations", qs, "Make one in a minute. It's numbered for you and downloads as a branded PDF.");
+  sec("Invoices", inv, "Invoices you send show up here. Make one from a quotation, or start a new one.");
+}
+// the sample's leads table: name, business, city, country, number, who has it, status. A row opens the number, where its status is changed with a note.
+function phTable(box, shown) {
+  box.append(el("div", { class: "ph-tw" }, el("table", {}, el("thead", {}, el("tr", {}, ["Name", "Business", "City", "Country", "Number", "With", "Status"].map(h => el("th", {}, h)))),
+    el("tbody", {}, shown.map(l => el("tr", { class: "hit", onclick: () => openLead(l.id) },
+      el("td", {}, el("b", { dir: "auto" }, l.name || "No name")), el("td", { dir: "auto" }, l.biz || ""), el("td", { dir: "auto" }, l.city || ""), el("td", {}, groupName(l.gid)),
+      el("td", { class: "nw" }, el("bdi", {}, l.phone || "")), el("td", {}, fName(leadOwner(l)) || "Nobody yet"),
+      el("td", {}, leadDueOf(l) && leadDueOf(l) < Date.now() ? el("span", { class: "ph-st late" }, "Late") : leadWaits(l) ? el("button", { class: "btn small primary", onclick: e => { e.stopPropagation(); startProjectFromLead(l) } }, "Start a project") : phTag(l))))))));
 }
 
 function phLeads(box, leads) {
   const groups = [...pGroups].sort((a, b) => (a.name || "").localeCompare(b.name || ""));
-  const q = el("input", { id: "ph-q", type: "search", placeholder: "Search name, business, city or number", autocomplete: "off", "aria-label": "Search leads", value: phQ });
+  const q = el("input", { id: "ph-q", type: "search", placeholder: "Search leads", autocomplete: "off", "aria-label": "Search leads", value: phQ });
   let t = 0; q.addEventListener("input", () => { phQ = q.value; clearTimeout(t); t = setTimeout(render, 120) });
   const lostN = leads.filter(l => stageOf(l) === "lost").length;
   box.append(el("div", { class: "ph-controls" },
-    el("label", { class: "ph-search" }, nIc("search"), q), el("div", { class: "ph-viewseg" }, el("button", { "aria-pressed": String(phView === "board"), onclick: () => { phView = "board"; render() } }, nIc("board"), "Board"),
+    el("label", { class: "ph-search" }, nIc("search"), q), canMakeDocs() ? el("button", { class: "btn ph-addn", disabled: !pGroups.length, onclick: () => phSheetNumbers({}) }, nIc("plus"), "Add numbers") : null, el("div", { class: "ph-viewseg" }, el("button", { "aria-pressed": String(phView === "board"), onclick: () => { phView = "board"; render() } }, nIc("board"), "Board"),
       el("button", { "aria-pressed": String(phView === "list"), onclick: () => { phView = "list"; render() } }, nIc("list"), "List")),
     groups.length > 1 ? el("div", { class: "ph-chips" }, el("button", { class: "ph-chip", "aria-pressed": String(!phGid), onclick: () => { phGid = ""; render() } }, "All countries"),
       groups.map(g => el("button", { class: "ph-chip", "aria-pressed": String(phGid === g.id), onclick: () => { phGid = g.id; render() } }, el("span", { class: "cc" }, ccOf(g.id)), g.name))) : null,
@@ -632,9 +670,10 @@ function phLeads(box, leads) {
     })));
     return;
   }
-  const cap = phMore.list ? 1000 : 150;
-  box.append(shown.length ? el("div", { class: "ph-rows" }, shown.slice(0, cap).map(phRow)) : el("div", { class: "empty" }, "Nothing found."),
-    shown.length > cap ? el("button", { class: "more", onclick: () => { phMore.list = true; render() } }, `Show ${shown.length - cap} more`) : null);
+  const cap = phMore.leads || 20, left = shown.length - cap;   // 20 at a time
+  if (WIDE() && shown.length) phTable(box, shown.slice(0, cap));
+  else box.append(shown.length ? el("div", { class: "ph-rows" }, shown.slice(0, cap).map(phRow)) : el("div", { class: "empty" }, "Nothing found."));
+  if (left > 0) box.append(el("div", { class: "ph-morerow" }, el("span", { class: "ph-sub" }, `${cap} of ${shown.length}`), el("button", { class: "btn small", onclick: () => { phMore.leads = cap + 20; render() } }, `Show ${Math.min(20, left)} more`)));
 }
 function phCard(l) {
   const own = leadOwner(l), d = leadDueOf(l), hasP = l.projectId && ideas.find(i => i.id === l.projectId);
@@ -650,14 +689,15 @@ function phRow(l) {
   return el("button", { class: "ph-row", onclick: () => openLead(l.id) }, el("span", { class: "ph-av md" }, initials(partnerMode ? leadTitle(l) : own || leadTitle(l))),
     el("span", { class: "tx" }, el("b", { dir: "auto" }, leadTitle(l)),
       el("span", { class: "m" }, partnerMode ? null : el("span", { class: "cc" }, ccOf(l.gid)), [l.city, partnerMode ? "" : fName(own), d ? leadDueText(d) : (l.updatedAt ? ago(l.updatedAt) : "new")].filter(Boolean).join(" · "))),
-    d && d < Date.now() ? el("span", { class: "ph-st late" }, "Late") : phTag(l));
+    d && d < Date.now() ? el("span", { class: "ph-st late" }, "Late") : leadWaits(l) ? el("span", { class: "ph-st late" }, "Needs a project") : phTag(l));
 }
 
 function phPeople(box) {
   if (!pMembers.length) { box.append(el("div", { class: "ph-card ph-first" }, el("h3", {}, "No partners yet"), el("p", { class: "ph-sub" }, "Add someone by their Google email and pick their country. They sign in on this same link."), el("div", {}, el("button", { class: "btn primary", onclick: () => phSheetPartner({}) }, nIc("plus"), "Add a partner")))); return }
-  const calls = {}, worked = {}, hot = {}, won = {};
+  const calls = {}, worked = {}, hot = {}, won = {}, lastCall = {}, toCall = {};
   for (const l of pLeads) {
-    for (const [, h] of Object.entries(l.history || {})) if (h && h.by) { calls[h.by] = (calls[h.by] || 0) + 1; (worked[h.by] = worked[h.by] || new Set()).add(l.id) }
+    if (TO_CALL.includes(l.status || "new")) toCall[l.gid] = 1;
+    for (const [, h] of Object.entries(l.history || {})) if (h && h.by) { lastCall[h.by] = Math.max(lastCall[h.by] || 0, h.at || 0); calls[h.by] = (calls[h.by] || 0) + 1; (worked[h.by] = worked[h.by] || new Set()).add(l.id) }
     if (l.claimBy && HOT.includes(l.status)) hot[l.claimBy] = (hot[l.claimBy] || 0) + 1;
     if (l.claimBy && l.status === "won") won[l.claimBy] = (won[l.claimBy] || 0) + 1;
   }
@@ -665,10 +705,13 @@ function phPeople(box) {
   box.append(el("div", { class: "ph-grid" }, list.map((m, i) => {
     const e = m.earnings || {}, owe = Math.max(0, (e.earned || 0) - (e.paid || 0)), w = m.uid ? (worked[m.uid] || new Set()).size : 0, cl = m.uid ? won[m.uid] || 0 : 0;
     const online = m.seenAt && Date.now() - m.seenAt < 5 * 60e3, nm = m.name || m.id;
+    // someone with numbers to call who has gone quiet for three days or more
+    const since = m.uid && m.active !== false && toCall[m.gid] ? lastCall[m.uid] || m.addedAt || 0 : 0, days = since ? Math.floor((Date.now() - since) / 864e5) : 0;
     return el("div", { class: "ph-pcard" }, el("span", { class: "rank" }, "#" + (i + 1)),
       el("div", { class: "top" }, phAv(nm, m.photo, "lg"), el("div", { style: "min-width:0" }, el("div", { class: "nm" }, nm),
         el("div", { class: "ms" }, el("span", { class: "cc" }, ccOf(m.gid)), groupName(m.gid), " · ", el("span", { class: online ? "on" : "off" }), !m.uid ? "Hasn't signed in yet" : online ? "Online" : m.seenAt ? "Last seen " + ago(m.seenAt) : "Signed in"))),
       el("div", { class: "ph-pst" }, [[m.uid ? calls[m.uid] || 0 : 0, "Calls"], [m.uid ? hot[m.uid] || 0 : 0, "Interested"], [cl, "Clients"], [(w ? Math.round(cl / w * 100) : 0) + "%", "Win rate"]].map(([v, k]) => el("div", {}, el("b", {}, v), el("span", {}, k)))),
+      days >= 3 ? el("p", { class: "ph-quiet" }, lastCall[m.uid] ? `No calls for ${days} days` : "No calls yet") : null,
       el("div", { class: "earn" }, e.earned ? el("span", {}, "Earned ", el("b", {}, fmtEGP(e.earned)), owe ? [" · owed ", el("b", {}, fmtEGP(owe))] : " · all paid") : el("span", {}, "Nothing earned yet"), el("span", { class: "spacer" }),
         m.uid ? el("button", { class: "btn small", "aria-label": "Message " + fName(nm), title: "Private chat", onclick: () => { location.hash = "dm-" + m.uid } }, nIc("chat")) : null,
         el("button", { class: "btn small", onclick: () => phSheetNumbers({ gid: m.gid, to: m.id }) }, "Give numbers")),
@@ -713,7 +756,7 @@ function phSheet(title, build) {
   const card = el("div", { class: "leadpick-card ph-sheetcard", role: "dialog", "aria-modal": "true", "aria-label": title });
   const wrap = el("div", { class: "leadpick ph-sheet", onclick: e => { if (e.target === wrap) close() } }, card);
   document.addEventListener("keydown", esc);
-  card.append(el("div", { class: "row" }, el("h2", { style: "margin:0" }, title), el("span", { class: "spacer" }), el("button", { class: "x", "aria-label": "Close", onclick: close }, "✕")));
+  card.append(el("div", { class: "row" }, el("h2", { style: "margin:0" }, title), el("span", { class: "spacer" }), el("button", { class: "x", "aria-label": "Close", onclick: close }, nIc("x"))));
   build(card, close);
   document.body.append(wrap);
   const f = card.querySelector("input:not([type=checkbox]),textarea,select"); if (f) setTimeout(() => f.focus(), 30);
@@ -903,7 +946,7 @@ function renderPartnerHome(box) {
   const nm = fName(partnerName()), now = Date.now(), mine = l => l.to === (pMe && pMe.id) || l.claimBy === me || l.foundBy === me;
   const hasMine = pLeads.some(mine), pool = pLeads.filter(l => mine(l) || (!l.to && !l.claimBy));
   const late = pool.filter(isLate), meets = pool.filter(l => l.status === "meeting"), toCall = pool.filter(l => TO_CALL.includes(l.status || "new"));
-  box.append(el("div", { class: "ph-hi" }, el("span", { class: "ph-sub" }, new Date().toLocaleDateString([], { weekday: "long", day: "numeric", month: "long" })), el("h1", { class: "ph-h1" }, "Hi " + nm)),
+  box.append(el("header", { class: "pg-head ph-hi2" }, el("div", { class: "pg-t" }, el("span", { class: "pg-k" }, new Date().toLocaleDateString([], { weekday: "long", day: "numeric", month: "long" })), el("h1", {}, "Hi " + nm))),
     el("div", { class: "ph-today" }, el("div", {}, el("b", {}, toCall.length), el("span", {}, "To call")), el("div", {}, el("b", {}, late.length), el("span", {}, "Call-backs now")), el("div", {}, el("b", {}, meets.length), el("span", {}, "Meetings"))));
   const next = nextLead(null);
   if (next) {
@@ -992,7 +1035,7 @@ function renderPartnerChat(box, dmWith) {
       el("button", { class: "pchip", "aria-pressed": String(!dmWith), onclick: () => { location.hash = "updates" } }, el("span", { class: "teamdot" }, "#"), pGroup.name, gUnread && dmWith ? el("span", { class: "count" }, gUnread) : null),
       list.length ? el("span", { class: "chipsep" }, "Message privately") : null,
       list.map(x => el("button", { class: "pchip", "aria-pressed": String(dmWith === x.u), title: x.n ? "Private chat with " + x.n : "Private chat", onclick: () => { location.hash = "pdm-" + x.u } },
-        postAv(x.p), fName(x.n) || "Ardent", pDmUnread(x.t) && dmWith !== x.u ? el("span", { class: "count" }, "1") : null))));
+        postAv(x.p, x.n || "Ardent"), fName(x.n) || "Ardent", pDmUnread(x.t) && dmWith !== x.u ? el("span", { class: "count" }, "1") : null))));
   if (!dmWith) {
     box.append(el("div", { class: "chat-who" }, el("span", { class: "teamdot big" }, "#"), el("span", { class: "who-n" }, el("b", {}, pGroup.name + " group"), el("span", { class: "label" }, "You, the other partners here and the Ardent Creative Studios team"))),
       chatView(groupChatItems(pGid, p => p.by === me), { onDelete: m => write(() => deleteDoc(doc(db, "pposts", m.id)), "Message deleted"), empty: "No messages yet. Tell the team how it's going: calls today, good leads, questions." }),
@@ -1000,9 +1043,9 @@ function renderPartnerChat(box, dmWith) {
       ...(list.length ? [el("p", { class: "label", style: "margin:10px 2px 0;text-transform:none;letter-spacing:0" }, "Tap a name above to message that person privately.")] : []));
     return;
   }
-  if (!who) { box.append(el("div", { class: "empty" }, "Loading…")); return }
+  if (!who) { box.append(skelChat()); return }
   const nm = who.n || "Ardent Creative Studios", tt = t || {};
-  box.append(el("div", { class: "chat-who" }, postAv(who.p), el("span", { class: "who-n" }, el("b", {}, nm), el("span", { class: "rolebadge" }, "Ardent Creative Studios")), el("span", { class: "who-lock" }, "\u{1F512} only you two see this")));
+  box.append(el("div", { class: "chat-who" }, postAv(who.p, nm), el("span", { class: "who-n" }, el("b", {}, nm), el("span", { class: "rolebadge" }, "Ardent Creative Studios")), el("span", { class: "who-lock" }, "\u{1F512} only you two see this")));
   if (pDmOff) box.append(el("p", { class: "label", style: "margin:0 2px 8px;text-transform:none;letter-spacing:0" }, "Private messages aren't switched on yet. Ask the team to update the database rules."));
   const msgs = (pDmMsgs[tid] || []).map(m => ({ id: m.id, by: m.by, name: m.by === me ? "You" : (m.by === who.u ? nm : (tt.names || {})[m.by] || nm), photo: m.by === who.u ? who.p : (tt.photos || {})[m.by], role: (tt.roles || {})[m.by] || "team", text: m.text || "", at: m.at || 0, file: m.file }));
   box.append(chatView(msgs, { empty: `No messages yet. Say hi to ${fName(nm)}: only the two of you see this chat.` }),
@@ -1075,7 +1118,7 @@ function openLeadPicker(text) {
   const card = el("div", { class: "leadpick-card", role: "dialog", "aria-modal": "true", "aria-label": "Put numbers in a group" });
   const wrap = el("div", { class: "leadpick", onclick: e => { if (e.target === wrap) close() } }, card);
   document.addEventListener("keydown", esc);
-  const head = el("div", { class: "row" }, el("h2", { style: "margin:0" }, "Put numbers in a group"), el("span", { class: "spacer" }), el("button", { class: "x", "aria-label": "Close", onclick: close }, "✕"));
+  const head = el("div", { class: "row" }, el("h2", { style: "margin:0" }, "Put numbers in a group"), el("span", { class: "spacer" }), el("button", { class: "x", "aria-label": "Close", onclick: close }, nIc("x")));
   if (!groups.length) {
     card.append(head, el("p", { class: "lede" }, "There are no partner groups yet. Make a group for the country first, then come back to this message."),
       el("div", { class: "row" }, el("span", { class: "spacer" }), el("button", { class: "btn primary", onclick: () => { close(); location.hash = "partners" } }, "Go to Partners")));

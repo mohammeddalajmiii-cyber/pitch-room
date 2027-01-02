@@ -126,7 +126,9 @@ function coKit() {
 
 /* ---------- small pieces ---------- */
 const coBack = (href, label) => el("div", { class: "sp-top" }, el("a", { class: "pp-back", href }, nIc("back"), label));
-const coRow = (icon, label, val, href, attn) => el("a", { class: "setrow2", href }, icon ? el("span", { class: "seticon2", "aria-hidden": "true" }, nIc(icon)) : null,
+// quotations and invoices live in Sales, so their pages go back there
+const coBackSales = () => el("div", { class: "sp-top" }, el("a", { class: "pp-back", href: "#partners", onclick: () => { phTab = "docs" } }, nIc("back"), "Sales"));
+const coRow = (icon, label, val, href, attn) => el("a", { class: "setrow2", href }, icon ? el("span", { class: "seticon2 s3", "aria-hidden": "true" }, IC[icon] != null ? i3(icon, 32) : i3("doc", 32)) : null,
   el("span", { class: "setrow2-name" }, label), val ? el("span", { class: "setrow2-val" + (attn ? " attn" : "") }, val) : null, el("span", { class: "chev2", "aria-hidden": "true" }, "›"));
 const coKick = (t, extra) => el("div", { class: "mx-k" }, el("span", {}, t), extra || null);
 function coCopy(text, ok) {
@@ -162,7 +164,7 @@ function coFileRow(f) {
   const url = coFileUrl(f.key);
   return el("div", { class: "setrow2 static co-file" },
     el("a", { class: "co-file-main", href: url, target: "_blank", rel: "noopener" },
-      el("span", { class: "seticon2", "aria-hidden": "true" }, nIc("file")),
+      el("span", { class: "seticon2 s3", "aria-hidden": "true" }, i3("doc", 32)),
       el("span", { class: "setrow2-name" }, el("b", {}, f.name), el("span", { class: "co-t" }, "PDF · " + f.size + " · " + f.note))),
     el("a", { class: "co-x", href: url, download: f.file, "aria-label": "Save " + f.name }, nIc("down")));
 }
@@ -176,29 +178,41 @@ function renderCompany() {
   box.classList.remove("co-has-bar");
   box.dataset.k = part; box.replaceChildren();
   if (CO_PARTS[part]) {
-    box.append(coBack("#company", "Company"), el("header", { class: "sp-head" }, el("h1", {}, CO_PARTS[part])));
+    box.append(part === "docs" ? coBackSales() : coBack("#company", "Company"), el("header", { class: "sp-head" }, el("h1", {}, CO_PARTS[part])));
     const body = el("div", { class: "sp-part co-part" }); box.append(body);
     return ({ profile: coProfile, prices: coPrices, brand: coBrand, docs: coAllDocs, details: coDetailsPage })[part](body);
   }
   const make = canMakeDocs(), docs = coDocList();
-  box.append(el("h1", { class: "set-title" }, "Company"),
-    el("section", { class: "mx-card co-hero" }, coLockup(document.documentElement.dataset.theme !== "light", 40), el("p", {}, "We make businesses easy to find and easy to choose."),
-      el("span", {}, "Websites · Web apps · Google Ads · Brand identity · Social media"),
-      el("span", {}, "Egypt · Europe · Gulf · English and Arabic")));
-  box.append(coKick("Quotations and invoices", docs.length > 4 ? el("a", { href: "#company-docs" }, "See all") : null));
-  if (make) box.append(el("div", { class: "co-make" },
-    el("a", { class: "btn primary", href: "#company-new-quote" }, nIc("plus"), "New quotation"),
-    el("a", { class: "btn", href: "#company-new-invoice" }, nIc("plus"), "New invoice")));
-  if (!docs.length) box.append(el("div", { class: "mx-card mx-empty" }, el("b", {}, coLoaded ? "Nothing yet" : "Loading…"),
-    el("span", {}, make ? "Make a quotation in a minute. It's numbered for you and downloads as a branded PDF." : "Quotations and invoices the planners make show up here.")));
-  else box.append(coDocRows(docs.slice(0, 4)));
-  box.append(el("section", { class: "setgroup" }, el("div", { class: "setgroup-h" }, "About the company"), el("div", { class: "setlist2" },
-    coRow("note", "Company profile", "", "#company-profile"),
-    coRow("money", "Price list", "EGP and USD", "#company-prices"),
-    coRow("star", "Brand guidelines", "", "#company-brand"),
-    coRow("info", "Our details", coDetails.whatsapp || coDetails.email ? "" : (make ? "Add them" : ""), "#company-details", !(coDetails.whatsapp || coDetails.email) && make))));
-  box.append(el("section", { class: "setgroup" }, el("div", { class: "setgroup-h" }, "Files"), coFileList(),
-    el("p", { class: "co-small co-files-note" }, "The official PDFs. Tap one to open it, or the arrow to save it and send it on WhatsApp or email.")));
+  // as in the laptop sample: a short head, the hero line, then three columns with 3D symbols
+  const sym = n => typeof i3 === "function" ? i3(n, 28) : el("span", { class: "seticon2" }, nIc("file"));
+  const head = (t, right) => el("div", { class: "cg-h" }, el("h2", {}, t), right || null);
+  const link = (ic, t, sub, href, attn) => el("a", { class: "cg-row", href }, sym(ic), el("span", { class: "cg-t" }, el("b", {}, t), sub ? el("small", { class: attn ? "attn" : "" }, sub) : null), el("span", { class: "chev2", "aria-hidden": "true" }, "›"));
+  const fileRow = f => { const url = coFileUrl(f.key); return el("div", { class: "cg-row" }, el("a", { class: "cg-main", href: url, target: "_blank", rel: "noopener" }, sym("doc"), el("span", { class: "cg-t" }, el("b", {}, f.name), el("small", {}, "PDF · " + f.size + (f.note ? " · " + f.note : "")))),
+    el("a", { class: "cg-dl", href: url, download: f.file, "aria-label": "Save " + f.name, title: "Save" }, nIc("down"))) };
+  const hasDetails = coDetails.whatsapp || coDetails.email;
+  const colAbout = el("section", { class: "cg-col" }, head("About the company"), el("div", { class: "cg-list" },
+    link("pencil", "Our details", hasDetails ? "Phone, email, address" : "Still empty", "#company-details", !hasDetails && make),
+    link("building", "Company profile", "Who we are and our work", "#company-profile"),
+    link("sheet", "Price list", "EGP and USD", "#company-prices"),
+    link("star", "Brand guidelines", "Logo, colours, type", "#company-brand")));
+  const forC = CO_FILES.filter(f => /^For clients/.test(f.note)), forT = CO_FILES.filter(f => !/^For clients/.test(f.note));
+  const colFiles = el("section", { class: "cg-col" }, head("Files", el("span", { class: "cg-n" }, String(CO_FILES.length))),
+    el("p", { class: "cg-sub" }, "For clients"), el("div", { class: "cg-list" }, forC.map(fileRow)),
+    el("p", { class: "cg-sub" }, "For the team"), el("div", { class: "cg-list" }, forT.map(fileRow)));
+  // as in the laptop sample: the company card, then About the company (quotations now live in Sales) and Files
+  const salesRow = make && typeof phTab !== "undefined" ? el("div", { class: "cg-list cg-sales" }, el("a", { class: "cg-row", href: "#partners", onclick: () => { phTab = "docs" } }, sym("doc"), el("span", { class: "cg-t" }, el("b", {}, "Quotations and invoices are in Sales now")), el("span", { class: "chev2", "aria-hidden": "true" }, "›"))) : null;
+  colAbout.append(salesRow || "");
+  colFiles.append(el("p", { class: "cg-note" }, "The official PDFs. Click one to open it, or the arrow to save it and send it on WhatsApp or email."));
+  box.append(el("header", { class: "cg-head" }, el("h1", {}, "Company"), el("p", {}, hasDetails ? "Everything a client might ask for." : make ? "Our details are still empty. Add them so every quotation carries them." : "Our details are still empty. Only an admin can add them.")),
+    el("section", { class: "cg-hero" }, coMarkOnly(), el("div", {}, el("h2", {}, "Ardent Creative Studios"), el("p", { class: "cg-tag" }, "We make businesses easy to find and easy to choose."),
+      el("p", {}, "Websites · Web apps · Google Ads · Brand identity · Social media"), el("p", {}, "Egypt · Europe · Gulf · English and Arabic"))),
+    el("div", { class: "cg-cols cg-two" }, colAbout, colFiles));
+}
+// the torch on its own, for the Company hero
+function coMarkOnly() {
+  const s = document.createElementNS("http://www.w3.org/2000/svg", "svg"); s.setAttribute("viewBox", "0 0 60 100"); s.setAttribute("class", "cg-mark"); s.setAttribute("aria-hidden", "true");
+  s.innerHTML = '<path fill="#0F5E57" d="M30 2C40 12 45 22 45 34A15 15 0 0 1 15 34C15 22 20 12 30 2Z"/><path fill="#3E9C8F" d="M30 21C34.5 26.5 36.5 31 36.5 38A6.5 6.5 0 0 1 23.5 38C23.5 31 25.5 26.5 30 21Z"/><path fill="#2B2E33" d="M20 66A10 10 0 0 1 40 66L36.5 92A6.5 6.5 0 0 1 23.5 92Z"/>';
+  return s;
 }
 function coDocRows(docs) {
   return el("div", { class: "setlist2" }, docs.map(d => {
@@ -220,7 +234,7 @@ function coAllDocs(body) {
     el("a", { class: "btn", href: "#company-new-invoice" }, nIc("plus"), "New invoice")));
   body.append(el("div", { class: "seg seg-wide", role: "group", "aria-label": "Show" },
     [["all", "All"], ["quote", "Quotations"], ["invoice", "Invoices"]].map(([v, l]) => el("button", { "aria-pressed": String(coDocFilter === v), onclick: () => { coDocFilter = v; render() } },
-      l + " (" + (v === "all" ? all.length : all.filter(d => d.type === v).length) + ")"))));
+      [l, (n => n ? el("span", { class: "seg-n" }, ` ${n}`) : null)(v === "all" ? all.length : all.filter(d => d.type === v).length)]))));
   body.append(list.length ? coDocRows(list) : el("div", { class: "mx-card mx-empty" }, el("b", {}, "Nothing here yet"), el("span", {}, "Saved quotations and invoices show up here, newest first.")));
   body.append(coKick("How a finished quotation looks"), coFileList(["example"]),
     el("p", { class: "co-small" }, "Quotations are numbered REF/ARD/YY/CLIENT-001, invoices INV/ARD/YY/001. One-time work is paid 50% to start and 50% on delivery, monthly services before each month. Documents are signed only, never stamped."));
@@ -340,7 +354,7 @@ function coBrand(body) {
     card(el("b", {}, "Rules for client documents"), boxes([["Present the work as our team's", "Client material describes what our team does. It never mentions AI tools."], ["Sign, never stamp", "Ardent has no company stamp. Documents are signed only."],
       ["Numbers the same way", "Quotes REF/ARD/YY/CLIENT-001, invoices INV/ARD/YY/001."], ["No old names", "Never “Ardent Studios” or “Ardent” alone on client documents."]])));
   // 02 logo
-  const dl = (href, name, label, kind) => el("a", { class: "setrow2", href, download: name }, el("span", { class: "seticon2", "aria-hidden": "true" }, nIc("down")),
+  const dl = (href, name, label, kind) => el("a", { class: "setrow2", href, download: name }, el("span", { class: "seticon2 s3", "aria-hidden": "true" }, i3("install", 32)),
     el("span", { class: "setrow2-name" }, label), el("span", { class: "setrow2-val" }, kind));
   const spec = list => el("div", { class: "co-kv" }, list.map(([k, v]) => el("div", {}, el("span", {}, k), el("b", { class: "co-hex" }, v))));
   body.append(coKick("02 · Logo"), el("p", { class: "co-lead" }, "The torch mark (a flame on a rounded handle) followed by the name. “Ardent” sits in ink or white, “Creative Studios” in teal."),
@@ -398,8 +412,8 @@ function coDetailsPage(body) {
   } });
   const inp = (id, label, val, ph, type) => el("label", { class: "co-f" }, el("span", {}, label),
     el("input", { id, name: id, value: val || "", placeholder: ph || "", type: type || "text", disabled: !edit, autocomplete: "off" }));
-  for (const [h, fs] of CO_FIELDS) form.append(el("fieldset", { class: "mx-card co-fs" }, el("legend", {}, h), fs.map(([k, l, ph]) => inp("cd-" + k, l, coDetails[k], ph))));
-  form.append(el("fieldset", { class: "mx-card co-fs" }, el("legend", {}, "The official PDFs"),
+  for (const [h, fs] of CO_FIELDS) form.append(el("fieldset", { class: "mx-card co-fs co-pair" }, el("legend", {}, h), fs.map(([k, l, ph]) => inp("cd-" + k, l, coDetails[k], ph))));
+  form.append(el("fieldset", { class: "mx-card co-fs co-pair" }, el("legend", {}, "The official PDFs"),
     el("span", { class: "co-small" }, "The PDFs are already in Pitch Room (see Files on the Company page). Only paste a link here to use a newer version from Google Drive instead. Leave it empty to keep the built-in file."),
     CO_LINKS.map(([k, l]) => inp("cl-" + k, l, (coDetails.links || {})[k], "https://", "url"))));
   if (edit) form.append(el("button", { class: "btn primary co-save", type: "submit" }, "Save details"));
@@ -427,8 +441,8 @@ const coDropDraft = () => { try { localStorage.removeItem("pr-codraft") } catch 
 function renderCoEditor(box, r) {
   const ed = coOpen(r);
   if (!ed) {
-    box.dataset.k = ""; box.classList.remove("co-has-bar"); box.replaceChildren(coBack("#company", "Company"),
-      el("div", { class: "mx-card mx-empty" }, el("b", {}, coLoaded ? "This one was deleted" : "Loading…"), coLoaded ? el("span", {}, "It's no longer in the list.") : null));
+    box.dataset.k = ""; box.classList.remove("co-has-bar"); box.replaceChildren(coBackSales(),
+      coLoaded ? el("div", { class: "mx-card mx-empty" }, el("b", {}, "This one was deleted"), el("span", {}, "It's no longer in the list.")) : skelRows(5));
     return;
   }
   const edit = canMakeDocs(), key = (ed.s.id || "new-" + ed.s.type) + (edit ? ":e" : ":v");
@@ -436,11 +450,11 @@ function renderCoEditor(box, r) {
   if (box.dataset.k === key && box.querySelector(".co-ed")) { coHead(box); return }
   box.dataset.k = key; box.replaceChildren();
   const s = ed.s, isQ = () => s.type === "quote";
-  box.append(coBack(location.hash === "#company-docs" ? "#company-docs" : "#company", "Company"), el("header", { class: "sp-head co-head" }));
+  box.append(coBackSales(), el("header", { class: "sp-head co-head" }));
   const wrap = el("div", { class: "co-ed" + (edit ? "" : " view") }), form = el("div", { class: "co-form-col" }), prev = el("div", { class: "co-prev-col" });
   wrap.append(form, prev); box.append(wrap);
   coHead(box);
-  prev.append(el("div", { class: "co-prev-h" }, el("span", {}, "Preview"), el("span", { class: "co-small" }, "The PDF looks exactly like this")), el("div", { class: "co-pages", id: "co-pages" }, el("div", { class: "co-wait" }, "Getting the preview ready…")));
+  prev.append(el("div", { class: "co-prev-h" }, el("span", {}, "Preview"), el("span", { class: "co-small" }, "The PDF looks exactly like this")), el("div", { class: "co-pages", id: "co-pages" }, skelPaper("Getting the preview ready")));
   if (!edit) { form.append(coViewSummary(s)); coPreview(); coBar(box); return }
   if (ed.restored) form.append(el("div", { class: "sp-line co-restored" }, el("span", {}, "Your unsaved " + coKind(s.type) + " is back."),
     el("button", { class: "btn small", onclick: () => { coDropDraft(); coEd = { s: coBlank(s.type), dirty: false }; box.dataset.k = ""; render() } }, "Start over")));
@@ -519,7 +533,7 @@ function renderCoEditor(box, r) {
   if (s.id && isAdmin) more.append(el("button", { type: "button", class: "linkdel co-del", onclick: e => {
     if (!e.currentTarget.classList.contains("sure")) { e.currentTarget.classList.add("sure"); e.currentTarget.textContent = "Delete " + (s.number || "it") + "? Tap again"; return }
     const id = s.id, keep = coDocs[id], kind = coKind(s.type);
-    coEd = null; location.hash = "company";
+    coEd = null; phTab = "docs"; location.hash = "partners";
     write(() => setDoc(doc(db, "meta", "cdocs"), { items: { [id]: DEL() } }, { merge: true })).then(ok => ok && toastAction(cap(kind) + " deleted", "Undo", () => write(() => setDoc(doc(db, "meta", "cdocs"), { items: { [id]: keep } }, { merge: true }), "Brought back"), 8000));
   } }, "Delete this " + coKind(s.type)));
   form.append(el("button", { type: "button", class: "tmore", "aria-expanded": String(coMoreOpen), onclick: e => { coMoreOpen = !coMoreOpen; more.hidden = !coMoreOpen; e.currentTarget.setAttribute("aria-expanded", String(coMoreOpen)); e.currentTarget.lastChild.textContent = coMoreOpen ? "Less" : "Number, dates, terms" } },
@@ -582,12 +596,12 @@ function coPreview() {
     const s = { ...coEd.s, number: coEd.s.number || coNextNumber(coEd.s) };
     // only where it can be seen: the column beside the form, or the Preview sheet on phones
     for (const b of document.querySelectorAll("#co-pages, #simple-sheet .co-pages")) if (b.offsetParent !== null || b.closest("#simple-sheet")) b.replaceChildren(...k.pages(s, coCfg()));
-  }).catch(() => { for (const b of document.querySelectorAll("#co-pages, #simple-sheet .co-pages")) b.replaceChildren(el("div", { class: "co-wait" }, "The preview didn't load. Check your connection, then ", el("button", { class: "co-quiet", onclick: coPreview }, "try again"), ".")) });
+  }).catch(() => { for (const b of document.querySelectorAll("#co-pages, #simple-sheet .co-pages")) b.replaceChildren(failCard("The preview didn't load", "Check your internet connection, then try again.", () => { b.replaceChildren(skelPaper("Getting the preview ready")); coPreview() })) });
 }
 function coShowPreview() {
   openSimpleSheet("Preview", body => {
     // drawn once; a redraw of the page behind only refreshes the pages, without flashing
-    if (!body.querySelector(".co-pages")) body.replaceChildren(el("div", { class: "co-pages" }, el("div", { class: "co-wait" }, "Getting the preview ready…")));
+    if (!body.querySelector(".co-pages")) body.replaceChildren(el("div", { class: "co-pages" }, skelPaper("Getting the preview ready")));
     coPreview();
   });
 }
